@@ -83,174 +83,83 @@
 <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
 
 <style>
-:root{
-  --purple:#9B59D4;--lime:#A3E635;--pink:#EC4899;
-  --teal:#06B6D4;--orange:#F97316;--yellow:#FCD34D;
-  --bg:#0A0A0A;--surface:#161616;--surface2:#1F1F1F;
-  --border:#2A2A2A;--text:#F5F5F5;--muted:#777;
-  --radius:20px;--radius-sm:12px;
-}
 *{margin:0;padding:0;box-sizing:border-box}
-html{background:var(--bg)}
-body{
-  font-family:'Nunito',sans-serif;background:var(--bg);color:var(--text);
-  max-width:720px;margin:0 auto;padding:40px 24px 80px;
-}
-
-/* Wordmark */
-.wordmark{font-family:'Fredoka One',cursive;font-size:42px;line-height:1;display:inline-block;margin-bottom:8px}
-.ly{color:var(--purple)}.lo1{color:var(--lime)}.lo2{color:var(--pink)}
-.ld{color:var(--teal)}.ll{color:var(--orange)}.le{color:var(--yellow)}
-
-/* Nav */
-.back{display:inline-flex;align-items:center;gap:6px;color:var(--muted);font-size:14px;font-weight:700;text-decoration:none;margin-bottom:32px;transition:color .15s}
-.back:hover{color:var(--text)}
-
-/* Header */
-h1{font-size:32px;font-weight:900;margin-bottom:8px}
-.subtitle{font-size:15px;color:var(--muted);margin-bottom:56px;line-height:1.6}
-
-/* Flow header */
-.flow-header{
-  display:flex;align-items:center;gap:14px;margin-bottom:28px
-}
-.flow-badge{
-  display:inline-flex;align-items:center;gap:6px;
-  font-size:11px;font-weight:900;letter-spacing:1.5px;text-transform:uppercase;
-  padding:6px 14px;border-radius:100px
-}
-.badge-purple{background:rgba(155,89,212,.15);color:var(--purple);border:1.5px solid rgba(155,89,212,.3)}
-.badge-lime{background:rgba(163,230,53,.1);color:var(--lime);border:1.5px solid rgba(163,230,53,.25)}
-.flow-title{font-size:22px;font-weight:900}
-
-/* Steps */
-.steps{display:flex;flex-direction:column;gap:12px;margin-bottom:48px}
-.step{
-  display:flex;gap:20px;align-items:flex-start;
-  background:var(--surface);border:1.5px solid var(--border);
-  border-radius:var(--radius-sm);padding:20px 20px 20px 20px;
-  position:relative;overflow:hidden
-}
-.step-num{
-  width:40px;height:40px;border-radius:50%;
-  display:flex;align-items:center;justify-content:center;
-  font-size:18px;font-weight:900;flex-shrink:0;font-family:'Fredoka One',cursive
-}
-.step-num-purple{background:linear-gradient(135deg,var(--purple),var(--pink));color:#fff}
-.step-num-lime{background:linear-gradient(135deg,var(--lime),var(--teal));color:#0A0A0A}
+:root{--green:#5C8A6A;--green-dark:#3D6B50;--green-bg:#EEF5F0;--green-line:#CFE3D6;--line:#E5E7EB;--muted:#666;--ink:#1a1a1a}
+body{font-family:'Nunito',sans-serif;background:#FAFAFA;color:var(--ink);line-height:1.6;min-height:100vh;display:flex;flex-direction:column}
+a{color:var(--green-dark);text-decoration:none}
+a:hover{text-decoration:underline}
+/* Header — same as faq.html */
+.site-header{background:#fff;border-bottom:1px solid var(--line);padding:16px 24px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:10}
+.logo{font-family:'Fredoka One',cursive;font-size:28px;letter-spacing:-0.5px}
+.logo:hover{text-decoration:none}
+.ly{color:#9B59D4}.lo1{color:#A3E635}.lo2{color:#EC4899}.ld{color:#06B6D4}.ll{color:#F97316}.le{color:#FCD34D}
+.header-cta{display:inline-flex;align-items:center;gap:6px;background:#5C8A6A;color:#fff;padding:8px 18px;border-radius:8px;font-weight:800;font-size:13px;transition:background .15s}
+.header-cta:hover{background:#3D6B50;text-decoration:none}
+.page-links{display:flex;gap:6px 16px;justify-content:center;flex-wrap:wrap}
+.page-links a{color:var(--muted);font-size:13px;font-weight:700}
+.page-links a:hover{color:var(--green);text-decoration:none}
+.page-links-top{background:#fff;border-bottom:1px solid var(--line);padding:10px 20px}
+/* Main */
+.main{flex:1;max-width:800px;width:100%;margin:0 auto;padding:32px 20px 56px}
+.page-title{font-size:28px;font-weight:900;margin-bottom:4px}
+.page-sub{color:var(--muted);font-size:15px;margin-bottom:12px}
+.section-label{font-size:11px;font-weight:900;letter-spacing:2px;text-transform:uppercase;color:var(--green);margin:36px 0 14px;display:flex;align-items:center;gap:10px}
+.section-label::after{content:'';flex:1;height:1px;background:var(--line)}
+/* CTA — faq.html CTA box in green */
+.cta-box{margin-top:44px;background:linear-gradient(135deg,#EEF5F0,#E2EEE6);border:1px solid var(--green-line);border-radius:12px;padding:28px 24px;text-align:center}
+.cta-h{font-size:22px;font-weight:900;margin-bottom:6px}
+.cta-sub{font-size:14px;color:var(--muted);margin-bottom:18px}
+.cta-btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.cta-btn{display:inline-flex;align-items:center;background:var(--green);color:#fff;padding:12px 26px;border-radius:10px;font-weight:800;font-size:15px;transition:background .15s}
+.cta-btn:hover{background:var(--green-dark);text-decoration:none}
+.cta-btn-outline{display:inline-flex;align-items:center;background:#fff;color:var(--green-dark);border:1px solid var(--green-line);padding:12px 26px;border-radius:10px;font-weight:800;font-size:15px}
+.cta-btn-outline:hover{border-color:var(--green);text-decoration:none}
+/* Footer — same as faq.html */
+.site-footer{background:#fff;border-top:1px solid var(--line);padding:24px;text-align:center;font-size:12px;color:#999;margin-top:auto}
+.site-footer .page-links{margin-bottom:12px}
+@media(max-width:600px){.main{padding:20px 16px 44px}.page-links a{font-size:12.5px}}
+/* How it works */
+.values{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:24px 0 8px}
+.value-c{background:#fff;border:1px solid var(--line);border-radius:12px;padding:18px 14px;text-align:center}
+.value-ico{font-size:28px;margin-bottom:8px}
+.value-t{font-size:13.5px;font-weight:900;margin-bottom:4px}
+.value-d{font-size:12px;color:var(--muted);font-weight:600;line-height:1.5}
+.flow-header{display:flex;align-items:center;gap:14px;margin-bottom:16px}
+.flow-badge{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:900;letter-spacing:1.5px;text-transform:uppercase;padding:6px 14px;border-radius:100px}
+.badge-green{background:var(--green-bg);color:var(--green-dark);border:1px solid var(--green-line)}
+.steps{display:flex;flex-direction:column;gap:12px;margin-bottom:16px}
+.step{display:flex;gap:18px;align-items:flex-start;background:#fff;border:1px solid var(--line);border-radius:12px;padding:18px 20px}
+.step-num{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;font-family:'Fredoka One',cursive}
+.step-num-green{background:var(--green);color:#fff}
 .step-body{flex:1;min-width:0}
 .step-title{font-size:16px;font-weight:900;margin-bottom:5px}
-.step-desc{font-size:14px;color:#bbb;line-height:1.65;font-weight:600}
-.step-tip{
-  display:inline-flex;align-items:center;gap:5px;
-  margin-top:10px;font-size:11px;font-weight:800;
-  color:var(--muted);background:var(--surface2);
-  padding:5px 10px;border-radius:8px
-}
-
-/* Connector line between steps */
-.step-connector{
-  display:flex;align-items:center;justify-content:flex-start;
-  padding-left:39px;margin:-4px 0
-}
-.step-connector-line{
-  width:2px;height:16px;background:var(--border);border-radius:2px
-}
-
-/* Divider */
-.section-divider{
-  border:none;border-top:1px solid var(--border);margin:12px 0 48px
-}
-
-/* Side by side on desktop */
-@media(min-width:640px){
-  .flows-grid{
-    display:grid;grid-template-columns:1fr 1fr;gap:32px;align-items:start
-  }
-  .flow-divider{
-    display:none
-  }
-}
-@media(max-width:639px){
-  .flows-grid{display:block}
-  .flow-divider{
-    border:none;border-top:1px solid var(--border);margin:40px 0
-  }
-}
-
-/* Values strip */
-.values{
-  display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));
-  gap:10px;margin-bottom:48px
-}
-.value-c{
-  background:var(--surface);border:1.5px solid var(--border);
-  border-radius:var(--radius-sm);padding:18px 14px;text-align:center
-}
-.value-ico{font-size:28px;margin-bottom:8px}
-.value-t{font-size:13px;font-weight:900;margin-bottom:4px}
-.value-d{font-size:11px;color:var(--muted);font-weight:600;line-height:1.5}
-
-/* Section label */
-.section-label{
-  font-size:10.5px;font-weight:900;letter-spacing:2.5px;text-transform:uppercase;
-  color:var(--purple);margin:0 0 24px;display:flex;align-items:center;gap:10px
-}
-.section-label::after{content:'';flex:1;height:1px;background:var(--border)}
-
-/* CTA */
-.cta-band{
-  border-radius:var(--radius);background:var(--surface);
-  border:1.5px solid var(--border);padding:32px 28px;
-  text-align:center;position:relative;overflow:hidden
-}
-.cta-band::before{
-  content:'';position:absolute;width:300px;height:300px;border-radius:50%;
-  background:radial-gradient(circle,rgba(155,89,212,.15) 0%,transparent 65%);
-  top:-100px;right:-80px;pointer-events:none
-}
-.cta-band::after{
-  content:'';position:absolute;width:200px;height:200px;border-radius:50%;
-  background:radial-gradient(circle,rgba(163,230,53,.08) 0%,transparent 65%);
-  bottom:-60px;left:-40px;pointer-events:none
-}
-.cta-wm{font-size:36px;margin-bottom:8px;position:relative;z-index:1}
-.cta-h{font-size:22px;font-weight:900;margin-bottom:8px;position:relative;z-index:1}
-.cta-sub{font-size:14px;color:var(--muted);margin-bottom:24px;line-height:1.5;position:relative;z-index:1}
-.cta-btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;position:relative;z-index:1}
-.btn-primary{
-  padding:14px 28px;border-radius:var(--radius);
-  background:linear-gradient(135deg,var(--purple),var(--pink));
-  color:#fff;font-family:'Nunito',sans-serif;font-size:15px;font-weight:900;
-  border:none;cursor:pointer;text-decoration:none;display:inline-block;transition:opacity .15s
-}
-.btn-primary:hover{opacity:.88}
-.btn-outline{
-  padding:14px 28px;border-radius:var(--radius);background:transparent;
-  border:1.5px solid var(--border);color:var(--text);font-family:'Nunito',sans-serif;
-  font-size:15px;font-weight:900;text-decoration:none;display:inline-block;transition:border-color .15s
-}
-.btn-outline:hover{border-color:var(--purple);color:var(--purple)}
-
-/* Footer nav */
-.page-nav{
-  display:flex;gap:16px;justify-content:center;flex-wrap:wrap;
-  margin-top:48px;padding-top:32px;border-top:1px solid var(--border)
-}
-.page-nav a{color:var(--muted);font-size:13px;font-weight:700;text-decoration:none;transition:color .15s}
-.page-nav a:hover{color:var(--purple)}
+.step-desc{font-size:14.5px;color:#333;line-height:1.65}
+.step-tip{display:inline-flex;align-items:center;gap:5px;margin-top:10px;font-size:11.5px;font-weight:800;color:var(--green-dark);background:var(--green-bg);padding:5px 10px;border-radius:8px}
+.step-connector{display:flex;padding-left:39px;margin:-4px 0}
+.step-connector-line{width:2px;height:16px;background:var(--green-line);border-radius:2px}
+.great-for{padding:16px;background:var(--green-bg);border:1px solid var(--green-line);border-radius:12px}
+.great-for-h{font-size:12px;font-weight:900;color:var(--green-dark);text-transform:uppercase;letter-spacing:.8px;margin-bottom:6px}
+.great-for-t{font-size:13.5px;color:#333;font-weight:600;line-height:1.7}
+@media(min-width:700px){.flows-grid{display:grid;grid-template-columns:1fr 1fr;gap:28px;align-items:start}.flow-divider{display:none}}
+@media(max-width:699px){.flow-divider{border:none;border-top:1px solid var(--line);margin:32px 0 0}}
 </style>
 </head>
 <body>
-
-<a href="/" class="back">← Back to Yoodle</a>
-
-<div>
-  <div class="wordmark"><span class="ly">y</span><span class="lo1">o</span><span class="lo2">o</span><span class="ld">d</span><span class="ll">l</span><span class="le">e</span></div>
-</div>
-
-<h1>How It Works</h1>
-<div class="subtitle">Whether you need a hand or want to earn money, Yoodle connects<br>you with your neighbours in three simple steps. Free, always.</div>
+<header class="site-header">
+  <a href="https://yoodle.ca/" class="logo"><span class="ly">y</span><span class="lo1">o</span><span class="lo2">o</span><span class="ld">d</span><span class="ll">l</span><span class="le">e</span></a>
+  <a href="https://yoodle.ca" class="header-cta">Open App</a>
+</header>
+<nav class="page-links page-links-top"><a href="https://yoodle.ca/">&larr; Home</a>
+  <a href="https://yoodle.ca/faq">FAQ</a>
+  <a href="https://yoodle.ca/news">News</a>
+  <a href="https://yoodle.ca/blog">Blog</a>
+  <a href="https://yoodle.ca/pros">Find a pro</a>
+  <a href="https://yoodle.ca/privacy">Privacy Policy</a>
+  <a href="https://yoodle.ca/terms">Terms of Use</a>
+  <a href="mailto:support@yoodle.ca">Contact</a></nav>
+<main class="main">
+<h1 class="page-title">How It Works</h1>
+<p class="page-sub">Whether you need a hand or want to earn money, Yoodle connects you with your neighbours in three simple steps. Free, always.</p>
 
 <!-- VALUES STRIP -->
 <div class="values">
@@ -283,13 +192,13 @@ h1{font-size:32px;font-weight:900;margin-bottom:8px}
   <div>
     <div class="section-label">I need help</div>
     <div class="flow-header">
-      <span class="flow-badge badge-purple">📋 Posting a Job</span>
+      <span class="flow-badge badge-green">📋 Posting a Job</span>
     </div>
 
     <div class="steps">
 
       <div class="step">
-        <div class="step-num step-num-purple">1</div>
+        <div class="step-num step-num-green">1</div>
         <div class="step-body">
           <div class="step-title">Describe what you need</div>
           <div class="step-desc">Write a short job title, add a description, set your budget, and pin your neighbourhood on the map. No exact address required — your privacy is protected.</div>
@@ -300,7 +209,7 @@ h1{font-size:32px;font-weight:900;margin-bottom:8px}
       <div class="step-connector"><div class="step-connector-line"></div></div>
 
       <div class="step">
-        <div class="step-num step-num-purple">2</div>
+        <div class="step-num step-num-green">2</div>
         <div class="step-body">
           <div class="step-title">Pick your helper</div>
           <div class="step-desc">Local people nearby will see your job and apply. Browse applicant profiles, check their star ratings and completed jobs, and choose the person you feel good about.</div>
@@ -311,7 +220,7 @@ h1{font-size:32px;font-weight:900;margin-bottom:8px}
       <div class="step-connector"><div class="step-connector-line"></div></div>
 
       <div class="step">
-        <div class="step-num step-num-purple">3</div>
+        <div class="step-num step-num-green">3</div>
         <div class="step-body">
           <div class="step-title">Get it done</div>
           <div class="step-desc">Chat directly in the app to confirm timing and details. The job gets done, you pay your helper directly — cash, e-transfer, your choice. Then leave a rating to help the community.</div>
@@ -321,9 +230,9 @@ h1{font-size:32px;font-weight:900;margin-bottom:8px}
 
     </div>
 
-    <div style="margin-top:-28px;padding:16px;background:rgba(155,89,212,.07);border:1.5px solid rgba(155,89,212,.2);border-radius:var(--radius-sm)">
-      <div style="font-size:12px;font-weight:900;color:var(--purple);text-transform:uppercase;letter-spacing:.8px;margin-bottom:6px">Great for</div>
-      <div style="font-size:13px;color:#bbb;font-weight:600;line-height:1.7">Homeowners · Parents · Seniors · Small businesses · Landlords · Anyone who needs an extra pair of hands</div>
+    <div class="great-for">
+      <div class="great-for-h">Great for</div>
+      <div class="great-for-t">Homeowners · Parents · Seniors · Small businesses · Landlords · Anyone who needs an extra pair of hands</div>
     </div>
   </div>
 
@@ -333,13 +242,13 @@ h1{font-size:32px;font-weight:900;margin-bottom:8px}
   <div>
     <div class="section-label">I want to earn</div>
     <div class="flow-header">
-      <span class="flow-badge badge-lime">💼 Finding Work</span>
+      <span class="flow-badge badge-green">💼 Finding Work</span>
     </div>
 
     <div class="steps">
 
       <div class="step">
-        <div class="step-num step-num-lime">1</div>
+        <div class="step-num step-num-green">1</div>
         <div class="step-body">
           <div class="step-title">Browse jobs near you</div>
           <div class="step-desc">Open Yoodle and see local jobs on a live map or scrollable list. Set your search radius and find tasks that fit your skills, your schedule, and your neighbourhood.</div>
@@ -350,7 +259,7 @@ h1{font-size:32px;font-weight:900;margin-bottom:8px}
       <div class="step-connector"><div class="step-connector-line"></div></div>
 
       <div class="step">
-        <div class="step-num step-num-lime">2</div>
+        <div class="step-num step-num-green">2</div>
         <div class="step-body">
           <div class="step-title">Apply in seconds</div>
           <div class="step-desc">Tap to apply. Your profile and star rating go to the poster automatically — no cover letter, no resume, no hassle. Build your rating with every job you complete.</div>
@@ -361,7 +270,7 @@ h1{font-size:32px;font-weight:900;margin-bottom:8px}
       <div class="step-connector"><div class="step-connector-line"></div></div>
 
       <div class="step">
-        <div class="step-num step-num-lime">3</div>
+        <div class="step-num step-num-green">3</div>
         <div class="step-body">
           <div class="step-title">Do the work, get paid</div>
           <div class="step-desc">Chat with the poster to confirm the details. Show up, do a great job, and collect your payment directly — cash, e-transfer, or whatever works. Rate each other and build your reputation.</div>
@@ -371,36 +280,31 @@ h1{font-size:32px;font-weight:900;margin-bottom:8px}
 
     </div>
 
-    <div style="margin-top:-28px;padding:16px;background:rgba(163,230,53,.06);border:1.5px solid rgba(163,230,53,.2);border-radius:var(--radius-sm)">
-      <div style="font-size:12px;font-weight:900;color:var(--lime);text-transform:uppercase;letter-spacing:.8px;margin-bottom:6px">Great for</div>
-      <div style="font-size:13px;color:#bbb;font-weight:600;line-height:1.7">Students · Young adults · Anyone with free time · People building work experience · Entrepreneurs building a local client base</div>
+    <div class="great-for">
+      <div class="great-for-h">Great for</div>
+      <div class="great-for-t">Students · Young adults · Anyone with free time · People building work experience · Entrepreneurs building a local client base</div>
     </div>
   </div>
 
 </div>
 
 <!-- CTA -->
-<div class="cta-band" style="margin-top:56px">
-  <div class="cta-wm wordmark"><span class="ly">y</span><span class="lo1">o</span><span class="lo2">o</span><span class="ld">d</span><span class="ll">l</span><span class="le">e</span></div>
+<div class="cta-box">
   <div class="cta-h">Ready? It takes two minutes.</div>
   <div class="cta-sub">No passwords. No fees. Just your neighbourhood.</div>
-  <div class="cta-btns">
-    <a href="/" class="btn-primary">Post a Job</a>
-    <a href="/" class="btn-outline">Find Work Near Me</a>
-  </div>
+  <div class="cta-btns"><a href="/" class="cta-btn">Post a Job</a><a href="/" class="cta-btn-outline">Find Work Near Me</a></div>
 </div>
-
-<!-- Footer Nav -->
-<nav class="page-nav">
-  <a href="/">← Home</a>
-  <a href="/faq">FAQ</a>
-  <a href="/news">News</a>
-  <a href="/blog">Blog</a>
-  <a href="/pros">Find a pro</a>
-  <a href="/privacy">Privacy Policy</a>
-  <a href="/terms">Terms of Use</a>
-  <a href="mailto:support@yoodle.ca">Contact</a>
-</nav>
-
+</main>
+<footer class="site-footer">
+  <nav class="page-links"><a href="https://yoodle.ca/">&larr; Home</a>
+  <a href="https://yoodle.ca/faq">FAQ</a>
+  <a href="https://yoodle.ca/news">News</a>
+  <a href="https://yoodle.ca/blog">Blog</a>
+  <a href="https://yoodle.ca/pros">Find a pro</a>
+  <a href="https://yoodle.ca/privacy">Privacy Policy</a>
+  <a href="https://yoodle.ca/terms">Terms of Use</a>
+  <a href="mailto:support@yoodle.ca">Contact</a></nav>
+  &copy; 2026 Yoodle
+</footer>
 </body>
 </html>
