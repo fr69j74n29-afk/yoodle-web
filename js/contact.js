@@ -35,7 +35,7 @@ function contactLimitText(err){
   const until=err?.details?new Date(err.details):null;
   const cap=err?.hint==='5'?5:10;
   const when=until&&!isNaN(until)?until.toLocaleString('en-CA',{weekday:'short',hour:'numeric',minute:'2-digit'}):'tomorrow';
-  return `Daily limit reached (${cap} helpers). Try again after ${when}.`;
+  return `Daily limit reached (${cap} helpers). Try again after ${when}`+(when.endsWith('.')?'':'.'); // en-CA times already end in "p.m."
 }
 
 async function openContactModal(helperId, helperName, isPro){
