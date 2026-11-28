@@ -168,8 +168,12 @@ async function openJob(j){
         const pid=myProfileId||me.id;
           sb.from('applications').select('id,status').eq('task_id',j.id).eq('applicant_id',pid).maybeSingle().then(({data})=>{
             if(data&&data.status==='pending'){
-              btn.textContent='Withdraw Interest';btn.disabled=false;
-              btn.onclick=()=>tapConfirm(btn,'Tap again to withdraw',()=>withdrawApplication(data.id));
+              // Contact limits (28 Nov 2026): already applied → main button opens the existing chat,
+              // withdraw moves to the secondary (red) button, same way offers reuse it as Decline
+              btn.textContent='Applied · 💬 Chat';btn.disabled=false;
+              btn.onclick=()=>{closeOv('modal');openChatFromNotification(j.id);};
+              unclaimBtn.innerHTML='Withdraw Interest';unclaimBtn.style.display='block';
+              unclaimBtn.onclick=()=>tapConfirm(unclaimBtn,'Tap again to withdraw',()=>withdrawApplication(data.id));
             } else if(data&&data.status==='assigned'){
               btn.textContent='You are assigned!';btn.disabled=true;
             } else if(j.status==='paused'){

@@ -114,7 +114,7 @@ async function openChatFromNotification(taskId,convId){
   }
   nav('messages');
   const{data:conv}=await sb.from('conversations')
-    .select('id,poster_id,applicant_id,tasks(title,type)')
+    .select('id,poster_id,applicant_id,tasks(title,type,status)')
     .eq('id',convId).single();
   if(!conv)return;
   const isPoster=conv.poster_id===pid;
@@ -124,6 +124,9 @@ async function openChatFromNotification(taskId,convId){
   // Shield popup instead of the chat (the inbox already hides it; this closes the deep-link way in).
   const{data:held}=await sb.rpc('my_suspended_contacts');
   if((held||[]).some(r=>(typeof r==='string'?r:r?.my_suspended_contacts)===otherId)){if(window.openShieldPanel)openShieldPanel(true);return;}
+  // 28 Nov 2026: a chat whose task was cancelled or expired (after the Shield check, e.g. a help request idle 21 days) is hidden from
+  // the inbox; an old push / email link doesn't open it either, so its messages aren't loaded
+  if(['cancelled','expired'].includes(conv.tasks?.status))return toast('This chat has closed');
   const{data:other}=await sb.from('profiles').select('name,rating').eq('id',otherId).single();
   const isDirect=conv.tasks?.type==='direct'; // friend chat (js/contacts.js): the friend's name, not the hidden task's title
   openChat(taskId,isDirect?(other?.name||'Contact'):(conv.tasks?.title||'Job'),other?.name||'User',conv.poster_id,otherId,other?.rating||'',convId);
