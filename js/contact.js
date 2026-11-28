@@ -10,9 +10,39 @@ let contactHelperId=null;
 let contactHelperName='';
 let contactIsPro=false; // contacting a Yoodle Pro → anchor the request at the pro listing
 
-function openContactModal(helperId, helperName, isPro){
+// Contact limits (28 Nov 2026): one open help request per helper. If I already have one with this
+// helper, "Contact" opens that chat instead of starting a new request. The database enforces the same
+// rule plus the daily limit (trigger guard_help_request: 10 helpers / 24 h, 5 in an account's first 24 h).
+async function contactFindOpenRequest(helperId){
+  if(!sb||!me||!helperId)return null;
+  const pid=myProfileId||me.id;
+  const{data}=await sb.from('tasks').select('id').eq('type','help_offer').eq('status','claimed')
+    .eq('poster_id',pid).eq('doer_id',helperId).order('created_at',{ascending:false}).limit(1);
+  return data&&data[0]?data[0].id:null;
+}
+async function contactOpenExisting(taskId){
+  closeOv('op-modal');closeOv('contact-modal');
+  await openChatFromNotification(taskId); // finds my chat on that request (Shield check included)
+}
+// Profile card: relabel "Contact Helper / Pro" to "Contacted · Chat" when a request is already open
+async function contactMarkButtons(helperId){
+  const btns=[...document.querySelectorAll('.op-contact-btn')];if(!btns.length)return;
+  const taskId=await contactFindOpenRequest(helperId);
+  if(!taskId)return;
+  btns.forEach(b=>{b.textContent='Contacted · 💬 Chat';b.onclick=()=>contactOpenExisting(taskId);});
+}
+function contactLimitText(err){
+  const until=err?.details?new Date(err.details):null;
+  const cap=err?.hint==='5'?5:10;
+  const when=until&&!isNaN(until)?until.toLocaleString('en-CA',{weekday:'short',hour:'numeric',minute:'2-digit'}):'tomorrow';
+  return `Daily limit reached (${cap} helpers). Try again after ${when}.`;
+}
+
+async function openContactModal(helperId, helperName, isPro){
   if(!sb||!me)return toast('Sign in to contact helpers');
   if(helperId===me.id||helperId===myProfileId)return toast("That's you!");
+  const openId=await contactFindOpenRequest(helperId);
+  if(openId){toast('You\'re already chatting with '+helperName);return contactOpenExisting(openId);}
   contactIsPro=!!isPro;
   contactHelperId=helperId;
   contactHelperName=helperName;
@@ -56,7 +86,14 @@ async function submitContactHelper(){
     expires_at:new Date(Date.now()+90*24*60*60*1000).toISOString()
   }).select('id').single();
 
-  if(taskErr){btn.disabled=false;btn.textContent='Send Message';return toast('❌ '+taskErr.message);}
+  if(taskErr){
+    btn.disabled=false;btn.textContent='Send Message';
+    if(taskErr.message==='YOODLE_ALREADY_CONTACTED'&&taskErr.details){ // opened in another tab / double tap
+      toast('You\'re already chatting with '+contactHelperName);return contactOpenExisting(taskErr.details);
+    }
+    if(taskErr.message==='YOODLE_CONTACT_LIMIT'){closeOv('contact-modal');return toast('⏳ '+contactLimitText(taskErr));}
+    return toast('❌ '+taskErr.message);
+  }
 
   // create conversation: poster=me, applicant=helper
   const{data:convId,error:convErr}=await sb.rpc('create_conversation',{
