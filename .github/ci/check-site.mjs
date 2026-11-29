@@ -64,7 +64,12 @@ for (const p of pages) {
   let m; const seen = new Map(); scriptTags[p] = [];
   while ((m = re.exec(html))) {
     const src = m[1];
-    if (/^(https?:)?\/\//i.test(src)) continue;
+    if (/^(https?:)?\/\//i.test(src)) {
+      // npm CDNs: pin an exact version, or a new release (or a hijacked "latest") reaches every visitor unreviewed
+      if (/\/\/(cdn\.jsdelivr\.net\/npm|unpkg\.com)\//i.test(src) && !/@\d+\.\d+\.\d+/.test(src))
+        err(p, lineOf(html, m.index), `${src}: pin an exact version (e.g. @2.118.0), not a range or "latest"`);
+      continue;
+    }
     const [path, query = ''] = src.replace(/^\.?\//, '').split('?');
     const v = (/(?:^|&)v=([^&]+)/.exec(query) || [])[1] || '';
     const line = lineOf(html, m.index);
