@@ -22,6 +22,12 @@ var SUPPORT_TITLE='Yoodle support';                             // tasks.title s
 var SUPPORT={active:false,MAX:2000};
 var SUPPORT_ICON='<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 9h8"/><path d="M8 13h6"/><path d="M14 18h-1l-5 3v-3h-2a3 3 0 0 1 -3 -3v-8a3 3 0 0 1 3 -3h12a3 3 0 0 1 3 3v4.5"/><path d="M19 22v.01"/><path d="M19 19a2.003 2.003 0 0 0 .914 -3.782a1.98 1.98 0 0 0 -2.414 .483"/></svg>';
 
+// "Yoodle team" avatar (Roman picked option A, 29 Nov 2026): white group-of-people outline on an indigo circle.
+//    Icon: Tabler "users" (MIT licence, (c) Paweł Kuna). Shown wherever the other person is the Yoodle team
+//    account (team threads, type admin_note). The team account itself still sees members' normal avatars.
+var TEAM_ID='917f7ed1-3789-4432-b5e8-435b24b33aca';   // profile "Yoodle team" (Roman's main login, renamed 9 Oct 2026)
+var TEAM_ICON='<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 7m-4 0a4 4 0 1 0 8 0a4 4 0 1 0 -8 0"/><path d="M3 21v-2a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v2"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/><path d="M21 21v-2a4 4 0 0 0 -3 -3.85"/></svg>';
+
 (function(){ // styles live here so index.html stays untouched
   var css=`
 .sp-av{width:28px;height:28px;border-radius:50%;background:var(--orange);display:flex;align-items:center;justify-content:center;flex-shrink:0}
@@ -30,6 +36,11 @@ var SUPPORT_ICON='<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-widt
 #chat-modal.support-chat #chat-av{background:var(--orange)!important;cursor:default}
 #chat-modal.support-chat #chat-av svg{width:19px;height:19px}
 #chat-modal.support-chat #chat-other{cursor:default}
+:root{--team:#534AB7}
+.tm-av{width:28px;height:28px;border-radius:50%;background:var(--team);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.tm-av svg{width:17px;height:17px}
+#chat-modal.team-chat:not(.yoodi-chat):not(.support-chat) #chat-av{background:var(--team)!important}
+#chat-modal.team-chat:not(.yoodi-chat):not(.support-chat) #chat-av svg{width:19px;height:19px}
 .sp-intro{display:flex;justify-content:flex-start;margin-bottom:10px}
 .sp-intro>div{max-width:80%;padding:10px 14px;border-radius:18px 18px 18px 4px;background:var(--surface2);color:var(--text);font-size:14px;font-weight:600;line-height:1.4}
 `;
@@ -41,6 +52,9 @@ function _spReady(){return typeof sb!=='undefined'&&sb&&typeof me!=='undefined'&
 
 // Messages list avatar (js/messages.js)
 function supportAvatar(){return '<div class="sp-av">'+SUPPORT_ICON+'</div>';}
+function teamAvatar(){return '<div class="tm-av">'+TEAM_ICON+'</div>';}
+// Is the other person in this chat the Yoodle team account? (false for the team account itself)
+function teamOwnsChat(otherId){return !!otherId&&otherId===TEAM_ID&&_spPid()!==TEAM_ID;}
 
 // Is this the member's support chat? The Yoodle team account itself sees it as a normal chat.
 function supportOwnsChat(posterId,otherId,title){

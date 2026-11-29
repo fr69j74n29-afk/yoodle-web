@@ -4,6 +4,7 @@
 
 async function openChat(taskId,title,otherName,posterId,otherId,otherRating,convId){
   if(window.ctChatReset)ctChatReset(); // Connect button (js/contacts.js): forget the previous chat
+  document.getElementById('chat-modal').classList.remove('team-chat'); // set again below for Yoodle team chats
   if(window.yoodiOwnsChat&&yoodiOwnsChat(posterId,otherId))return yoodiOpenChat(convId,taskId); // Yoodi chat (js/yoodi.js)
   if(window.supportOwnsChat&&supportOwnsChat(posterId,otherId,title))return supportOpenChat(convId,taskId); // Contact support chat (js/support-chat.js)
   if(window.supportOnClose)supportOnClose(); // any other chat: leave support mode
@@ -14,6 +15,9 @@ async function openChat(taskId,title,otherName,posterId,otherId,otherRating,conv
   const avEl=document.getElementById('chat-av');
   const initial=((otherName||'?')[0]).toUpperCase();
   avEl.textContent=initial;
+  const isTeam=!!(window.teamOwnsChat&&teamOwnsChat(otherId)); // "Yoodle team" avatar (js/support-chat.js)
+  document.getElementById('chat-modal').classList.toggle('team-chat',isTeam);
+  if(isTeam)avEl.innerHTML=TEAM_ICON;
   const otherEl=document.getElementById('chat-other');
   otherEl.innerHTML=`${esc(otherName)}${idvChip(otherId,true)}${esc(ratingStr)}<span style="font-size:11.5px;opacity:.5;margin-left:4px">›</span>`;
   openOv('chat-modal');
