@@ -2596,7 +2596,14 @@ async function _actJobsHtml(suspendedIds) {
     .limit(20);
   if (error) throw error;
   if (!jobs || !jobs.length) return _actEmpty('📋', 'No active jobs', 'Open and claimed member jobs will appear here');
-  const posters = await _actProfiles(jobs.map(j => j.poster_id));
+  // Applicant counts (29 Nov 2026): same get_applied_count() the app's job card uses (admins can't read
+  // `applications` directly). One small call per job, all at once; a failed call just leaves that count off.
+  const [posters, counts] = await Promise.all([
+    _actProfiles(jobs.map(j => j.poster_id)),
+    Promise.all(jobs.map(j => sb.rpc('get_applied_count', { p_task_id: j.id }).then(r => r.error ? null : r.data, () => null)))
+  ]);
+  const applied = {};
+  jobs.forEach((j, i) => { if (counts[i] != null) applied[j.id] = counts[i]; });
   return jobs.map(j => {
     const poster = posters[j.poster_id] || {};
     const statusClass = (j.status || 'open').toLowerCase();
@@ -2612,6 +2619,7 @@ async function _actJobsHtml(suspendedIds) {
         <span>💰 ${price}</span>
         <span>🕐 ${timeAgo(j.created_at)}</span>
         ${_actExpiry(j.expires_at)}
+        ${j.id in applied ? `<span>👥 ${applied[j.id]} applied</span>` : ''}
       </div>
       ${j.description ? `<div class="ac-desc">${esc(j.description)}</div>` : ''}
       <div class="ac-footer">
