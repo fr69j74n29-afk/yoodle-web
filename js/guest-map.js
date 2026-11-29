@@ -127,13 +127,11 @@ function guestCloseTiles(){
 // Built once with the same modal classes as the rest of the app.
 function guestOpenActions(title){
   closeOv('stack-modal');guestCloseTiles();
-  // Desktop landing page: the sheet comes up from the bottom of the map (Roman, 27 Nov). Phone: bottom of the screen.
+  // Desktop / iPad landing page (≥ 900 px): the left column already shows the three choices, so a tile tap opens the
+  // sign-in box in the left column instead of a second panel over the map (Roman, 28 Nov, option 1A). Phone: bottom sheet.
   const mapBox=document.getElementById('ga-map');
   if(mapBox&&!mapBox.hidden&&window.matchMedia('(min-width:900px)').matches){
-    let inMap=document.getElementById('ga-map-actions');
-    if(!inMap){inMap=document.createElement('div');inMap.id='ga-map-actions';inMap.className='ga-map-actions';mapBox.appendChild(inMap);}
-    inMap.innerHTML=_gmActionsHtml(title,true);
-    inMap.classList.add('open');
+    openAuthSheet('signin');
     return;
   }
   let ov=document.getElementById('guest-actions');

@@ -7,6 +7,7 @@ const GUEST_DRAFT_KEY='yoodle_post_draft';
 const GUEST_DRAFT_TTL=24*60*60*1000;
 function _readGuestDraft(){try{return JSON.parse(localStorage.getItem(GUEST_DRAFT_KEY)||'null');}catch(e){return null;}}
 function openGuestPost(){
+  closeAuthSheet(); // 28 Nov fix: desktop sign-in box shares the left column, so close it or the form opens hidden behind it
   const d=_readGuestDraft();
   if(d){document.getElementById('g-title').value=d.title||'';document.getElementById('g-desc').value=d.desc||'';document.getElementById('g-budget').value=d.budget||'';}
   document.getElementById('ga-landing').classList.add('ga-posting'); // hides the landing text (phone: and the map); desktop keeps the map
