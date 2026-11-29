@@ -1218,14 +1218,17 @@ body::before {
     <div id="lazy-search" style="display:none"><div id="search-stats" class="breakdown-card" style="padding:8px 20px;margin-bottom:28px"></div></div>
 
     <!-- RECENT ACTIVITY -->
-    <div class="section-title lazy-h" onclick="toggleLazy('activity')">RECENT ACTIVITY — LAST 48 HOURS <span class="lazy-hint" id="lazy-hint-activity">▸ TAP TO LOAD</span></div>
+    <div class="section-title lazy-h" onclick="toggleLazy('activity')">RECENT ACTIVITY — LATEST 20 <span class="lazy-hint" id="lazy-hint-activity">▸ TAP TO SHOW</span></div>
     <div id="lazy-activity" style="display:none">
     <div class="activity-tabs">
-      <button class="activity-tab active" onclick="switchActivityTab(this,'jobs')">📋 Jobs <span id="activity-jobs-count" style="opacity:.8"></span></button>
-      <button class="activity-tab" onclick="switchActivityTab(this,'helpers')">🙋 Helpers <span id="activity-helpers-count" style="opacity:.8"></span></button>
+      <button class="activity-tab" onclick="switchActivityTab(this,'jobs')">📋 Jobs</button>
+      <button class="activity-tab" onclick="switchActivityTab(this,'requests')">📨 Helper Requests</button>
+      <button class="activity-tab" onclick="switchActivityTab(this,'helpers')">🙋 Helpers</button>
     </div>
 
-    <div id="activity-jobs" class="activity-panel"></div>
+    <div id="activity-pick" class="activity-empty"><div class="ae-sub">Tap a tab to load it</div></div>
+    <div id="activity-jobs" class="activity-panel" style="display:none"></div>
+    <div id="activity-requests" class="activity-panel" style="display:none"></div>
     <div id="activity-helpers" class="activity-panel" style="display:none"></div>
     <div style="margin-bottom:28px"></div>
     </div>
@@ -1734,9 +1737,9 @@ function timeAgo(d) {
 }
 
 // ── RECENT ACTIVITY ──
-let recentJobs = [];
-let recentHelpers = [];
-let currentActivityTab = 'jobs';
+// 29 Nov 2026: three tabs (Jobs, Helper Requests, Helpers), latest 20 each. Nothing is fetched when the section
+// opens — each tab loads only when it is tapped (no counts). After an admin action only already-opened tabs reload.
+const _actLoaded = {};   // tab → true once it has been loaded
 let adminUserId = null;   // set after auth
 let protectedIds = new Set();   // admin + auto-reply accounts — no Suspend buttons for these (admin_protected_ids)
 async function loadProtectedIds() {
@@ -1746,11 +1749,11 @@ async function loadProtectedIds() {
 }
 
 function switchActivityTab(btn, tab) {
-  document.querySelectorAll('.activity-tab').forEach(b => b.classList.remove('active'));
+  btn.parentElement.querySelectorAll('.activity-tab').forEach(b => b.classList.remove('active'));
   btn.classList.add('active');
-  currentActivityTab = tab;
-  document.getElementById('activity-jobs').style.display = tab === 'jobs' ? 'block' : 'none';
-  document.getElementById('activity-helpers').style.display = tab === 'helpers' ? 'block' : 'none';
+  document.getElementById('activity-pick').style.display = 'none';
+  ['jobs', 'requests', 'helpers'].forEach(t => { document.getElementById('activity-' + t).style.display = t === tab ? 'block' : 'none'; });
+  if (!_actLoaded[tab]) loadActivityTab(tab);
 }
 
 // ── REPORTS / MODERATION (admin-only RPCs) ──
@@ -2542,113 +2545,151 @@ async function loadSearchStats() {
     + `<div style="padding:10px 0 6px;font-size:12px;color:var(--muted)">Category picks in the map's Find a helper button by signed-in members. Admin and demo accounts are excluded; the same person picking the same category again within 10 minutes counts once. 0 nearby = searches with no matching helper inside their radius (unmet demand). Taps after = helper pins/cards tapped while that category was on.</div>`;
 }
 
-async function loadRecentActivity() {
-  const cutoff = new Date(Date.now() - 48 * 60 * 60 * 1000).toISOString();
-  const jobsEl = document.getElementById('activity-jobs');
-  const helpersEl = document.getElementById('activity-helpers');
-  jobsEl.innerHTML = '<div style="text-align:center;padding:24px;color:var(--muted)"><div class="loader-ring" style="margin:0 auto"></div></div>';
-  helpersEl.innerHTML = jobsEl.innerHTML;
+// Called when the section opens, by ↻ Refresh and by lazyReload('activity') after admin actions:
+// reloads only the tabs that were already opened (none on first open → no data pulled).
+function loadRecentActivity() { Object.keys(_actLoaded).forEach(loadActivityTab); }
 
+const _ACT_LOADER = '<div style="text-align:center;padding:24px;color:var(--muted)"><div class="loader-ring" style="margin:0 auto"></div></div>';
+function _actEmpty(icon, title, sub) { return `<div class="activity-empty"><div class="ae-icon">${icon}</div><div class="ae-title">${title}</div><div class="ae-sub">${sub}</div></div>`; }
+async function _actProfiles(ids) {
+  const out = {};
+  ids = [...new Set(ids.filter(Boolean))];
+  if (ids.length) {
+    const { data } = await sb.from('profiles').select('id, name, rating, avatar_color, phone').in('id', ids);
+    (data || []).forEach(p => out[p.id] = p);
+  }
+  return out;
+}
+
+async function loadActivityTab(tab) {
+  _actLoaded[tab] = true;
+  const el = document.getElementById('activity-' + tab);
+  el.innerHTML = _ACT_LOADER;
   try {
-    const [{ data: jobs, error: jobErr }, { data: helpers2, error: helpErr }] = await Promise.all([
-      sb.from('tasks')
-        .select('id, title, description, price, status, address, created_at, poster_id, category, type')
-        .not('type', 'in', '(admin_note,agency_job,community_job,yoodi_chat,support_chat,direct)')   // agency jobs have their own section (Oct 2026); imported employer jobs (Nov 2026) aren't member activity; Yoodi chats (yoodi_chat, 23 Nov 2026) and Contact support chats (support_chat, 26 Nov 2026) aren't jobs
-        .gte('created_at', cutoff)
-        .order('created_at', { ascending: false })
-        .limit(5),
-      sb.from('profiles')
-        .select('id, name, rating, task_count, bio, helper_address, avatar_color, phone, created_at, visible_on_map')
-        .eq('visible_on_map', true)
-        .gte('created_at', cutoff)
-        .order('created_at', { ascending: false })
-        .limit(5)
-    ]);
-
-    recentJobs = jobs || [];
-    recentHelpers = helpers2 || [];
-
-    // Suspended ids (admin-only RPC) so cards show Unsuspend instead of Suspend
-    const { data: suspRows } = await getSuspended();
+    const { data: suspRows } = await getSuspended();   // cached admin-only RPC → Unsuspend instead of Suspend
     const suspendedIds = new Set((suspRows || []).map(r => r.user_id));
-
-    // Fetch poster profiles for jobs
-    const posterIds = [...new Set(recentJobs.map(j => j.poster_id).filter(Boolean))];
-    const posterProfiles = {};
-    if (posterIds.length) {
-      const { data: profiles } = await sb.from('profiles').select('id, name, rating, avatar_color, phone').in('id', posterIds);
-      (profiles || []).forEach(p => posterProfiles[p.id] = p);
-    }
-
-    // Render jobs
-    document.getElementById('activity-jobs-count').textContent = recentJobs.length ? `(${recentJobs.length})` : '';
-    if (!recentJobs.length) {
-      jobsEl.innerHTML = '<div class="activity-empty"><div class="ae-icon">📋</div><div class="ae-title">No jobs posted</div><div class="ae-sub">No new job posts in the last 48 hours</div></div>';
-    } else {
-      jobsEl.innerHTML = recentJobs.map(j => {
-        const poster = posterProfiles[j.poster_id] || {};
-        const statusClass = (j.status || 'open').toLowerCase();
-        const price = j.price ? `$${Number(j.price).toFixed(0)}` : 'Free';
-        return `<div class="activity-card">
-          <div class="ac-top">
-            <div class="ac-title">${esc(j.title || 'Untitled')}</div>
-            <span class="ac-badge ${statusClass}">${statusClass}</span>
-          </div>
-          <div class="ac-meta">
-            <span>👤 ${esc(poster.name || 'Unknown')}</span>
-            <span>${poster.rating ? '⭐ ' + Number(poster.rating).toFixed(1) : 'No rating'}</span>
-            <span>💰 ${price}</span>
-            <span>🕐 ${timeAgo(j.created_at)}</span>
-          </div>
-          ${j.description ? `<div class="ac-desc">${esc(j.description)}</div>` : ''}
-          <div class="ac-footer">
-            <span style="font-family:var(--mono);font-size:10px;color:var(--muted)">${j.address ? '📍 ' + esc(j.address) : ''}</span>
-            <span style="display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end">
-              <button class="btn-admin-msg" onclick="openAdminMsg('job','${j.poster_id}','${escAttr(poster.name || 'User')}','${j.id}','${escAttr(j.title || '')}')">💬 Message Poster</button>
-              ${['open', 'claimed'].includes(statusClass) && (!j.type || j.type === 'job') ? `<button class="btn-admin-msg" title="It's a service they offer: cancel the job and help them turn it into a helper profile" onclick="adminMoveToHelper('${j.id}','${escAttr(j.title || 'this job')}')">↪ Move to helper</button>` : ''}
-              ${['open', 'claimed'].includes(statusClass) ? `<button class="btn-admin-msg btn-admin-danger" onclick="adminCancelJob('${j.id}','${escAttr(j.title || 'this job')}')">✕ Cancel job</button>` : ''}
-              ${suspendBtn(j.poster_id, suspendedIds)}
-            </span>
-          </div>
-        </div>`;
-      }).join('');
-    }
-
-    // Render helpers
-    document.getElementById('activity-helpers-count').textContent = recentHelpers.length ? `(${recentHelpers.length})` : '';
-    if (!recentHelpers.length) {
-      helpersEl.innerHTML = '<div class="activity-empty"><div class="ae-icon">🙋</div><div class="ae-title">No new helpers</div><div class="ae-sub">No new helper profiles in the last 48 hours</div></div>';
-    } else {
-      helpersEl.innerHTML = recentHelpers.map(h => {
-        const color = h.avatar_color || '#9B59D4';
-        const initial = (h.name || '?')[0].toUpperCase();
-        return `<div class="activity-card">
-          <div class="ac-helper-row">
-            <div class="ac-avatar" style="background:${color}">${initial}</div>
-            <div class="ac-helper-info">
-              <div class="ac-helper-name">${esc(h.name || 'Unknown')}</div>
-              <div class="ac-helper-detail">
-                ${h.rating ? '⭐ ' + Number(h.rating).toFixed(1) : 'No rating'}
-                ${h.task_count ? ' · ' + h.task_count + ' tasks' : ''}
-                · Joined ${timeAgo(h.created_at)}
-                ${h.phone ? ' · 📱 ' + esc(h.phone) : ''}
-              </div>
-            </div>
-            <span style="display:flex;flex-direction:column;gap:6px">
-              <button class="btn-admin-msg" onclick="openAdminMsg('helper','${h.id}','${escAttr(h.name || 'Helper')}','','')">💬 Message</button>
-              ${suspendBtn(h.id, suspendedIds)}
-            </span>
-          </div>
-          ${h.helper_address ? `<div style="font-family:var(--mono);font-size:10px;color:var(--muted);margin-top:8px;margin-left:54px">📍 ${esc(h.helper_address)}</div>` : ''}
-          ${h.bio ? `<div class="ac-helper-bio" style="margin-left:54px">${esc(h.bio)}</div>` : ''}
-        </div>`;
-      }).join('');
-    }
+    if (tab === 'jobs') el.innerHTML = await _actJobsHtml(suspendedIds);
+    else if (tab === 'requests') el.innerHTML = await _actRequestsHtml(suspendedIds);
+    else el.innerHTML = await _actHelpersHtml(suspendedIds);
   } catch (err) {
     console.error('Activity load error:', err);
-    jobsEl.innerHTML = '<div class="activity-empty"><div class="ae-icon">😕</div><div class="ae-title">Error loading</div><div class="ae-sub">' + esc(err.message) + '</div></div>';
-    helpersEl.innerHTML = jobsEl.innerHTML;
+    el.innerHTML = _actEmpty('😕', 'Error loading', esc(err.message || String(err)));
   }
+}
+
+// Jobs: latest 20 member jobs (type job). Help requests have their own tab; agency, imported, chat and
+// private-offer rows (agency_job, community_job, admin_note, yoodi_chat, support_chat, direct) aren't shown.
+async function _actJobsHtml(suspendedIds) {
+  const { data: jobs, error } = await sb.from('tasks')
+    .select('id, title, description, price, status, address, created_at, poster_id, category, type')
+    .or('type.is.null,type.eq.job')
+    .order('created_at', { ascending: false })
+    .limit(20);
+  if (error) throw error;
+  if (!jobs || !jobs.length) return _actEmpty('📋', 'No jobs yet', 'Member job posts will appear here');
+  const posters = await _actProfiles(jobs.map(j => j.poster_id));
+  return jobs.map(j => {
+    const poster = posters[j.poster_id] || {};
+    const statusClass = (j.status || 'open').toLowerCase();
+    const price = j.price ? `$${Number(j.price).toFixed(0)}` : 'Free';
+    return `<div class="activity-card">
+      <div class="ac-top">
+        <div class="ac-title">${esc(j.title || 'Untitled')}</div>
+        <span class="ac-badge ${statusClass}">${statusClass}</span>
+      </div>
+      <div class="ac-meta">
+        <span>👤 ${esc(poster.name || 'Unknown')}</span>
+        <span>${poster.rating ? '⭐ ' + Number(poster.rating).toFixed(1) : 'No rating'}</span>
+        <span>💰 ${price}</span>
+        <span>🕐 ${timeAgo(j.created_at)}</span>
+      </div>
+      ${j.description ? `<div class="ac-desc">${esc(j.description)}</div>` : ''}
+      <div class="ac-footer">
+        <span style="font-family:var(--mono);font-size:10px;color:var(--muted)">${j.address ? '📍 ' + esc(j.address) : ''}</span>
+        <span style="display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end">
+          <button class="btn-admin-msg" onclick="openAdminMsg('job','${j.poster_id}','${escAttr(poster.name || 'User')}','${j.id}','${escAttr(j.title || '')}')">💬 Message Poster</button>
+          ${['open', 'claimed'].includes(statusClass) ? `<button class="btn-admin-msg" title="It's a service they offer: cancel the job and help them turn it into a helper profile" onclick="adminMoveToHelper('${j.id}','${escAttr(j.title || 'this job')}')">↪ Move to helper</button>` : ''}
+          ${['open', 'claimed'].includes(statusClass) ? `<button class="btn-admin-msg btn-admin-danger" onclick="adminCancelJob('${j.id}','${escAttr(j.title || 'this job')}')">✕ Cancel job</button>` : ''}
+          ${suspendBtn(j.poster_id, suspendedIds)}
+        </span>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// Helper Requests: latest 20 "contact a helper" requests (tasks.type = help_offer; poster = member asking,
+// doer = helper asked).
+async function _actRequestsHtml(suspendedIds) {
+  const { data: reqs, error } = await sb.from('tasks')
+    .select('id, title, description, price, status, created_at, poster_id, doer_id')
+    .eq('type', 'help_offer')
+    .order('created_at', { ascending: false })
+    .limit(20);
+  if (error) throw error;
+  if (!reqs || !reqs.length) return _actEmpty('📨', 'No helper requests yet', 'Requests sent to helpers will appear here');
+  const people = await _actProfiles(reqs.flatMap(r => [r.poster_id, r.doer_id]));
+  return reqs.map(r => {
+    const from = people[r.poster_id] || {}, to = people[r.doer_id] || {};
+    const statusClass = (r.status || 'open').toLowerCase();
+    return `<div class="activity-card">
+      <div class="ac-top">
+        <div class="ac-title">${esc(r.title || 'Help request')}</div>
+        <span class="ac-badge ${statusClass}">${statusClass}</span>
+      </div>
+      <div class="ac-meta">
+        <span>👤 ${esc(from.name || 'Unknown')} → 🙋 ${esc(to.name || 'Unknown')}</span>
+        ${r.price ? `<span>💰 $${Number(r.price).toFixed(0)}</span>` : ''}
+        <span>🕐 ${timeAgo(r.created_at)}</span>
+      </div>
+      ${r.description ? `<div class="ac-desc">${esc(r.description)}</div>` : ''}
+      <div class="ac-footer">
+        <span></span>
+        <span style="display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end">
+          <button class="btn-admin-msg" onclick="openAdminMsg('job','${r.poster_id}','${escAttr(from.name || 'User')}','${r.id}','${escAttr(r.title || '')}')">💬 Message requester</button>
+          ${suspendBtn(r.poster_id, suspendedIds)}
+        </span>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// Helpers: latest 20 listed helpers (visible_on_map), newest helper-profile change first (helper_updated_at,
+// set by trg_set_profile_place when the listing is created, edited or turned on).
+async function _actHelpersHtml(suspendedIds) {
+  const { data: helpers, error } = await sb.from('profiles')
+    .select('id, name, rating, task_count, bio, helper_bio, helper_categories, helper_address, avatar_color, phone, created_at, helper_updated_at')
+    .eq('visible_on_map', true)
+    .order('helper_updated_at', { ascending: false, nullsFirst: false })
+    .limit(20);
+  if (error) throw error;
+  if (!helpers || !helpers.length) return _actEmpty('🙋', 'No helpers yet', 'Listed helper profiles will appear here');
+  return helpers.map(h => {
+    const color = h.avatar_color || '#9B59D4';
+    const initial = (h.name || '?')[0].toUpperCase();
+    const about = h.helper_bio || h.bio;
+    const cats = (h.helper_categories || []).join(' · ');
+    return `<div class="activity-card">
+      <div class="ac-helper-row">
+        <div class="ac-avatar" style="background:${color}">${initial}</div>
+        <div class="ac-helper-info">
+          <div class="ac-helper-name">${esc(h.name || 'Unknown')}</div>
+          <div class="ac-helper-detail">
+            ${h.rating ? '⭐ ' + Number(h.rating).toFixed(1) : 'No rating'}
+            ${h.task_count ? ' · ' + h.task_count + ' tasks' : ''}
+            · Listing updated ${timeAgo(h.helper_updated_at || h.created_at)} · Joined ${timeAgo(h.created_at)}
+            ${h.phone ? ' · 📱 ' + esc(h.phone) : ''}
+          </div>
+        </div>
+        <span style="display:flex;flex-direction:column;gap:6px">
+          <button class="btn-admin-msg" onclick="openAdminMsg('helper','${h.id}','${escAttr(h.name || 'Helper')}','','')">💬 Message</button>
+          ${suspendBtn(h.id, suspendedIds)}
+        </span>
+      </div>
+      ${cats ? `<div style="font-size:11.5px;color:var(--purple);margin-top:8px;margin-left:54px">${esc(cats)}</div>` : ''}
+      ${h.helper_address ? `<div style="font-family:var(--mono);font-size:10px;color:var(--muted);margin-top:8px;margin-left:54px">📍 ${esc(h.helper_address)}</div>` : ''}
+      ${about ? `<div class="ac-helper-bio" style="margin-left:54px">${esc(about)}</div>` : ''}
+    </div>`;
+  }).join('');
 }
 
 // ── AMBASSADOR APPLICATIONS ──
