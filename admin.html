@@ -1942,6 +1942,23 @@ async function adminCancelJob(taskId, title) {
   lazyReload('activity');
   loadStats();
 }
+// 29 Nov 2026: "Move to helper" — a member posted a service they OFFER as a job. admin_move_job_to_helper cancels the job,
+// prefills their helper profile (stays hidden until they tap Save), emails them a link (from Sofia) and sends a
+// Yoodle team message that mentions the email. Logged in admin_job_moves (see admin_job_moves_status).
+async function adminMoveToHelper(taskId, title) {
+  const ok = await adminConfirm({
+    title: 'Move to their helper profile?', target: '📋 ' + esc(title),
+    body: 'Use this when the post is a <b>service they offer</b>, not help they need.<br>The job is <b>cancelled</b>. Their helper profile is prefilled from the post (category, bio, area) but stays <b>hidden</b> until they review it and tap Save.<br>They get an <b>email from Sofia</b> with a link, plus a <b>Yoodle team</b> message.',
+    reason: 'optional', reasonLabel: 'Note added to the email',
+    word: 'MOVE', button: 'Move to helper', danger: false
+  });
+  if (!ok) return;
+  const { data, error } = await sb.rpc('admin_move_job_to_helper', { p_task: taskId, p_note: ok.reason });
+  if (error) return alert('Error: ' + error.message);
+  adminToast(data && data.emailed ? 'Moved · member emailed' : '⚠️ Moved, but no email was sent (no email address?)');
+  lazyReload('activity');
+  loadStats();
+}
 
 // ── SUSPENDED ACCOUNTS (admin-only RPC; suspended_users has RLS with no policies) ──
 // Suspended accounts: last 48 h by default, "Show all" toggles the full list (older ones stay reachable for Unsuspend)
@@ -2535,7 +2552,7 @@ async function loadRecentActivity() {
   try {
     const [{ data: jobs, error: jobErr }, { data: helpers2, error: helpErr }] = await Promise.all([
       sb.from('tasks')
-        .select('id, title, description, price, status, address, created_at, poster_id, category')
+        .select('id, title, description, price, status, address, created_at, poster_id, category, type')
         .not('type', 'in', '(admin_note,agency_job,community_job,yoodi_chat,support_chat,direct)')   // agency jobs have their own section (Oct 2026); imported employer jobs (Nov 2026) aren't member activity; Yoodi chats (yoodi_chat, 23 Nov 2026) and Contact support chats (support_chat, 26 Nov 2026) aren't jobs
         .gte('created_at', cutoff)
         .order('created_at', { ascending: false })
@@ -2588,6 +2605,7 @@ async function loadRecentActivity() {
             <span style="font-family:var(--mono);font-size:10px;color:var(--muted)">${j.address ? '📍 ' + esc(j.address) : ''}</span>
             <span style="display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end">
               <button class="btn-admin-msg" onclick="openAdminMsg('job','${j.poster_id}','${escAttr(poster.name || 'User')}','${j.id}','${escAttr(j.title || '')}')">💬 Message Poster</button>
+              ${['open', 'claimed'].includes(statusClass) && (!j.type || j.type === 'job') ? `<button class="btn-admin-msg" title="It's a service they offer: cancel the job and help them turn it into a helper profile" onclick="adminMoveToHelper('${j.id}','${escAttr(j.title || 'this job')}')">↪ Move to helper</button>` : ''}
               ${['open', 'claimed'].includes(statusClass) ? `<button class="btn-admin-msg btn-admin-danger" onclick="adminCancelJob('${j.id}','${escAttr(j.title || 'this job')}')">✕ Cancel job</button>` : ''}
               ${suspendBtn(j.poster_id, suspendedIds)}
             </span>
