@@ -2551,6 +2551,14 @@ function loadRecentActivity() { Object.keys(_actLoaded).forEach(loadActivityTab)
 
 const _ACT_LOADER = '<div style="text-align:center;padding:24px;color:var(--muted)"><div class="loader-ring" style="margin:0 auto"></div></div>';
 function _actEmpty(icon, title, sub) { return `<div class="activity-empty"><div class="ae-icon">${icon}</div><div class="ae-title">${title}</div><div class="ae-sub">${sub}</div></div>`; }
+// Full days until a job expires (29 Nov 2026): "⏳ 12 days left", "⏳ Under 1 day left", "⏳ Expired".
+// Amber when under 2 days. Hover = exact end date and time.
+function _actExpiry(exp) {
+  if (!exp) return '<span>⏳ No end date</span>';
+  const d = new Date(exp), ms = d - Date.now(), days = Math.floor(ms / 86400000);
+  const txt = ms <= 0 ? 'Expired' : days === 0 ? 'Under 1 day left' : days === 1 ? '1 day left' : days + ' days left';
+  return `<span title="Ends ${escAttr(d.toLocaleString('en-CA', { dateStyle: 'medium', timeStyle: 'short' }))}"${ms < 2 * 86400000 ? ' style="color:#F59E0B"' : ''}>⏳ ${txt}</span>`;
+}
 async function _actProfiles(ids) {
   const out = {};
   ids = [...new Set(ids.filter(Boolean))];
@@ -2581,7 +2589,7 @@ async function loadActivityTab(tab) {
 // Roman, 29 Nov). Help requests have their own tab; agency, imported, chat and private-offer rows aren't shown.
 async function _actJobsHtml(suspendedIds) {
   const { data: jobs, error } = await sb.from('tasks')
-    .select('id, title, description, price, status, address, created_at, poster_id, category, type')
+    .select('id, title, description, price, status, address, created_at, poster_id, category, type, expires_at')
     .or('type.is.null,type.eq.job')
     .in('status', ['open', 'claimed'])
     .order('created_at', { ascending: false })
@@ -2603,6 +2611,7 @@ async function _actJobsHtml(suspendedIds) {
         <span>${poster.rating ? '⭐ ' + Number(poster.rating).toFixed(1) : 'No rating'}</span>
         <span>💰 ${price}</span>
         <span>🕐 ${timeAgo(j.created_at)}</span>
+        ${_actExpiry(j.expires_at)}
       </div>
       ${j.description ? `<div class="ac-desc">${esc(j.description)}</div>` : ''}
       <div class="ac-footer">
