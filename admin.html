@@ -1427,7 +1427,7 @@ async function loadStats() {
       sb.from('tasks').select('status, poster_id, type').neq('poster_id', EXCLUDED_POSTER).not('type', 'in', '(admin_note,yoodi_chat,support_chat,direct)'),   // chat threads aren't jobs (26 Nov 2026)
       sb.from('profiles')
         .select('created_at')
-        .gte('created_at', new Date(Date.now() - 14 * 24 * 60 * 60 * 1000).toISOString())
+        .gte('created_at', new Date(Date.now() - 15 * 24 * 60 * 60 * 1000).toISOString())   // 15: first Toronto day complete
         .order('created_at', { ascending: true }),
       getSuspended(),
       sb.rpc('admin_identity_list')   // ID verified count (live Stripe checks only), 15 Oct 2026
@@ -1546,20 +1546,20 @@ let growthChartInstance = null;
 
 function renderGrowthChart(profiles) {
   // Build a map of date string → count for last 14 days
+  // Toronto days (29 Nov 2026) — was UTC days, so "today" started at 7 pm Toronto and didn't match the landing table.
   const days = [];
   const counts = [];
-  const today = new Date();
+  const torDay = t => new Date(t).toLocaleDateString('en-CA', { timeZone: 'America/Toronto' }); // "YYYY-MM-DD"
+  const todayKey = torDay(Date.now());
 
   for (let i = 13; i >= 0; i--) {
-    const d = new Date(today);
-    d.setDate(d.getDate() - i);
-    const key = d.toISOString().slice(0, 10); // "YYYY-MM-DD"
+    const key = new Date(Date.parse(todayKey + 'T12:00:00Z') - i * 864e5).toISOString().slice(0, 10);
     days.push(key);
     counts.push(0);
   }
 
   profiles.forEach(p => {
-    const key = p.created_at.slice(0, 10);
+    const key = torDay(p.created_at);
     const idx = days.indexOf(key);
     if (idx !== -1) counts[idx]++;
   });
@@ -2300,7 +2300,12 @@ async function loadLandingStats() {
   const el = document.getElementById('landing-stats');
   if (!el) return;
   el.innerHTML = '<div style="text-align:center;padding:16px;color:var(--muted)"><div class="loader-ring" style="margin:0 auto"></div></div>';
-  const { data, error } = await sb.rpc('admin_landing_funnel', { p_days: 30 });
+  // admin_signup_sources (29 Nov 2026): all new accounts per Toronto day and how many came via the landing page.
+  // If it fails, the landing table still shows without the "how they came in" table.
+  const [{ data, error }, src] = await Promise.all([
+    sb.rpc('admin_landing_funnel', { p_days: 30 }),
+    sb.rpc('admin_signup_sources', { p_days: 30 }).then(r => r, e => ({ error: e }))
+  ]);
   if (error) {
     el.innerHTML = `<div style="padding:14px 0;color:var(--muted);font-size:13px">Could not load: ${esc(error.message)}</div>`;
     return;
@@ -2317,9 +2322,20 @@ async function loadLandingStats() {
   const head = first => `<thead><tr><th>${first}</th><th>Visitors</th><th>New sign-ups</th><th>Returning</th><th>New rate</th></tr></thead>`;
   const t7 = sum(days.filter(d => d.day >= cut7)), t30 = sum(days);
   const daily = days.slice(0, 14).map(d => row(d.day.slice(5), d)).join('');
+  // New accounts — how they came in (counted by the day the account was created, Toronto time)
+  let srcHtml = '';
+  if (src && !src.error) {
+    const sd = (src.data || []).map(r => ({ day: String(r.day), n: Number(r.new_accounts || 0), l: Number(r.via_landing || 0) }));
+    const ssum = list => list.reduce((t, d) => ({ n: t.n + d.n, l: t.l + d.l }), { n: 0, l: 0 });
+    const srow = (label, t) => `<tr><td>${esc(label)}</td><td class="num">${t.n}</td><td class="num">${t.l}</td><td class="num">${t.n - t.l}</td><td class="num helpers">${t.n ? Math.round((t.n - t.l) / t.n * 1000) / 10 + '%' : '—'}</td></tr>`;
+    srcHtml = `<div style="padding:16px 0 4px;font-size:12px;font-weight:800;color:var(--muted);letter-spacing:.5px">NEW ACCOUNTS — HOW THEY CAME IN</div>
+  <table class="region-table"><thead><tr><th>Period</th><th>New accounts</th><th>Via landing</th><th>Outside landing</th><th>Outside %</th></tr></thead><tbody>${srow('Today', ssum(sd.filter(d => d.day === today)))}${srow('Last 7 days', ssum(sd.filter(d => d.day >= cut7)))}${srow('Since 27 Nov', ssum(sd))}</tbody></table>
+  <div style="padding:6px 0 0;font-size:12px;color:var(--muted)">Counted by the day the account was created (Toronto time), so this can differ a little from the visit-day table above. Outside landing = new accounts with no landing-page visit linked: e.g. pro.yoodle.ca or tutor.yoodle.ca sign-ups, a browser that blocked the tracking, or signing in on a different browser than the one that saw the page. Admins, tester and demo accounts excluded. Starts 27 Nov 2026 (first full day of tracking).</div>`;
+  } else if (src && src.error) console.warn('[landing] signup sources:', src.error.message || src.error);
   el.innerHTML = days.length ? `<table class="region-table">${head('Period')}<tbody>${row('Today', sum(days.filter(d => d.day === today)))}${row('Last 7 days', t7)}${row('Last 30 days', t30)}</tbody></table>
   <div style="padding:14px 0 4px;font-size:12px;font-weight:800;color:var(--muted);letter-spacing:.5px">BY DAY — LAST 14 DAYS</div>
   <table class="region-table">${head('Day')}<tbody>${daily}</tbody></table>
+  ${srcHtml}
   <div style="padding:10px 0 6px;font-size:12px;color:var(--muted)">Visitors = browsers that saw the signed-out landing page (one per browser per day; crawlers and visits with no tap/scroll or under 3 s are not counted). New sign-ups = account created after the visit; Returning = existing member signing in. New rate = new sign-ups ÷ (visitors − returning). Members who look at the page without signing in still count as visitors, so the true new rate is a bit higher. Admins and tester@yoodle.ca are not counted as sign-ins. Tracking started 26 Nov 2026.</div>`
   : `<div style="padding:14px 0;color:var(--muted);font-size:13px">No landing visits recorded yet. Tracking started 26 Nov 2026 and needs the site change (js/landing-visits.js) to be live.</div>`;
 }
