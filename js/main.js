@@ -95,6 +95,6 @@ window.addEventListener('DOMContentLoaded', () => {
   });
   sb.auth.onAuthStateChange((_e,session)=>{
     if(session)_startApp(session);
-    else{me=null;_appStartedFor=null;showAuthScreen();if(window.guestPreviewInit)guestPreviewInit();}
+    else{me=null;_appStartedFor=null;if(window.dsSignedOut)dsSignedOut();showAuthScreen();if(window.guestPreviewInit)guestPreviewInit();}
   });
 });
