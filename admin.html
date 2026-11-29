@@ -2598,12 +2598,18 @@ async function _actJobsHtml(suspendedIds) {
   if (!jobs || !jobs.length) return _actEmpty('📋', 'No active jobs', 'Open and claimed member jobs will appear here');
   // Applicant counts (29 Nov 2026): same get_applied_count() the app's job card uses (admins can't read
   // `applications` directly). One small call per job, all at once; a failed call just leaves that count off.
-  const [posters, counts] = await Promise.all([
+  // Views: admin_job_view_counts() = the poster's own count in the app (my_view_stats: all taps on the job),
+  // one call for all jobs; if it fails, cards show no views.
+  const [posters, counts, vw] = await Promise.all([
     _actProfiles(jobs.map(j => j.poster_id)),
-    Promise.all(jobs.map(j => sb.rpc('get_applied_count', { p_task_id: j.id }).then(r => r.error ? null : r.data, () => null)))
+    Promise.all(jobs.map(j => sb.rpc('get_applied_count', { p_task_id: j.id }).then(r => r.error ? null : r.data, () => null))),
+    sb.rpc('admin_job_view_counts', { p_tasks: jobs.map(j => j.id) }).then(r => r, e => ({ error: e }))
   ]);
   const applied = {};
   jobs.forEach((j, i) => { if (counts[i] != null) applied[j.id] = counts[i]; });
+  const views = vw.error ? null : {};
+  if (vw.error) console.warn('[activity] view counts:', vw.error.message || vw.error);
+  else (vw.data || []).forEach(r => views[r.task_id] = r.views);
   return jobs.map(j => {
     const poster = posters[j.poster_id] || {};
     const statusClass = (j.status || 'open').toLowerCase();
@@ -2619,6 +2625,7 @@ async function _actJobsHtml(suspendedIds) {
         <span>💰 ${price}</span>
         <span>🕐 ${timeAgo(j.created_at)}</span>
         ${_actExpiry(j.expires_at)}
+        ${views ? `<span>👁 ${views[j.id] || 0} viewed</span>` : ''}
         ${j.id in applied ? `<span>👥 ${applied[j.id]} applied</span>` : ''}
       </div>
       ${j.description ? `<div class="ac-desc">${esc(j.description)}</div>` : ''}
