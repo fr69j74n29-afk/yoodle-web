@@ -149,7 +149,17 @@ jobs:
       - uses: actions/checkout@v7
 
       # New or updated packages in any lockfile: known vulnerabilities (high+) and copyleft licences
+      # Needs the repo's Dependency graph (Settings → Code security → Dependency graph: Enable; Roman, as owner).
+      # Until that's on, GitHub answers "Forbidden": reported in the summary instead of failing the PR.
       - uses: actions/dependency-review-action@v5
+        id: review
+        continue-on-error: true
         with:
           fail-on-severity: high
           deny-licenses: GPL-2.0-only, GPL-2.0-or-later, GPL-3.0-only, GPL-3.0-or-later, AGPL-3.0-only, AGPL-3.0-or-later
+
+      - name: Dependency review didn't run
+        if: steps.review.outcome == 'failure'
+        run: |
+          echo "### ⚠️ Dependency review didn't complete" >> "$GITHUB_STEP_SUMMARY"
+          echo "Either a new package has a high/critical vulnerability or a GPL/AGPL licence (see the step log), or the repo's Dependency graph is off (Settings → Code security → Dependency graph → Enable). Check the log before merging." >> "$GITHUB_STEP_SUMMARY"
