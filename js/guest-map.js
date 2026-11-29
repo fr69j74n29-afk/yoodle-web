@@ -129,17 +129,16 @@ let _gmNoteT=null;
 function guestOpenActions(title){
   closeOv('stack-modal');guestCloseTiles();
   // Desktop / iPad landing page (≥ 900 px): the left column already shows the three choices, so a tile tap leaves the
-  // left side as it is and shows a short note at the bottom of the map for 5 s (Roman, 28 Nov 21:49, option C). Phone: bottom sheet.
+  // left side as it is and shows "Sign in to see more" in a box in the middle of the map for 5 s
+  // (Roman, 28 Nov 21:49 option C; 21:57 middle of the map, larger). Phone: bottom sheet.
   const mapBox=document.getElementById('ga-map');
   if(mapBox&&!mapBox.hidden&&window.matchMedia('(min-width:900px)').matches){
-    const line=mapBox.querySelector('.ga-map-line');
-    if(line){
-      if(!line.classList.contains('ga-map-note'))line.dataset.orig=line.textContent;
-      line.textContent=gT('guest.tile.desktop_note','Sign in or pick an option on the left to see more');
-      line.classList.add('ga-map-note');
-      clearTimeout(_gmNoteT);
-      _gmNoteT=setTimeout(()=>{line.textContent=line.dataset.orig||line.textContent;line.classList.remove('ga-map-note');},5000);
-    }
+    let note=document.getElementById('ga-map-note');
+    if(!note){note=document.createElement('div');note.id='ga-map-note';note.className='ga-map-note';note.setAttribute('role','status');mapBox.appendChild(note);}
+    note.textContent=gT('guest.more.title','Sign in to see more');
+    note.classList.add('open');
+    clearTimeout(_gmNoteT);
+    _gmNoteT=setTimeout(()=>note.classList.remove('open'),5000);
     return;
   }
   let ov=document.getElementById('guest-actions');
