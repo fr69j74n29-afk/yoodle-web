@@ -125,13 +125,21 @@ function guestCloseTiles(){
 
 // Tile tap or the guest + button → one sheet: Post a job or task · Find me work · Sign in.
 // Built once with the same modal classes as the rest of the app.
+let _gmNoteT=null;
 function guestOpenActions(title){
   closeOv('stack-modal');guestCloseTiles();
-  // Desktop / iPad landing page (≥ 900 px): the left column already shows the three choices, so a tile tap opens the
-  // sign-in box in the left column instead of a second panel over the map (Roman, 28 Nov, option 1A). Phone: bottom sheet.
+  // Desktop / iPad landing page (≥ 900 px): the left column already shows the three choices, so a tile tap leaves the
+  // left side as it is and shows a short note at the bottom of the map for 5 s (Roman, 28 Nov 21:49, option C). Phone: bottom sheet.
   const mapBox=document.getElementById('ga-map');
   if(mapBox&&!mapBox.hidden&&window.matchMedia('(min-width:900px)').matches){
-    openAuthSheet('signin');
+    const line=mapBox.querySelector('.ga-map-line');
+    if(line){
+      if(!line.classList.contains('ga-map-note'))line.dataset.orig=line.textContent;
+      line.textContent=gT('guest.tile.desktop_note','Sign in or pick an option on the left to see more');
+      line.classList.add('ga-map-note');
+      clearTimeout(_gmNoteT);
+      _gmNoteT=setTimeout(()=>{line.textContent=line.dataset.orig||line.textContent;line.classList.remove('ga-map-note');},5000);
+    }
     return;
   }
   let ov=document.getElementById('guest-actions');
