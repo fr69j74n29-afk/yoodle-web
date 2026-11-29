@@ -1218,7 +1218,7 @@ body::before {
     <div id="lazy-search" style="display:none"><div id="search-stats" class="breakdown-card" style="padding:8px 20px;margin-bottom:28px"></div></div>
 
     <!-- RECENT ACTIVITY -->
-    <div class="section-title lazy-h" onclick="toggleLazy('activity')">RECENT ACTIVITY — LATEST 20 <span class="lazy-hint" id="lazy-hint-activity">▸ TAP TO SHOW</span></div>
+    <div class="section-title lazy-h" onclick="toggleLazy('activity')">RECENT ACTIVITY — LATEST 20 ACTIVE <span class="lazy-hint" id="lazy-hint-activity">▸ TAP TO SHOW</span></div>
     <div id="lazy-activity" style="display:none">
     <div class="activity-tabs">
       <button class="activity-tab" onclick="switchActivityTab(this,'jobs')">📋 Jobs</button>
@@ -2577,16 +2577,17 @@ async function loadActivityTab(tab) {
   }
 }
 
-// Jobs: latest 20 member jobs (type job). Help requests have their own tab; agency, imported, chat and
-// private-offer rows (agency_job, community_job, admin_note, yoodi_chat, support_chat, direct) aren't shown.
+// Jobs: latest 20 ACTIVE member jobs (type job, status open/claimed — no cancelled, expired, completed or paused;
+// Roman, 29 Nov). Help requests have their own tab; agency, imported, chat and private-offer rows aren't shown.
 async function _actJobsHtml(suspendedIds) {
   const { data: jobs, error } = await sb.from('tasks')
     .select('id, title, description, price, status, address, created_at, poster_id, category, type')
     .or('type.is.null,type.eq.job')
+    .in('status', ['open', 'claimed'])
     .order('created_at', { ascending: false })
     .limit(20);
   if (error) throw error;
-  if (!jobs || !jobs.length) return _actEmpty('📋', 'No jobs yet', 'Member job posts will appear here');
+  if (!jobs || !jobs.length) return _actEmpty('📋', 'No active jobs', 'Open and claimed member jobs will appear here');
   const posters = await _actProfiles(jobs.map(j => j.poster_id));
   return jobs.map(j => {
     const poster = posters[j.poster_id] || {};
@@ -2617,16 +2618,17 @@ async function _actJobsHtml(suspendedIds) {
   }).join('');
 }
 
-// Helper Requests: latest 20 "contact a helper" requests (tasks.type = help_offer; poster = member asking,
-// doer = helper asked).
+// Helper Requests: latest 20 ACTIVE "contact a helper" requests (tasks.type = help_offer, status open/claimed —
+// no cancelled or completed; Roman, 29 Nov). Poster = member asking, doer = helper asked.
 async function _actRequestsHtml(suspendedIds) {
   const { data: reqs, error } = await sb.from('tasks')
     .select('id, title, description, price, status, created_at, poster_id, doer_id')
     .eq('type', 'help_offer')
+    .in('status', ['open', 'claimed'])
     .order('created_at', { ascending: false })
     .limit(20);
   if (error) throw error;
-  if (!reqs || !reqs.length) return _actEmpty('📨', 'No helper requests yet', 'Requests sent to helpers will appear here');
+  if (!reqs || !reqs.length) return _actEmpty('📨', 'No active helper requests', 'Open requests sent to helpers will appear here');
   const people = await _actProfiles(reqs.flatMap(r => [r.poster_id, r.doer_id]));
   return reqs.map(r => {
     const from = people[r.poster_id] || {}, to = people[r.doer_id] || {};
