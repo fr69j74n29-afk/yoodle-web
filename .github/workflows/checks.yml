@@ -59,6 +59,11 @@ jobs:
         if: always()
         run: node .github/ci/check-globals.mjs
 
+      # Pure logic only (escaping, location blur, dates, prices, categories, addresses); .github/tests/README.md
+      - name: Unit tests
+        if: always()
+        run: node --test --test-reporter=spec ".github/tests/unit/*.test.mjs"
+
   secrets:
     name: Secrets scan
     runs-on: ubuntu-latest
