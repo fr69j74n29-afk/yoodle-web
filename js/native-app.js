@@ -113,7 +113,7 @@ async function auLiveUpdate(U, b, cur, native) {
     have = await U.download(opts);
   }
   await U.next({ id: have.id });
-  console.log('Live update ' + b.version + ' (' + auChannel() + ') ready; it starts the next time the app goes to the background');
+  console.info('Live update ' + b.version + ' (' + auChannel() + ') ready; it starts the next time the app goes to the background');
 }
 
 // ---- App version check: "Update required" screen and "New version available" banner ----
