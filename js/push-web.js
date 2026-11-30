@@ -5,6 +5,9 @@
 let oneSignalReady=false;
 async function registerOneSignal(){
   if(!me||!sb||IS_STAGING)return; // staging: no push signup (OneSignal is set up for the live site)
+  // App: web push can't work in the app's web view; the native OneSignal SDK does it instead (js/native-push.js).
+  // Same mapping: this phone belongs to the profile id (external_id), and its push id is saved to profiles.onesignal_id.
+  if(IS_NATIVE){try{npLogin();}catch(e){}return;}
   try{
     window.OneSignalDeferred=window.OneSignalDeferred||[];
     window.OneSignalDeferred.push(async(os)=>{

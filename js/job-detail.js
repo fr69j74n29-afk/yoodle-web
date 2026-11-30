@@ -193,7 +193,8 @@ function closeModal(e){if(e.target.id==='modal')closeOv('modal');}
 
 async function shareJob(){
   if(!activeJob)return;
-  const url=`${window.location.origin}/job.html?job=${activeJob.id}`;
+  // App: the page's own origin is capacitor://localhost (iOS) / https://localhost (Android), so share the public site link
+  const url=`${IS_NATIVE?'https://yoodle.ca':window.location.origin}/job.html?job=${activeJob.id}`;
   const title=activeJob.title||'Local job on Yoodle';
   const text=isAgencyJob(activeJob)?`Job opening near you: "${title}". See it on Yoodle.`:`Someone near you needs help: "${title}". Apply free on Yoodle.`;
   if(navigator.share){

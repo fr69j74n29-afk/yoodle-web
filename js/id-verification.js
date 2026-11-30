@@ -96,6 +96,8 @@ async function renderIdvBlock(){
   if(st==='processing'){el.innerHTML=_idvBox('⏳','Checking your ID…','Stripe is checking your ID and selfie — usually a few minutes.',_idvBtn('Refresh','refreshIdv()',true));return;}
   if(st==='paid'){el.innerHTML=_idvBox('🛡️','Continue your ID check',`You've paid — the ID and selfie check is next. ${_idvLeft(row)}.`,_idvBtn('Continue verification',"startIdvCheck('profile')"));return;}
   if(st==='retry'){el.innerHTML=_idvBox('⚠️',"Your ID check didn't go through",`${esc(IDV_ERR[row?.last_error_code]||"Stripe couldn't finish the check.")} ${_idvLeft(row)} — no extra charge.`,_idvBtn('Try again',"startIdvCheck('profile')"));return;}
+  // App: don't offer the $2.99 purchase (Apple rules; Roman's decision 22 Nov). Paid-on-the-website states above still show.
+  if(IS_NATIVE){el.innerHTML='';return;}
   const sub=(st==='used_up'?"Your 3 tries are used up. ":'')+'Neighbours see a <span class="idv-chip" style="margin-left:0">✓ ID verified</span> badge on your profile and in chats. Checked by Stripe — takes about 2 minutes.';
   el.innerHTML=_idvBox('🛡️','Get ID verified',sub,_idvBtn('Get verified · $2.99 + tax',"openIdvConsent('profile')"));
 }
@@ -113,7 +115,7 @@ async function updateForkIdvCard(){
     retry:['Try your ID check again',`${_idvLeft(row)} · no extra charge`,"startIdvCheck('plus')",false],
     processing:['Checking your ID…','Usually a few minutes',"nav('profile')",false]
   }[st];
-  if(!cfg){el.innerHTML='';return;}
+  if(!cfg||(IS_NATIVE&&(st==='new'||st==='used_up'))){el.innerHTML='';return;} // app: no purchase offer
   const[title,sub,fn,isNew]=cfg;
   el.innerHTML=`<button onclick="${fn}" style="position:relative;width:100%;min-height:95px;display:flex;align-items:center;gap:16px;padding:20px;margin-top:16px;border-radius:16px;border:1.5px solid var(--idv-line);background:var(--idv-soft);cursor:pointer;text-align:left;font-family:'Nunito',sans-serif">
     ${isNew?`<span style="position:absolute;top:-9px;right:14px;background:var(--idv);color:#fff;font-size:10.5px;font-weight:800;letter-spacing:.5px;padding:2px 8px;border-radius:100px">NEW</span>`:''}
@@ -137,6 +139,7 @@ let _idvSrc=null;
 function logIdvTap(step,src){try{if(sb&&me)return sb.rpc('log_idv_tap',{p_step:step,p_source:src===undefined?_idvSrc:src}).then(()=>{},()=>{});}catch(e){}return Promise.resolve();}
 const _idvLogged=p=>Promise.race([p,new Promise(r=>setTimeout(r,1500))]);
 function openIdvConsent(src){
+  if(IS_NATIVE)return; // app: no paid ID verification (all entry points are hidden; this is the safety net)
   if(!me){toast('Sign in first');return;}
   _idvSrc=src==='plus'||src==='profile'?src:null;
   logIdvTap('open');
@@ -154,13 +157,40 @@ async function _idvCall(fn){
     return b||{};
   }catch(e){return{error:'network'};}
 }
+// App only: Stripe opens in the in-app browser sheet. A page navigation would be thrown out to Safari, and Stripe's
+// ?idv=paid|done return would then land on the website instead of the app. Stripe's return page loads inside the sheet;
+// when the user closes the sheet, check the result here and continue as handleIdvReturn() does on the website.
+// kind: 'pay' (Stripe Checkout) | 'check' (Stripe Identity)
+async function _idvOpenInSheet(url,kind){
+  const B=window.Capacitor.Plugins.Browser;
+  if(!B){window.location.href=url;return;}
+  const paidBefore=_idvRow?.paid_at||null; // a member buying a new set of tries already has an older paid_at
+  let l=null;
+  try{l=await B.addListener('browserFinished',async()=>{
+    if(l)l.remove();
+    // the webhook can land a few seconds after the sheet closes
+    for(let i=0;i<5;i++){
+      const row=await loadIdvRow();
+      if(kind==='pay'&&(row?.status==='verified'||(row?.paid_at&&row.paid_at!==paidBefore))){window._idvReturn='paid';return handleIdvReturn();}
+      if(kind==='check'&&(row?.status==='processing'||row?.status==='verified')){window._idvReturn='done';return handleIdvReturn();}
+      await _idvSleep(2000);
+    }
+    if(kind==='pay')logIdvTap('cancel');
+    refreshIdv(); // closed without finishing: the profile card shows where they are
+  });}catch(e){}
+  try{await B.open({url});}catch(e){if(l)l.remove();toast('❌ '+IDV_CALL_ERR.server);}
+}
 async function startIdvPayment(){
   const g=document.getElementById('idv-go');
   if(!document.getElementById('idv-consent')?.checked)return;
   const logged=logIdvTap('pay');   // runs alongside the checkout call
   g.disabled=true;g.textContent='Opening Stripe…';
   const b=await _idvCall('identity-checkout');
-  if(b.url){await _idvLogged(logged);window.location.href=b.url;return;}   // Stripe Checkout → back to ?idv=paid|cancel
+  if(b.url){
+    await _idvLogged(logged);
+    if(IS_NATIVE){closeOv('idv-modal');g.disabled=false;g.textContent='Continue to payment';return _idvOpenInSheet(b.url,'pay');}
+    window.location.href=b.url;return;   // Stripe Checkout → back to ?idv=paid|cancel
+  }
   if(b.already_paid){closeOv('idv-modal');return startIdvCheck(_idvSrc);}
   g.disabled=false;g.textContent='Continue to payment';
   if(b.error==='already_verified'){closeOv('idv-modal');toast('✅ '+IDV_CALL_ERR.already_verified);refreshIdv();return;}
@@ -173,7 +203,11 @@ async function startIdvCheck(src){
   const logged=logIdvTap('start',src==='plus'||src==='profile'?src:null);   // src: 'plus' | 'profile' | none (auto-start after paying)
   const b=await _idvCall('identity-start');
   _idvStarting=false;
-  if(b.url){await _idvLogged(logged);window.location.href=b.url;return;}   // Stripe Identity → back to ?idv=done (link is single-use, never stored)
+  if(b.url){
+    await _idvLogged(logged);
+    if(IS_NATIVE)return _idvOpenInSheet(b.url,'check');
+    window.location.href=b.url;return;   // Stripe Identity → back to ?idv=done (link is single-use, never stored)
+  }
   toast('❌ '+(IDV_CALL_ERR[b.error]||IDV_CALL_ERR.server));
   refreshIdv();
 }

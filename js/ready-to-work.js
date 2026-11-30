@@ -69,7 +69,7 @@ function rtwSheet(day,why){
   const w=why&&RTW_WHY[why];
   document.getElementById('rtw-title').textContent=day==='today'?'Ready to work today':'Ready to work tomorrow';
   document.getElementById('rtw-why').innerHTML=w?`<div style="font-size:14px;font-weight:700;color:var(--text);line-height:1.5;margin-bottom:12px">${w.t}</div>`:'';
-  document.getElementById('rtw-idv').style.display=(!w&&!isIdVerified(myProfileId||me?.id))?'block':'none';
+  document.getElementById('rtw-idv').style.display=(!w&&!IS_NATIVE&&!isIdVerified(myProfileId||me?.id))?'block':'none'; // app: no purchase offer
   const go=document.getElementById('rtw-go');
   if(w){go.textContent=w.b||'OK';go.onclick=()=>{closeOv('rtw-modal');if(w.f)w.f();};}
   else{go.textContent=day==='today'?'Turn on for today':'Turn on for tomorrow';go.onclick=()=>{closeOv('rtw-modal');rtwSet(day,true);};}
@@ -80,6 +80,7 @@ function rtwSheet(day,why){
 // ios = iPhone Safari tab (needs Home Screen) · blocked = denied · ask = never asked · granted = allowed but the server
 // hasn't got the phone's push id yet · unsupported = browser has no notifications
 function _rtwPushState(){
+  if(IS_NATIVE){const p=npPermission();return p==='granted'?'granted':p==='denied'?'appblocked':p==='unavailable'?'app':'ask';} // app: native permission (js/native-push.js)
   if(isIos()&&!isInStandaloneMode())return 'ios';
   if(!('Notification' in window))return 'unsupported';
   const p=Notification.permission;
@@ -92,7 +93,13 @@ const RTW_PUSH={
     btn:"I've allowed them — turn on",act:'recheck',later:true},
   ios:{warn:'📲 On iPhone, add Yoodle to your Home Screen first',p:'iPhone only sends notifications to apps on the Home Screen. It takes 10 seconds:',
     steps:['Tap <b>Share</b> at the bottom of Safari','Tap <b>Add to Home Screen</b> → <b>Add</b>','Open <b>Yoodle</b> from your Home Screen and tap <b>Ready to work</b> again'],btn:'Got it',act:'close'},
-  unsupported:{warn:"🔕 This browser can't show notifications",p:'Open yoodle.ca in Chrome or Safari to use Ready to work.',btn:'Got it',act:'close'}
+  unsupported:{warn:"🔕 This browser can't show notifications",p:'Open yoodle.ca in Chrome or Safari to use Ready to work.',btn:'Got it',act:'close'},
+  // App: they said no to notifications before, so iOS/Android won't ask again; it's turned on in the phone's Settings
+  appblocked:{warn:'🔕 Notifications are off for Yoodle',p:'We send one reminder each evening so you stay listed. To allow them:',
+    steps:[npSettingsPath(),'Come back to Yoodle and tap the button below'],
+    btn:"I've allowed them — turn on",act:'recheck',later:true},
+  // App build without the push plugin (installed before push was added; Capgo still updates its web code)
+  app:{warn:'🔔 Update the Yoodle app to get notifications',p:'Ready to work sends one reminder each evening, so it needs notifications. Install the latest Yoodle app to turn them on, or use yoodle.ca.',btn:'Got it',act:'close'}
 };
 function rtwPushSheet(day,note){
   const st=_rtwPushState();
@@ -129,6 +136,7 @@ function _rtwAskPush(day){
     else if(p==='denied')rtwPushSheet(day);              // they said Block → show how to undo it
     else rtwPushSheet(day,'No answer yet — tap again to see the question.');
   };
+  if(IS_NATIVE){npRequest(false).then(ok=>finish(ok?'granted':npPermission()));return;} // app: the system prompt always answers
   try{
     if(window.OneSignalDeferred){window.OneSignalDeferred.push(async os=>{try{await os.Notifications.requestPermission();}catch(e){}finish(Notification.permission);});}
     else Notification.requestPermission().then(finish,()=>finish(Notification.permission));
