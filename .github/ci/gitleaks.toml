@@ -1,0 +1,22 @@
+# gitleaks settings for .github/workflows/checks.yml (secrets scan of the whole git history).
+# Uses gitleaks' default rules, plus these exceptions for keys that are public by design:
+#  - Supabase publishable keys (sb_publishable_…): meant to be in the browser; access is limited by RLS.
+#  - Commit 387fdb8 (May 2026, profile.html): the old Supabase anon JWT (its payload says role "anon"), also public.
+# Never add a secret key here (service_role, sb_secret_…, Stripe sk_…, API tokens): rotate it instead.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Supabase publishable key (public by design)"
+regexes = ['''sb_publishable_[A-Za-z0-9_\-]+''']
+
+[[allowlists]]
+description = "Old Supabase anon JWT in profile.html (role anon, public by design)"
+commits = ["387fdb88cc574b3753fdea94c21c27e3a218848d"]
+
+# Supabase secret keys skip every RLS rule (full database access). gitleaks' defaults don't know them.
+[[rules]]
+id = "supabase-secret-key"
+description = "Supabase secret key (sb_secret_…)"
+regex = '''sb_secret_[A-Za-z0-9_\-]{20,}'''
+keywords = ["sb_secret_"]

@@ -1,0 +1,11 @@
+{
+  "name": "yoodle-web-ci",
+  "private": true,
+  "description": "Tools used only by .github/workflows/checks.yml (not part of the site; .github/ is never deployed)",
+  "devDependencies": {
+    "@eslint/js": "9.39.5",
+    "eslint": "9.39.5",
+    "globals": "17.14.0",
+    "playwright": "1.65.1"
+  }
+}
