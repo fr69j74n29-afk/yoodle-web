@@ -14,6 +14,7 @@ node --test --test-reporter=spec ".github/tests/unit/*.test.mjs"
 | `unit/location-privacy.test.mjs` | Job pins are shifted at most ~80 m (privacy.html §3), stay put while you look, company jobs stay exact; distances |
 | `unit/dates.test.mjs` | "5m ago", notifications gone after 3 days and pinning, job expiry reminders, the contact-limit message (no "p.m.."), "new" glow, seasonal services |
 | `unit/rules.test.mjs` | Prices, categories, ID verification states, community/agency jobs, addresses saved with jobs and helper areas |
+| `unit/device-signals.test.mjs` | The app sends **no fingerprint** (Apple guideline 5.1.2(iii)) and draws no canvas; the website still does; `ios` / `android` platform names; a failed call pauses an hour instead of repeating on every resume |
 
 ## When to add a test
 
@@ -29,6 +30,7 @@ Not for code that builds screens or calls Supabase: the smoke test covers pages 
 ```js
 import { load } from '../load.mjs';
 const yd = load(['core-config.js', 'core-ui.js'], { now: '2026-11-29T12:00:00-05:00' }); // optional frozen clock
+// load([...], { setup: ctx => { ctx.sb = fakeSupabase; } })  // optional: add fakes (Supabase, Capacitor, me) first
 yd.esc('<b>');
 ```
 
