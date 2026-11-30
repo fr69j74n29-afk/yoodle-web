@@ -6,6 +6,7 @@
 //   const yd = load(['core-config.js', 'core-ui.js']);   // paths relative to js/
 //   yd.esc('<b>')                                        // any top-level function or const by name
 //   load([...], { now: '2026-11-29T12:00:00-05:00' })     // freeze Date.now() / new Date() for date rules
+//   load([...], { setup: ctx => { ctx.sb = fakeSupabase; } }) // add or replace globals before the files run
 import vm from 'node:vm';
 import { readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
@@ -55,6 +56,7 @@ export function load(files, opts = {}) {
     URL, URLSearchParams, TextEncoder, crypto: globalThis.crypto, Intl,
   };
   ctx.window = ctx; ctx.self = ctx; ctx.globalThis = ctx;
+  if (opts.setup) opts.setup(ctx);
   vm.createContext(ctx);
   if (opts.now) {
     // Freeze the clock for date rules: Date.now() and new Date() (no args) return this moment
