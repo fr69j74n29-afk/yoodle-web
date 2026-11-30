@@ -96,7 +96,8 @@ const RTW_PUSH={
   unsupported:{warn:"🔕 This browser can't show notifications",p:'Open yoodle.ca in Chrome or Safari to use Ready to work.',btn:'Got it',act:'close'},
   // App: they said no to notifications before, so iOS/Android won't ask again; it's turned on in the phone's Settings
   appblocked:{warn:'🔕 Notifications are off for Yoodle',p:'We send one reminder each evening so you stay listed. To allow them:',
-    steps:[npSettingsPath(),'Come back to Yoodle and tap the button below'],
+    // getter: npSettingsPath() is in push-prompts.js, which loads after this file (calling it here stopped this script)
+    get steps(){return [npSettingsPath(),'Come back to Yoodle and tap the button below'];},
     btn:"I've allowed them — turn on",act:'recheck',later:true},
   // App build without the push plugin (installed before push was added; Capgo still updates its web code)
   app:{warn:'🔔 Update the Yoodle app to get notifications',p:'Ready to work sends one reminder each evening, so it needs notifications. Install the latest Yoodle app to turn them on, or use yoodle.ca.',btn:'Got it',act:'close'}
