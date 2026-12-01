@@ -11,11 +11,11 @@ function setListRadius(el,km){
   loadJobs();
 }
 
-// Pro listings (pro.yoodle.ca): the map reads pros ONLY via get_pros_near() — nearby only, closest first, same
+// Pro listings (pro.yoodle.ca): the map reads pros ONLY via get_pros_near(): nearby only, closest first, same
 // inputs as get_helpers_near (Oct 26). Single-pro lookups use get_public_pros(p_profile). Both security definer:
-// approved, visible, unexpired, located; tester pros only for testers — no admin/owner exception, so nobody sees pending pros here.
+// approved, visible, unexpired, located; tester pros only for testers: no admin/owner exception, so nobody sees pending pros here.
 // The pro still sees their own pending pin on pro.yoodle.ca (table RLS: approved OR own OR admin).
-// Fetched in parallel with helpers/jobs inside loadJobs(), in ONE request — the owner's name comes
+// Fetched in parallel with helpers/jobs inside loadJobs(), in ONE request: the owner's name comes
 // embedded via the pro_profiles.profile_id → profiles FK. Trades list is cached after the first successful load.
 function fetchPros(lat,lng,km){
   return Promise.all([
@@ -55,14 +55,14 @@ async function loadJobs() {
   if(_loadingEl)_loadingEl.style.display='flex';
   if(_dataEl)_dataEl.style.display='none';
 
-  // Helpers, business listings and jobs are independent — fetch in parallel (one round trip instead of three)
+  // Helpers, business listings and jobs are independent: fetch in parallel (one round trip instead of three)
   const _hasLoc=!!(userLat&&userLng);
   if(_hasLoc)_lastJobsLoad={lat:userLat,lng:userLng,r:RADIUS_KM}; // for the small-pan skip in moveend
   // What the map loads: jobs AND helpers within 3× the ring radius (min 30 km) so pins fill the
   // whole screen. Counts and lists still use only the ring (updateRadiusCounts → sheetJobs / sheetHelpers).
   const mapLoadKm=Math.max(30,RADIUS_KM*3);
   const[{data:helpers},{data:bizData},_jobsRes,_meRes,_prosRes,_myJobsRes]=await Promise.all([
-    // helpers for map — nearby only, closest first (get_helpers_near), so the API's 1,000-row cap can't drop
+    // helpers for map: nearby only, closest first (get_helpers_near), so the API's 1,000-row cap can't drop
     // nearby helpers. Self excluded server-side (own pin comes from _meRes below).
     sb.rpc('get_helpers_near',{
       user_lat:userLat,
@@ -77,25 +77,25 @@ async function loadJobs() {
       user_lng:userLng,
       radius_km:RADIUS_KM
     }),
-    // jobs — only when we have a location (same as before)
+    // jobs: only when we have a location (same as before)
     _hasLoc?sb.rpc('get_open_jobs_near',{
       user_lat:userLat,
       user_lng:userLng,
-      radius_km:mapLoadKm, // was RADIUS_KM (ring only) — pins now fill the screen like helpers
+      radius_km:mapLoadKm, // was RADIUS_KM (ring only): pins now fill the screen like helpers
       lim:120,
       exclude_user_id:pid||null
     }):Promise.resolve(null),
-    // own helper row — the helpers query above excludes me (own pin)
+    // own helper row: the helpers query above excludes me (own pin)
     pid?myProfile('id,name,last_lat,last_lng,show_on_map,visible_on_map,helper_address,is_tester',pid):Promise.resolve({data:null}), // js/core-state.js
     // Pro listings + trades (same round trip)
     fetchPros(userLat,userLng,mapLoadKm),
-    // own open jobs (29 Oct 2026) — get_open_jobs_near excludes me; drawn on the map only (not in list/counts)
+    // own open jobs (29 Oct 2026): get_open_jobs_near excludes me; drawn on the map only (not in list/counts)
     pid?sb.from('tasks').select('id,poster_id,title,description,price,category,status,doer_id,claimer_id,expires_at,location_verified,completed_at,created_at,show_on_map,url,type').eq('poster_id',pid).in('status',window.ctFetch?['open','offered']:['open']).eq('show_on_map',true).limit(50).then(addTaskLocation):Promise.resolve({data:null})
   ]);
   const _mp=_meRes?.data;
   myIsTester=!!_mp?.is_tester; // test accounts (profiles.is_tester) are only shown to other test accounts
   allHelpers=(helpers||[]).filter(h=>!hiddenUserIds.has(h.id)&&(!h.is_tester||myIsTester));
-  // own pin: same rule as other helpers' pins — active listing (not paused) with a location
+  // own pin: same rule as other helpers' pins: active listing (not paused) with a location
   myHelperPin=(_mp&&_mp.visible_on_map&&_mp.show_on_map&&_mp.last_lat&&_mp.last_lng)?_mp:null;
   // private offers made TO me (js/contacts.js): only private_for can read them (RLS). Drawn like my own pins.
   if(pid&&window.ctFetch)sb.from('tasks').select(TASK_COLS).eq('private_for',pid).eq('status','offered').limit(20).then(addTaskLocation).then(({data})=>{

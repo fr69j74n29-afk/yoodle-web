@@ -5,8 +5,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>Yoodle — Local Job</title>
-<meta name="description" content="Someone near you needs help. See the job and apply on Yoodle — free, no fees, just your neighbourhood.">
+<title>Yoodle | Local Job</title>
+<meta name="description" content="Someone near you needs help. See the job and apply on Yoodle | free, no fees, just your neighbourhood.">
 <meta property="og:site_name" content="Yoodle">
 <meta property="og:type" content="website">
 <meta property="og:image" content="https://yoodle.ca/og-image.png">
@@ -149,8 +149,8 @@
 
     <div class="cta-section">
       <h3>Interested in this job?</h3>
-      <p>Join Yoodle free — no fees, no passwords,<br>just you and your neighbours.</p>
-      <button class="cta-btn primary" id="j-apply-btn" onclick="goToApp()">Sign Up &amp; Apply — It's Free</button>
+      <p>Join Yoodle free. No fees, no passwords,<br>just you and your neighbours.</p>
+      <button class="cta-btn primary" id="j-apply-btn" onclick="goToApp()">Sign Up &amp; Apply (It's Free)</button>
       <button class="cta-btn secondary" onclick="goToApp()">I Already Have an Account</button>
     </div>
 
@@ -164,15 +164,15 @@
     <div class="hiw-teaser">
       <h4>How Yoodle works</h4>
       <div class="hiw-steps">
-        <div class="hiw-step"><div class="hiw-num">1</div><span>Sign up free — no password needed, just Google or email</span></div>
-        <div class="hiw-step"><div class="hiw-num">2</div><span>Tap Apply on this job — your profile goes to the poster instantly</span></div>
-        <div class="hiw-step"><div class="hiw-num">3</div><span>Chat, show up, get paid — cash or e-transfer, no platform fees</span></div>
+        <div class="hiw-step"><div class="hiw-num">1</div><span>Sign up free. No password needed, just Google or email</span></div>
+        <div class="hiw-step"><div class="hiw-num">2</div><span>Tap Apply on this job. Your profile goes to the poster instantly</span></div>
+        <div class="hiw-step"><div class="hiw-num">3</div><span>Chat, show up, get paid. Cash or e-transfer, no platform fees</span></div>
       </div>
       <a class="hiw-link" href="https://yoodle.ca/how-it-works">Learn more about Yoodle →</a>
     </div>
   </div>
 
-  <!-- No job ID — direct visit -->
+  <!-- No job ID: direct visit -->
   <div id="state-home" style="display:none">
     <div class="home-hero">
       <div class="wordmark-lg wordmark"><span class="ly">y</span><span class="lo1">o</span><span class="lo2">o</span><span class="ld">d</span><span class="ll">l</span><span class="le">e</span></div>
@@ -258,7 +258,7 @@ async function loadJob(taskId){
     .eq('id',job.poster_id)
     .maybeSingle();
 
-  document.title=`${job.title} — Yoodle`;
+  document.title=`${job.title} | Yoodle`;
   document.querySelector('meta[name="description"]')
     ?.setAttribute('content',`${job.description?.slice(0,120)||'Local job near you'}. Apply free on Yoodle.`);
 

@@ -6,7 +6,7 @@ let helperMarkers=[];
 let offerPins=[]; // private job offers made to me (js/contacts.js, map-data.js)
 let myHelperPin=null,myJobPins=[],hpFocusAreaNext=false,myIsTester=false; // own helper pin: drawn for the helper themself; tap may open the area field
 let allBizListings=[], bizMarkers=[];
-// ── YOODLE PROS: pro listings from pro.yoodle.ca — orange pins, separate from helper pins ──
+// ── YOODLE PROS: pro listings from pro.yoodle.ca: orange pins, separate from helper pins ──
 const PRO_PIN='#F58A07';
 const PRO_TRADE_FALLBACK={plumber:{emoji:'🚰',label:'Plumber',lic:true},hvac:{emoji:'❄️',label:'HVAC',lic:true},electrician:{emoji:'⚡',label:'Electrician',lic:true}};
 let PRO_TRADES=null, allPros=[], proMarkers=[];
@@ -50,7 +50,7 @@ function renderMapPins(){
     const color=_ag?AGENCY_PIN:'#DC2626';
     const emoji=_ag?'':(CAT_EMOJI[job.category]||ysEmoji(job.category)||'📋');
     const[fLat,fLng]=jobPinCoords(job);
-    const icon=({ // was L.divIcon — same html/size/anchor, rendered by _htmlMarker
+    const icon=({ // was L.divIcon: same html/size/anchor, rendered by _htmlMarker
       html:`<div class="${_ag||_mine?'':jobGlowClass(jobIsNew(job))}" style="position:relative;width:38px;height:38px;border-radius:50%;background:${color};border:3px solid ${_mine?'#fff':'rgba(255,255,255,.25)'};display:flex;align-items:center;justify-content:center;font-size:16px;box-shadow:${_mine?`0 0 0 2px ${color},0 2px 8px rgba(0,0,0,.25)`:_ag?'0 2px 8px rgba(0,0,0,.15)':JOB_GLOW_SHADOW};cursor:pointer">${emoji}${_mine?`<span style="position:absolute;bottom:-10px;left:50%;transform:translateX(-50%);background:#1F3D2B;color:#fff;font-size:10px;font-weight:900;line-height:14px;padding:0 5px;border-radius:6px;font-family:'Nunito',sans-serif;white-space:nowrap">${_tag}</span>`:''}</div>`,
       iconSize:[38,38],iconAnchor:[19,19]
     });
@@ -90,7 +90,7 @@ function renderMapPins(){
   publicHelpers.forEach(h=>{
     if(_hStacked.has(h.id))return; // drawn inside a count bubble
     const[fLat,fLng]=h._fuzzy||(h._fuzzy=fuzzyCoords(h.last_lat,h.last_lng));
-    const icon=({ // was L.divIcon — same html/size/anchor, rendered by _htmlMarker
+    const icon=({ // was L.divIcon: same html/size/anchor, rendered by _htmlMarker
       html:`<div class="${rtwPulse(h.id)}" style="position:relative;width:38px;height:38px;border-radius:50%;background:#5C8A6A;border:3px solid rgba(255,255,255,.6);display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:800;color:#fff;box-shadow:0 2px 8px rgba(0,0,0,.15);cursor:pointer;font-family:'Nunito',sans-serif">${isIdVerified(h.id)?'<span class="idv-tick">✓</span>':''}${rtwBolt(h.id)}</div>`,
       iconSize:[38,38],iconAnchor:[19,19]
     });
@@ -110,7 +110,7 @@ function renderMapPins(){
     helperMarkers.push(_htmlMarker(html,38,38,fLat,fLng,{z:4,onClick:()=>{if(vague){hpFocusAreaNext=true;nav('helper');}else openOtherProfile(m.id);}}));
   }
 
-  // ── PRO PINS (paid plan (always_on_map) = green pin, black border + orange outline, bold "PRO" label (26 Nov 2026); free plan = orange pin, trade emoji; ✓ = licence checked) — hidden until a trade is picked in Find a PRO,
+  // ── PRO PINS (paid plan (always_on_map) = green pin, black border + orange outline, bold "PRO" label (26 Nov 2026); free plan = orange pin, trade emoji; ✓ = licence checked): hidden until a trade is picked in Find a PRO,
   //    except paid pros with always_on_map: always shown; they glow only when their trade is picked (30 Oct 2026) ──
   proMarkers.forEach(m=>m.remove());proMarkers=[];
   const _helperAt=new Set([...publicHelpers,...(myHelperPin?[myHelperPin]:[])].map(h=>h.id));
@@ -118,7 +118,7 @@ function renderMapPins(){
     const _match=psMatch(p);
     if(!_match&&!p.always_on_map)return;
     const t=proTrade((p.trades||[])[0]);
-    const[fLat,fLng]=[p.lat,p.lng]; // business address is public (Yoodle Pro Terms) — exact pin, no offset
+    const[fLat,fLng]=[p.lat,p.lng]; // business address is public (Yoodle Pro Terms): exact pin, no offset
     const ver=p.licence_verified_at?`<span style="position:absolute;right:-5px;bottom:-5px;width:17px;height:17px;border-radius:50%;background:#1F8E5A;color:#fff;font-size:10px;font-weight:900;display:flex;align-items:center;justify-content:center;border:2px solid #fff">✓</span>`:'';
     const idv=isIdVerified(p.profile_id)?'<span class="idv-tick" style="left:-5px;right:auto" title="ID checked by Stripe">✓</span>':'';
     const you=p.mine?`<span style="position:absolute;bottom:-10px;left:50%;transform:translateX(-50%);background:#000;color:#fff;font-size:10px;font-weight:900;line-height:14px;padding:0 5px;border-radius:6px">You</span>`:'';
@@ -139,7 +139,7 @@ function renderMapPins(){
   bizMarkers.forEach(m=>m.remove());bizMarkers=[];
   (allBizListings||[]).forEach(biz=>{
     const initial=(biz.business_name||'B').charAt(0).toUpperCase();
-    const icon=({ // was L.divIcon — same html/size/anchor, rendered by _htmlMarker
+    const icon=({ // was L.divIcon: same html/size/anchor, rendered by _htmlMarker
       html:`<div style="display:flex;align-items:flex-start;cursor:pointer;filter:drop-shadow(0 1px 3px rgba(0,0,0,.2))">
         <div style="width:3px;height:44px;background:#854F0B;border-radius:1px"></div>
         <div style="display:flex;flex-direction:column;align-items:center">

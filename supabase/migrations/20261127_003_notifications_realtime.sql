@@ -1,5 +1,5 @@
 -- ════════════════════════════════════════════════════════════════════════════
--- Live notifications (realtime) — 27 Nov 2026. App code: js/realtime.js, js/contacts.js, js/notifications.js.
+-- Live notifications (realtime): 27 Nov 2026. App code: js/realtime.js, js/contacts.js, js/notifications.js.
 --
 -- Before: only messages were sent to the app live. A contact request (or "X accepted your request") only showed
 -- after a reload: the bell loads on start and when the app comes back to the front, and the Contacts tab loads

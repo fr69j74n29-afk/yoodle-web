@@ -6,7 +6,7 @@
 // ── ID VERIFICATION (Stripe Identity) ──
 // Any signed-in member pays $2.99 + tax (Stripe Tax picks GST/HST from the billing address), then Stripe checks a photo ID + live selfie. Backend: Edge Functions
 // identity-checkout → identity-start → identity-webhook (writes identity_verifications). Members can only READ their own row.
-// Badge (Option A): "an ID-checked person owns this account" — not tied to the display name.
+// Badge (Option A): "an ID-checked person owns this account": not tied to the display name.
 let verifiedIds=new Set();
 async function loadVerifiedIds(){
   if(!sb)return;
@@ -26,7 +26,7 @@ function idvChip(id,short){return isIdVerified(id)?`<span class="idv-chip" title
 // Stripe Identity last_error.code → plain words
 const IDV_ERR={
   document_expired:'Your ID has expired.',
-  document_type_not_supported:"That type of ID isn't accepted — use a driver's licence, passport or provincial ID card.",
+  document_type_not_supported:"That type of ID isn't accepted. Use a driver's licence, passport or provincial ID card.",
   document_unverified_other:"Stripe couldn't verify that ID.",
   selfie_face_mismatch:"The selfie didn't match the photo on your ID.",
   selfie_document_missing_photo:'The ID has no photo of you.',
@@ -35,18 +35,18 @@ const IDV_ERR={
   under_supported_age:'You need to be 18 or older.',
   consent_declined:'The check was stopped before it finished.',
   abandoned:"The check wasn't finished.",
-  camera_not_supported:"Your camera isn't supported — try another phone.",
-  device_not_supported:"Your device isn't supported — try another phone.",
+  camera_not_supported:"Your camera isn't supported. Try another phone.",
+  device_not_supported:"Your device isn't supported. Try another phone.",
   country_not_supported:"ID from that country isn't supported."
 };
 const IDV_CALL_ERR={
   not_signed_in:'Please sign in again',
   already_verified:"You're already ID verified ✓",
-  not_paid:"Payment hasn't arrived yet — try again in a moment",
-  no_attempts_left:'No tries left — get verified again for 3 more',
+  not_paid:"Payment hasn't arrived yet. Try again in a moment",
+  no_attempts_left:'No tries left. Get verified again for 3 more',
   processing:'Stripe is still checking your last try',
-  server:'Something went wrong — please try again',
-  network:'No connection — please try again'
+  server:'Something went wrong. Please try again',
+  network:'No connection. Please try again'
 };
 let _idvRow=null;
 async function loadIdvRow(){
@@ -93,12 +93,12 @@ async function renderIdvBlock(){
     el.innerHTML=`<div class="pf-card" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 14px"><span class="idv-chip" style="margin-left:0">✓ ID verified</span><span style="font-size:13px;font-weight:700;color:var(--muted)">Checked by Stripe${d?' · '+esc(d):''}</span></div>`;
     return;
   }
-  if(st==='processing'){el.innerHTML=_idvBox('⏳','Checking your ID…','Stripe is checking your ID and selfie — usually a few minutes.',_idvBtn('Refresh','refreshIdv()',true));return;}
-  if(st==='paid'){el.innerHTML=_idvBox('🛡️','Continue your ID check',`You've paid — the ID and selfie check is next. ${_idvLeft(row)}.`,_idvBtn('Continue verification',"startIdvCheck('profile')"));return;}
-  if(st==='retry'){el.innerHTML=_idvBox('⚠️',"Your ID check didn't go through",`${esc(IDV_ERR[row?.last_error_code]||"Stripe couldn't finish the check.")} ${_idvLeft(row)} — no extra charge.`,_idvBtn('Try again',"startIdvCheck('profile')"));return;}
+  if(st==='processing'){el.innerHTML=_idvBox('⏳','Checking your ID…','Stripe is checking your ID and selfie. Usually a few minutes.',_idvBtn('Refresh','refreshIdv()',true));return;}
+  if(st==='paid'){el.innerHTML=_idvBox('🛡️','Continue your ID check',`You've paid. The ID and selfie check is next. ${_idvLeft(row)}.`,_idvBtn('Continue verification',"startIdvCheck('profile')"));return;}
+  if(st==='retry'){el.innerHTML=_idvBox('⚠️',"Your ID check didn't go through",`${esc(IDV_ERR[row?.last_error_code]||"Stripe couldn't finish the check.")} ${_idvLeft(row)}. No extra charge.`,_idvBtn('Try again',"startIdvCheck('profile')"));return;}
   // App: don't offer the $2.99 purchase (Apple rules; Roman's decision 22 Nov). Paid-on-the-website states above still show.
   if(IS_NATIVE){el.innerHTML='';return;}
-  const sub=(st==='used_up'?"Your 3 tries are used up. ":'')+'Neighbours see a <span class="idv-chip" style="margin-left:0">✓ ID verified</span> badge on your profile and in chats. Checked by Stripe — takes about 2 minutes.';
+  const sub=(st==='used_up'?"Your 3 tries are used up. ":'')+'Neighbours see a <span class="idv-chip" style="margin-left:0">✓ ID verified</span> badge on your profile and in chats. Checked by Stripe. Takes about 2 minutes.';
   el.innerHTML=_idvBox('🛡️','Get ID verified',sub,_idvBtn('Get verified · $2.99 + tax',"openIdvConsent('profile')"));
 }
 // + screen card: every signed-in member who isn't verified yet
@@ -111,7 +111,7 @@ async function updateForkIdvCard(){
   const cfg={
     new:['Get ID verified','Show neighbours a ✓ badge · $2.99 + tax',"openIdvConsent('plus')",true],
     used_up:['Get ID verified','Show neighbours a ✓ badge · $2.99 + tax',"openIdvConsent('plus')",false],
-    paid:['Continue your ID check',"You've paid — the ID + selfie check is next","startIdvCheck('plus')",false],
+    paid:['Continue your ID check',"You've paid. The ID + selfie check is next","startIdvCheck('plus')",false],
     retry:['Try your ID check again',`${_idvLeft(row)} · no extra charge`,"startIdvCheck('plus')",false],
     processing:['Checking your ID…','Usually a few minutes',"nav('profile')",false]
   }[st];
@@ -215,14 +215,14 @@ const _idvSleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function handleIdvReturn(){
   const r=window._idvReturn;window._idvReturn=null;
   if(!r)return;
-  if(r==='cancel'){_idvSrc=null;logIdvTap('cancel');toast('Payment cancelled — nothing was charged');return;}
+  if(r==='cancel'){_idvSrc=null;logIdvTap('cancel');toast('Payment cancelled. Nothing was charged');return;}
   nav('profile');
   if(r==='paid'){
     // the webhook can land a few seconds after Stripe sends you back
     for(let i=0;i<8;i++){const row=await loadIdvRow();if(row?.paid_at||row?.status==='verified')break;await _idvSleep(2000);}
     await refreshIdv();
-    if(_idvRow?.paid_at&&_idvRow.status!=='verified'){toast('✅ Payment received — starting your ID check');setTimeout(()=>startIdvCheck(),1200);}
-    else toast('Payment is processing — tap Continue in a moment');
+    if(_idvRow?.paid_at&&_idvRow.status!=='verified'){toast('✅ Payment received. Starting your ID check');setTimeout(()=>startIdvCheck(),1200);}
+    else toast('Payment is processing. Tap Continue in a moment');
     return;
   }
   // r==='done': back from Stripe Identity

@@ -5,7 +5,7 @@
 // ══ FIND A PRO (Oct 2026) ══
 // "PRO" button (top bar) → popup of trades that have at least one approved pro NEAR the map (allPros /
 // get_pros_near, same distance as helpers) → pick one: pros of that trade appear on the map (glowing orange) and in the List's Help tab
-// (regular helpers drop out of the list; on the map they fade). Pro pins are hidden until a trade is picked —
+// (regular helpers drop out of the list; on the map they fade). Pro pins are hidden until a trade is picked -
 // except pros whose paid plan includes always_on_map (get_pros_near.always_on_map, from pro_plans.benefits), shown always (30 Oct 2026).
 // One filter at a time: picking a pro trade clears the helper category and vice versa.
 // Tracking: log_search('pro:<trade>') for picks, log_tap('pro', …) for pin/card taps (filter = trade).
@@ -24,7 +24,7 @@ function psRenderGrid(){
   const all=keys.length?`<button class="hs-cat ps-cat${psTrade===PS_ALL?' on':''}" onclick="psPick('${PS_ALL}')"><span class="e">🔧</span><span class="t">All pros</span><span class="n">${n}</span></button>`:'';
   el.innerHTML=keys.length?all+keys.map(k=>{const t=proTrade(k);
     return `<button class="hs-cat ps-cat${psTrade===k?' on':''}" onclick="psPick('${ysAttr(k)}')"><span class="e">${t.emoji}</span><span class="t">${esc(t.label)}</span><span class="n">${c[k]}</span></button>`;
-  }).join(''):'<div class="ps-empty">No pros near you yet — check back soon.</div>';
+  }).join(''):'<div class="ps-empty">No pros near you yet. Check back soon.</div>';
 }
 // one Filter button + popup now (15 Nov 2026): the pro step lives inside #hs-ov
 function psOpen(){hsOpen('pro');}

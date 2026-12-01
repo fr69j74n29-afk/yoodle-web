@@ -652,12 +652,12 @@ body::before {
     <div class="stats-grid" style="grid-template-columns: repeat(2, 1fr);">
       <div class="stat-card users">
         <div class="stat-label"><span class="stat-icon">👤</span> Registered Users</div>
-        <div class="stat-num loading-val" id="stat-users">—</div>
+        <div class="stat-num loading-val" id="stat-users">-</div>
         <div class="stat-sub">Total profiles created</div>
       </div>
       <div class="stat-card helpers" style="--accent: linear-gradient(90deg, #A3E635, #FCD34D);">
         <div class="stat-label"><span class="stat-icon">🙋</span> Active Helpers</div>
-        <div class="stat-num loading-val" id="stat-helpers">—</div>
+        <div class="stat-num loading-val" id="stat-helpers">-</div>
         <div class="stat-sub" id="stat-helpers-detail">Mapped · List-only</div>
       </div>
     </div>
@@ -671,22 +671,22 @@ body::before {
           <div class="bar-row">
             <span class="bar-label">Open</span>
             <div class="bar-track"><div class="bar-fill" id="bar-open" style="background:#A3E635"></div></div>
-            <span class="bar-count" id="cnt-open">—</span>
+            <span class="bar-count" id="cnt-open">-</span>
           </div>
           <div class="bar-row">
             <span class="bar-label">Claimed</span>
             <div class="bar-track"><div class="bar-fill" id="bar-claimed" style="background:#06B6D4"></div></div>
-            <span class="bar-count" id="cnt-claimed">—</span>
+            <span class="bar-count" id="cnt-claimed">-</span>
           </div>
           <div class="bar-row">
             <span class="bar-label">Completed</span>
             <div class="bar-track"><div class="bar-fill" id="bar-completed" style="background:#9B59D4"></div></div>
-            <span class="bar-count" id="cnt-completed">—</span>
+            <span class="bar-count" id="cnt-completed">-</span>
           </div>
           <div class="bar-row">
             <span class="bar-label">Cancelled</span>
             <div class="bar-track"><div class="bar-fill" id="bar-cancelled" style="background:#666680"></div></div>
-            <span class="bar-count" id="cnt-cancelled">—</span>
+            <span class="bar-count" id="cnt-cancelled">-</span>
           </div>
         </div>
       </div>
@@ -697,12 +697,12 @@ body::before {
           <div class="bar-row">
             <span class="bar-label">Active</span>
             <div class="bar-track"><div class="bar-fill" id="bar-conv-active" style="background:#A3E635"></div></div>
-            <span class="bar-count" id="cnt-conv-active">—</span>
+            <span class="bar-count" id="cnt-conv-active">-</span>
           </div>
           <div class="bar-row">
             <span class="bar-label">Archived</span>
             <div class="bar-track"><div class="bar-fill" id="bar-conv-archived" style="background:#666680"></div></div>
-            <span class="bar-count" id="cnt-conv-archived">—</span>
+            <span class="bar-count" id="cnt-conv-archived">-</span>
           </div>
         </div>
       </div>
@@ -713,11 +713,11 @@ body::before {
     <div class="chart-card">
       <div class="chart-card-header">
         <div>
-          <h3>New Accounts — Last 14 Days</h3>
+          <h3>New Accounts · Last 14 Days</h3>
           <p>SIGNUPS PER DAY · profiles.created_at</p>
         </div>
         <div class="chart-total">
-          <div class="chart-total-num" id="chart-total">—</div>
+          <div class="chart-total-num" id="chart-total">-</div>
           <div class="chart-total-label">Total New</div>
         </div>
       </div>
@@ -727,7 +727,7 @@ body::before {
     </div>
 
     <div class="dash-footer">
-      <div class="last-updated" id="last-updated">—</div>
+      <div class="last-updated" id="last-updated">-</div>
       <button class="btn-out" onclick="signOut()">Sign out</button>
     </div>
 
@@ -752,7 +752,7 @@ function show(id) {
 
 // ── AUTH ──
 async function signInGoogle() {
-  // Use only origin + pathname — never include query params or hash,
+  // Use only origin + pathname: never include query params or hash,
   // which could carry stale OAuth codes and cause redirect loops.
   const redirectTo = window.location.origin + window.location.pathname;
   const { error } = await sb.auth.signInWithOAuth({
@@ -798,7 +798,7 @@ async function loadStats() {
 
   ['stat-users','stat-helpers'].forEach(id => {
     const el = document.getElementById(id);
-    el.textContent = '—';
+    el.textContent = '-';
     el.classList.add('loading-val');
   });
 
@@ -998,7 +998,7 @@ function renderGrowthChart(profiles) {
 // ── AUTH STATE HANDLER ──
 // Supabase v2 fires INITIAL_SESSION (possibly null) before the OAuth code
 // exchange completes, then SIGNED_IN once tokens are ready. TOKEN_REFRESHED
-// and USER_UPDATED fire silently in the background — ignore them.
+// and USER_UPDATED fire silently in the background: ignore them.
 // dashboardReady prevents the loading screen from flashing on every event
 // once the dashboard is already showing.
 let dashboardReady = false;
@@ -1009,7 +1009,7 @@ sb.auth.onAuthStateChange(async (_event, session) => {
   if (_event === 'TOKEN_REFRESHED' || _event === 'USER_UPDATED') return;
 
   if (session) {
-    if (dashboardReady) return; // already showing dashboard — do nothing
+    if (dashboardReady) return; // already showing dashboard: do nothing
     show('screen-loading');
     try {
       const isAdmin = await checkAdmin(session.user);

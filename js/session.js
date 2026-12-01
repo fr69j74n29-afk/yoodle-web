@@ -16,7 +16,7 @@ async function showApp(){
   window._agHadMember=true; // signing out later reloads into guest mode (clears the member pins and data)
   document.getElementById('view-auth').style.display='none';document.documentElement.classList.remove('on-landing');
   const m=document.getElementById('view-main');m.style.display='flex';m.style.flexDirection='column';
-  // Container just became visible — Leaflet needs to recalc tile positions.
+  // Container just became visible: Leaflet needs to recalc tile positions.
   // The start-up loadJobs() below waits for this resize + radius sync, so it runs once with the right ring size.
   let _viewReadyRes; const _viewReady=new Promise(r=>_viewReadyRes=r);
   if(map){
@@ -26,7 +26,7 @@ async function showApp(){
     setTimeout(()=>{
       try{
       _mapResize();
-      // First load (no saved zoom) — show the default radius (RADIUS_KM, 10 km)
+      // First load (no saved zoom): show the default radius (RADIUS_KM, 10 km)
       const z2=_hasSavedZoom?_z:kmToZoom(RADIUS_KM,_lat);
       _mapSetView(_lat,_lng,z2);
       _syncRadiusToMap(); // saved view: no zoomend fires, so match RADIUS_KM to the ring
@@ -37,7 +37,7 @@ async function showApp(){
   }else _viewReadyRes();
   setAvatar();
   if(window.dsCheck)dsCheck(); // YoodleTrust device signals (js/device-signals.js), fire-and-forget; before the suspension gate on purpose
-  if(await startupChecks())return; // suspended — stop here (profile, gates, demo, blocks in one round trip)
+  if(await startupChecks())return; // suspended: stop here (profile, gates, demo, blocks in one round trip)
   await Promise.race([_viewReady,new Promise(r=>setTimeout(r,1000))]); // map resized + ring synced (max 1 s)
   loadJobs(); // the one start-up load (before: a 2nd load also ran from the resize timer)
   loadViewStats(); // eye badge (helpers only)
@@ -45,7 +45,7 @@ async function showApp(){
   closeAuthSheet();
   restoreGuestDraft();
   if(window._openEmailSettings)nav('profile');
-  // Silent GPS refresh on login — only when permission was ALREADY granted and the
+  // Silent GPS refresh on login: only when permission was ALREADY granted and the
   // 30-min cache is stale. Fresh cache → no GPS at all (battery). Never prompts.
   // Permissions API may be absent on older iOS Safari (<16) → try/catch falls back
   // to today's tap-to-locate behaviour.
@@ -78,7 +78,7 @@ async function showApp(){
     let cid=window._pendingNotifConvId||null;
     window._pendingNotifTaskId=null;
     window._pendingNotifConvId=null;
-    // Deep link saved before sign-in (yoodle_chat_land) — used once, 7-day limit
+    // Deep link saved before sign-in (yoodle_chat_land): used once, 7-day limit
     try{
       const d=JSON.parse(localStorage.getItem('yoodle_chat_land')||'null');
       localStorage.removeItem('yoodle_chat_land');

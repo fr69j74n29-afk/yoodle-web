@@ -1,6 +1,6 @@
-// "How long should your job stay up?" — Post a Job, Edit Job and Renew. Classic script (see js/README.md); defines functions only.
+// "How long should your job stay up?": Post a Job, Edit Job and Renew. Classic script (see js/README.md); defines functions only.
 // Two options (Roman, 26 Nov): 2 weeks (default, max) or Pick an end date (tomorrow … 14 days; ends 11:59 pm that day).
-// Edit adds "Keep {date}" while the job is still up. Helpers never see the date — it only decides when the job leaves the map.
+// Edit adds "Keep {date}" while the job is still up. Helpers never see the date: it only decides when the job leaves the map.
 // Picking a date sets tasks.end_date_chosen = true → renew email/push/link opens Edit to pick a new date instead of one-tap 14 days.
 // No library needed (native <input type="date">; min/max are clamped here because iOS Safari doesn't enforce them).
 // iOS shows an EMPTY date field as a blank box (and its picker jumps to the min day), so "Pick an end date"
@@ -45,7 +45,7 @@ function jobExpiryPick(id,k){
   _jxPaint(id);
 }
 // Show the date field with a day already in it (never blank on iOS).
-// openNow (only from a tap — browsers require a user gesture): open the calendar straight away.
+// openNow (only from a tap: browsers require a user gesture): open the calendar straight away.
 //   showPicker() opens it on desktop/Android/macOS Safari; iPhone Safari has no showPicker() for dates
 //   (webkit.org/b/261703), but its picker opens on focus, so focus() covers iOS. Same tick as the tap.
 function _jxOpenDate(id,openNow){
@@ -55,7 +55,7 @@ function _jxOpenDate(id,openNow){
   inp.style.display='block';
   if(!openNow)return;
   try{inp.focus({preventScroll:true});}catch(e){}
-  try{if(typeof inp.showPicker==='function')inp.showPicker();}catch(e){} // throws where unsupported/not allowed — focus already done
+  try{if(typeof inp.showPicker==='function')inp.showPicker();}catch(e){} // throws where unsupported/not allowed: focus already done
 }
 function jobExpiryDate(id,v){
   const s=_jx[id];if(!s)return;
@@ -65,8 +65,8 @@ function jobExpiryDate(id,v){
   const min=_jxAddDays(1),max=_jxAddDays(JOB_MAX_DAYS);
   // iPhone's calendar lets you tap days outside min/max, so say what happened instead of silently changing it
   s.warn='';
-  if(dt<min){dt=min;s.warn=`The earliest is tomorrow — set to ${_jxLabel(dt)}.`;}
-  if(dt>max){dt=max;s.warn=`That's more than 2 weeks away — set to ${_jxLabel(dt)}, the latest you can pick.`;}
+  if(dt<min){dt=min;s.warn=`The earliest is tomorrow. Set to ${_jxLabel(dt)}.`;}
+  if(dt>max){dt=max;s.warn=`That's more than 2 weeks away. Set to ${_jxLabel(dt)}, the latest you can pick.`;}
   if(s.warn)toast('📅 '+s.warn);
   s.date=dt;document.getElementById(id+'-date').value=_jxYmd(dt);
   _jxPaint(id);
@@ -77,9 +77,9 @@ function _jxPaint(id){
   const d=jobExpiryValue(id),note=document.getElementById(id+'-note');
   if(!note)return;
   const latest=_jxLabel(_jxAddDays(JOB_MAX_DAYS));
-  if(!d){note.textContent=`Pick a day — latest ${latest} (2 weeks).`;return;}
+  if(!d){note.textContent=`Pick a day. Latest ${latest} (2 weeks).`;return;}
   note.innerHTML=`📅 Comes off the map after <strong>${_jxLabel(d)}</strong>`
-    +(s.sel==='pick'?`<br><span class="jx-max">You can pick up to 2 weeks out — latest <strong>${latest}</strong>.</span>`:'')
+    +(s.sel==='pick'?`<br><span class="jx-max">You can pick up to 2 weeks out. Latest <strong>${latest}</strong>.</span>`:'')
     +(s.sel==='pick'&&s.warn?`<br><span class="jx-warn">${esc(s.warn)}</span>`:'');
 }
 

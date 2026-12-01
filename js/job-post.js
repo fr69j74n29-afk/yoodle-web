@@ -20,7 +20,7 @@ function selCat(el){document.querySelectorAll('.cat-opt').forEach(c=>c.classList
 
 async function detectLocation(){
   const inp=document.getElementById('p-loc');const st=document.getElementById('loc-status');
-  if(isDemoAccount){demoLocationNote();gpsLat=DEMO_CENTER.lat;gpsLng=DEMO_CENTER.lng;inp.value='Downtown Toronto, ON';locVerified=false;st.textContent='📍 Demo account — job placed in downtown Toronto';st.className='loc-status manual';return;}
+  if(isDemoAccount){demoLocationNote();gpsLat=DEMO_CENTER.lat;gpsLng=DEMO_CENTER.lng;inp.value='Downtown Toronto, ON';locVerified=false;st.textContent='📍 Demo account. Job placed in downtown Toronto';st.className='loc-status manual';return;}
   // Same street-level GPS check as the helper profile: hold the result until the poster confirms it
   gpsStreetLookup('gps-btn','loc-status',p=>{
     inp.value=p.display;gpsLat=null;gpsLng=null;locVerified=false;
@@ -40,7 +40,7 @@ function jobGpsConfirm(ok){
   const st=document.getElementById('loc-status');
   if(ok){
     gpsLat=p.exactLat;gpsLng=p.exactLng;locVerified=true;jobLocSet=true; // jobs keep the exact GPS position (Roman, 11 Oct)
-    st.textContent='✅ GPS verified — street only, no house number';st.className='loc-status verified';
+    st.textContent='✅ GPS verified. Street only, no house number';st.className='loc-status verified';
   }else{
     const inp=document.getElementById('p-loc');
     inp.value='';inp.placeholder=`Job address in ${p.city||'your city'}`;
@@ -51,7 +51,7 @@ function jobGpsConfirm(ok){
   }
 }
 
-// Job address suggestion format + saved text — shared by Post a Job and Edit Job
+// Job address suggestion format + saved text: shared by Post a Job and Edit Job
 function jobAddrFormat(item){const a=item.address||{};
     const main=a.house_number?`${a.house_number} ${a.road||a.pedestrian||''}`:(a.road||a.pedestrian||a.footway||a.path||a.neighbourhood||a.suburb||item.display_name.split(',')[0]);
     const sub=[a.suburb||a.neighbourhood,a.city||a.town||a.village||a.county,a.state||a.state_code,a.country_code?.toUpperCase()].filter(Boolean).join(', ');
@@ -65,7 +65,7 @@ function jobAddrText(item){
   return addrDisplay([road,area,city,prov])||item.display_name.split(',').slice(0,3).join(',').trim();
 }
 const jobAddr=makeAddrSearch({sugId:'loc-suggestions',statusId:'loc-status',pickFn:'selectLocSuggestion',
-  noResults:'No addresses found — try a different search',format:jobAddrFormat});
+  noResults:'No addresses found. Try a different search',format:jobAddrFormat});
 
 function onLocInput(val){
   locVerified=false;jobLocSet=false;

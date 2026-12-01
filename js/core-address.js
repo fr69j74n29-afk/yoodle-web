@@ -24,7 +24,7 @@ function makeAddrSearch(cfg){
         <div class="sug-sub">${esc(f.sub)}</div>
       </div>`;}).join('');
       sug().classList.add('open');st().textContent='';st().className='loc-status';
-    }catch(e){st().textContent='Could not search — check connection';st().className='loc-status manual';}
+    }catch(e){st().textContent='Could not search. Check connection';st().className='loc-status manual';}
   }
   return{
     input(val){clearTimeout(timer);if(val.length<3){sug().classList.remove('open');return false;}timer=setTimeout(()=>run(val),400);return true;},

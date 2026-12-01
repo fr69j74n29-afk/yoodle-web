@@ -24,7 +24,7 @@ async function _nativeSocialSignIn(S,provider){
   }catch(e){
     console.warn('nonce',e);
     if(provider==='google')return 'fallback';
-    toast('❌ Sign in with Apple didn\'t work — use Google or email');return 'done';
+    toast('❌ Sign in with Apple didn\'t work. Use Google or email');return 'done';
   }
   let res;
   try{
@@ -36,10 +36,10 @@ async function _nativeSocialSignIn(S,provider){
     if(/cancel|error 1001/i.test(m))return 'done'; // closed the Google sheet / Apple panel
     console.warn('native sign-in ('+provider+'):',m);
     if(provider==='google')return 'fallback';
-    toast('❌ Sign in with Apple didn\'t work — try again, or use Google or email');return 'done';
+    toast('❌ Sign in with Apple didn\'t work. Try again, or use Google or email');return 'done';
   }
   const r=(res&&res.result)||{};
-  if(!r.idToken){if(provider==='google')return 'fallback';toast('❌ Sign in with Apple didn\'t work — try again');return 'done';}
+  if(!r.idToken){if(provider==='google')return 'fallback';toast('❌ Sign in with Apple didn\'t work. Try again');return 'done';}
   const{data,error}=await sb.auth.signInWithIdToken({provider,token:r.idToken,nonce:raw});
   if(error){toast('❌ '+error.message);return 'done';}
   // Apple shares the name only with the app (not in the token), and only on the first sign-in (the plugin keeps it for
@@ -130,7 +130,7 @@ async function sendMagicLink() {
   const btn=document.getElementById('magic-btn');
   if(sb){
     btn.disabled=true;btn.textContent='Sending…';
-    // Same email contains a 6-digit code AND a link — code works inside the home-screen app / iOS app
+    // Same email contains a 6-digit code AND a link: code works inside the home-screen app / iOS app
     // App: the email's link opens the app through the deep link (works when tapped on the same phone); the 6-digit code works everywhere
     const{error}=await sb.auth.signInWithOtp({email,options:{emailRedirectTo:IS_NATIVE?NATIVE_AUTH_RETURN:AUTH_RETURN}});
     btn.textContent='Email me a code';
@@ -151,7 +151,7 @@ async function verifyEmailCode(){
   const btn=document.getElementById('otp-btn');btn.disabled=true;btn.textContent='Checking…';
   const{error}=await sb.auth.verifyOtp({email,token,type:'email'});
   btn.disabled=false;btn.textContent='Sign in';
-  if(error)return toast(/expired|invalid/i.test(error.message)?'❌ That code is wrong or expired — request a new one':'❌ '+error.message);
+  if(error)return toast(/expired|invalid/i.test(error.message)?'❌ That code is wrong or expired. Request a new one':'❌ '+error.message);
   // success: onAuthStateChange → showApp() takes over (draft / helper intent restored there)
 }
 

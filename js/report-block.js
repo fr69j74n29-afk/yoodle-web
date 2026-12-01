@@ -26,7 +26,7 @@ async function submitReport(){
   if(error)return toast('❌ '+error.message);
   closeReport();
   if(alsoBlock){await doBlock(r.reportedId);}
-  toast('✅ Thanks — we\'ll review this within 24 hours');
+  toast('✅ Thanks. We\'ll review this within 24 hours');
 }
 function reportJob(){
   if(!activeJob)return;
