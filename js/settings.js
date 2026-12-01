@@ -23,7 +23,9 @@ async function confirmDeleteAccount(){
   try{Object.keys(localStorage).filter(k=>k.startsWith('yoodle')&&k!=='yoodle-theme').forEach(k=>localStorage.removeItem(k));}catch(e){}
   closeDeleteAccount();btn.textContent='Delete forever';
   oneSignalLogout();
+  window._agReloadToast='Your account has been deleted'; // the app reloads into guest mode on sign-out (js/guest-map.js): show it after the reload
   try{await sb.auth.signOut();}catch(e){}
+  window._agReloadToast=null;
   me=null;myProfileId=null;_myNameCache=null;showAuthScreen();
   toast('Your account has been deleted');
 }

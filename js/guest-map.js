@@ -48,6 +48,7 @@ function _gmPinHtml(group){
 }
 
 // Draws the guest pins on a MapLibre map (the guest preview map, not the member map). Rows on the same spot become one stack.
+function _gmPinZ(g){return g[0].kind==='helper'?(g.some(r=>r.ready)?'15':'10'):'20';}
 function guestDrawPins(targetMap,rows){
   _gmMarkers.forEach(m=>m.remove());_gmMarkers=[];
   if(!targetMap||!rows)return;
@@ -56,7 +57,7 @@ function guestDrawPins(targetMap,rows){
   Object.values(groups).forEach(g=>{
     const el=document.createElement('div');
     el.style.width='38px';el.style.height='38px';
-    el.style.zIndex=g[0].kind==='helper'?(g.some(r=>r.ready)?'15':'10'):'20'; // same order as the member map: jobs in front of helpers
+    el.style.zIndex=_gmPinZ(g); // same order as the member map: jobs in front of helpers
     el.innerHTML=_gmPinHtml(g);
     el._gmGroup=g; // app guest Filter (Step 6) reads the stack's rows
     el.addEventListener('click',e=>{e.stopPropagation();guestOpenTiles(g);});
@@ -222,32 +223,49 @@ function _appGuestCtx(){
     return sessionStorage.getItem('yoodle_app_preview')==='1';
   }catch(e){return /[?&]app=1(&|$)/.test(location.search);}
 }
-let _agStarted=false;
+let _agStarted=false, _agSetupTimer=null;
 function appGuestStart(){
   if(me||!_appGuestCtx())return false;
-  if(window._agHadMember){location.reload();return true;} // signed out after using the app: start clean (no member pins or data left)
+  if(window._agHadMember){ // signed out after using the app: start clean (no member pins or data left)
+    try{if(window._agReloadToast)sessionStorage.setItem('yoodle_reload_toast',window._agReloadToast);}catch(e){} // e.g. "account deleted", shown after the reload
+    location.reload();return true;
+  }
+  // Already in guest mode (getSession and INITIAL_SESSION both report "signed out" on load, and showAuthScreen() ran in
+  // between): put back the view the guest is on. A guest job form that is open (expiry email → openGuestPost) stays open.
+  if(_agStarted&&window._appGuest){
+    const posting=document.getElementById('ga-post')?.hidden===false;
+    if(typeof _agShowLanding==='function')_agShowLanding(posting);
+    return true;
+  }
   window._appGuest=true;
   document.body.classList.add('app-guest');
   document.getElementById('view-auth').style.display='none';
   document.documentElement.classList.remove('on-landing');
   const m=document.getElementById('view-main');m.style.display='flex';m.style.flexDirection='column';
-  if(_agStarted)return true;
   _agStarted=true;
   if(map){
-    setTimeout(()=>{try{
+    clearTimeout(_agSetupTimer);
+    _agSetupTimer=setTimeout(()=>{_agSetupTimer=null;if(!window._appGuest)return;try{ // signed in before this ran: don't fence the member map to the GTA box
       _mapResize();
       map.setMaxBounds(GM_BOUNDS);map.setMinZoom(8.6);map.setMaxZoom(13);
       map.jumpTo({center:GM_CENTER,zoom:window.matchMedia('(min-width:900px)').matches?10.3:9.4});
       updateCircleOverlay();
     }catch(e){}},150);
   }
-  guestMapLoad().then(rows=>{if(window._appGuest&&map){guestDrawPins(map,rows);guestApplyFilter();}});
-  _agWelcome();
+  try{const t=sessionStorage.getItem('yoodle_reload_toast');if(t){sessionStorage.removeItem('yoodle_reload_toast');setTimeout(()=>toast(t),400);}}catch(e){}
+  // Real category list from Supabase (works signed out), so the guest Filter and the job pin emojis match the member map.
+  // The welcome card waits for the app texts, so an app_text override of guest.app.welcome shows.
+  Promise.all([guestMapLoad(),typeof ysInit==='function'?ysInit().catch(()=>{}):null]).then(([rows])=>{
+    if(!window._appGuest)return;
+    if(map){guestDrawPins(map,rows);guestApplyFilter();}
+    _agWelcome();
+  });
   return true;
 }
 function appGuestEnd(){
   if(!window._appGuest)return;
   window._appGuest=false;_agStarted=false;
+  clearTimeout(_agSetupTimer);_agSetupTimer=null;
   document.body.classList.remove('app-guest');
   _gmMarkers.forEach(x=>x.remove());_gmMarkers=[];
   document.getElementById('ag-welcome')?.remove();
@@ -275,9 +293,10 @@ function guestApplyFilter(){
     const el=mk.getElement(), d=el.firstElementChild, g=el._gmGroup;
     if(!d||!g)return;
     d.classList.remove('hs-pin-glow','hs-pin-dim');
+    el.style.zIndex=_gmPinZ(g); // back to the normal order (also when the Filter is cleared)
     if(!cat)return;
     const match=g[0].kind==='helper'&&g.some(r=>ysHelperCats({helper_categories:r.categories||[]}).includes(cat));
     d.classList.add(match?'hs-pin-glow':'hs-pin-dim'); // same look as the member Filter: matching helpers glow amber, the rest fade
-    el.style.zIndex=match?'30':(g[0].kind==='helper'?'10':'20');
+    if(match)el.style.zIndex='30';
   });
 }

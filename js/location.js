@@ -128,7 +128,7 @@ function getPixelRadius() {
 
 // Ring on screen → RADIUS_KM (1 km steps, 1–25). Used on every zoomend and at login; true if it changed.
 function _syncRadiusToMap(){
-  if(!map||getPixelRadius()<50)return false; // map hidden — nothing to measure
+  if(!map||window._appGuest||getPixelRadius()<50)return false; // map hidden — nothing to measure; app guest mode (Step 6): keep the member radius as it is
   const r=Math.min(25,Math.max(1,Math.round(getCircleKm())));
   const changed=r!==RADIUS_KM;
   RADIUS_KM=r;
