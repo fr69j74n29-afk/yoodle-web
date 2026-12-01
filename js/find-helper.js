@@ -31,7 +31,9 @@ function hsName(k){if(window.hsvcIsKey&&hsvcIsKey(k))return hsvcFilterName(k);re
 function hsIcon(k){if(window.hsvcIsKey&&hsvcIsKey(k))return hsvcFilterIcon(k);return FS_READY[k]?FS_READY[k].emoji:ysEmoji(k);}
 function hsMatch(h){if(!hsCat)return false;if(window.hsvcIsKey&&hsvcIsKey(hsCat))return hsvcFilterMatch(h,hsCat);if(FS_READY[hsCat])return fsReadyOk(h,hsCat);return ysHelperCats(h).includes(hsCat);}
 
-async function ysInit(){
+// Category list from Supabase (readable signed out). Also used alone by the app guest mode (js/guest-map.js),
+// which doesn't need the member renders below (Post a Job picker, fixed-price services in the Filter).
+async function ysLoadCats(){
   try{
     if(sb){
       const{data}=await sb.from('helper_categories').select('name,emoji,sort_order').eq('active',true).order('sort_order');
@@ -41,6 +43,9 @@ async function ysInit(){
       }
     }
   }catch(e){}
+}
+async function ysInit(){
+  await ysLoadCats();
   ysRenderPostCats();ysRender();
 }
 

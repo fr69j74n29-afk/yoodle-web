@@ -20,8 +20,9 @@ async function showApp(){
   // The start-up loadJobs() below waits for this resize + radius sync, so it runs once with the right ring size.
   let _viewReadyRes; const _viewReady=new Promise(r=>_viewReadyRes=r);
   if(map){
-    const _hasSavedZoom=!!JSON.parse(localStorage.getItem('yoodle_map')||'null')?.zoom;
-    const _c0=map.getCenter(), _lat=userLat??_c0.lat, _lng=userLng??_c0.lng, _z=map.getZoom();
+    const _sv=JSON.parse(localStorage.getItem('yoodle_map')||'null'), _hasSavedZoom=!!_sv?.zoom;
+    // Saved zoom from storage, not the live map: after the app guest mode (Step 6) the map is still at the GTA guest zoom.
+    const _c0=map.getCenter(), _lat=userLat??_c0.lat, _lng=userLng??_c0.lng, _z=_hasSavedZoom?_sv.zoom-ZOFF:map.getZoom();
     setTimeout(()=>{
       try{
       _mapResize();

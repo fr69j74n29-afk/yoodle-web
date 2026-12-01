@@ -90,9 +90,11 @@ window.addEventListener('DOMContentLoaded', () => {
   // (showApp() is ≈24 API calls + a map recentre).
   sb.auth.getSession().then(({data:{session}})=>{
     if(session)return _startApp(session);
-    if(window.trackLandingVisit)trackLandingVisit(); // landing visitors → sign-in rate (js/landing-visits.js)
     // iOS app (and staging ?app=1): guest mode on the full map (Step 6); website: guest map preview on the landing page (js/guest-map.js)
-    if(!(window.appGuestStart&&appGuestStart())&&window.guestPreviewInit)guestPreviewInit();
+    if(!(window.appGuestStart&&appGuestStart())){
+      if(window.trackLandingVisit)trackLandingVisit(); // landing visitors → sign-in rate (js/landing-visits.js); app guests never see the landing page
+      if(window.guestPreviewInit)guestPreviewInit();
+    }
     // Signed out and came from the expiry email: edit → ask to sign in; post → open the guest post form
     try{
       const d=JSON.parse(localStorage.getItem('yoodle_job_land')||'null');

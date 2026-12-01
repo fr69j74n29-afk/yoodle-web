@@ -832,6 +832,7 @@ body.app-guest .ag-signin{display:flex;background:linear-gradient(135deg,var(--b
 body.app-guest #vw-btn,body.app-guest #map-idv-cta,body.app-guest #yoodi-fab,body.app-guest #browse-toggle,
 body.app-guest .bottom-nav .nav-i:not(#ni-post),body.app-guest .fs-fast,body.app-guest #fs-help .fs-back{display:none!important}
 body.app-guest .bottom-nav{justify-content:center}
+body.app-guest #map-overlay-ring,body.app-guest #map-overlay-mask,body.app-guest #map-radius-corner{display:none!important} /* no member search ring for guests: the guest map is Toronto & GTA */
 body.app-guest #map-locate-btn{opacity:.4;filter:grayscale(1);pointer-events:none!important} /* shown so the map looks complete, but greyed and does nothing for guests (Roman, 30 Nov) */
 body.app-guest .ga-dim{z-index:3000}
 body.app-guest .ga-sheet{z-index:3001}
@@ -899,9 +900,9 @@ body.theme-sage-dark .safety-tip{--tip-bg:#2A2110;--tip-bd:#5A4520;--tip-tx:#F0C
 </style>
 </head>
 <body>
-<!-- Theme boot (25 Nov 2026): set the dark theme before anything paints (same rule as initTheme in js/theme.js; the app code
+<!-- Theme boot (25 Nov 2026; 30 Nov: no saved choice → the phone's light/dark setting, like initTheme): set the dark theme before anything paints (same rule as initTheme in js/theme.js; the app code
      loads from separate files at the end of the page, so without this, dark-mode users could see a light flash) -->
-<script>(function(){try{var t=localStorage.getItem('yoodle-theme')||(localStorage.getItem('yoodle-dark')==='0'?'sage-light':'sage-dark');if(t!=='sage-light')document.body.classList.add('theme-sage-dark');}catch(e){}})();</script>
+<script>(function(){try{var o=localStorage.getItem('yoodle-dark'),t=localStorage.getItem('yoodle-theme')||(o==='0'?'sage-light':o?'sage-dark':(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches?'sage-dark':'sage-light'));if(t!=='sage-light')document.body.classList.add('theme-sage-dark');}catch(e){}})();</script>
 
 <!-- AUTH -->
 <div id="view-auth">
@@ -1869,9 +1870,9 @@ body.theme-sage-dark .safety-tip{--tip-bg:#2A2110;--tip-bd:#5A4520;--tip-tx:#F0C
 <script src="js/map.js?v=20261130a"></script>
 <script src="js/theme.js?v=20261130a"></script>
 <script src="js/contact.js?v=20261128c"></script>
-<script src="js/find-helper.js?v=20261130b"></script>
+<script src="js/find-helper.js?v=20261130d"></script>
 <script src="js/find-pro.js?v=20261127a"></script>
-<script src="js/location.js?v=20261130b"></script>
+<script src="js/location.js?v=20261130c"></script>
 <script src="js/map-pins.js?v=20261126o"></script>
 <script src="js/listings.js?v=20261125c"></script>
 <script src="js/analytics.js?v=20261125a"></script>
@@ -1884,12 +1885,12 @@ body.theme-sage-dark .safety-tip{--tip-bg:#2A2110;--tip-bd:#5A4520;--tip-tx:#F0C
 <script src="js/other-profile.js?v=20261128c"></script>
 <script src="js/navigation.js?v=20261130a"></script>
 <script src="js/landing.js?v=20261130b"></script>
-<script src="js/guest-map.js?v=20261130b"></script>
+<script src="js/guest-map.js?v=20261130e"></script>
 <script src="js/auth.js?v=20261130a"></script>
-<script src="js/settings.js?v=20261125a"></script>
+<script src="js/settings.js?v=20261130e"></script>
 <script src="js/tutor-link.js?v=20261125a"></script>
 <script src="js/notifications.js?v=20261127y"></script>
-<script src="js/session.js?v=20261130b"></script>
+<script src="js/session.js?v=20261130c"></script>
 <script src="js/push-web.js?v=20261130a"></script>
 <script src="js/realtime.js?v=20261127v"></script>
 <script src="js/job-detail.js?v=20261130a"></script>
@@ -1909,7 +1910,7 @@ body.theme-sage-dark .safety-tip{--tip-bg:#2A2110;--tip-bd:#5A4520;--tip-tx:#F0C
 <script src="js/push-prompts.js?v=20261130a"></script>
 <script src="js/referrals.js?v=20261125a"></script>
 <script src="js/feedback.js?v=20261127d"></script>
-<script src="js/main.js?v=20261130b"></script>
+<script src="js/main.js?v=20261130c"></script>
 
 </body>
 </html>
