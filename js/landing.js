@@ -8,6 +8,7 @@ const GUEST_DRAFT_TTL=24*60*60*1000;
 function _readGuestDraft(){try{return JSON.parse(localStorage.getItem(GUEST_DRAFT_KEY)||'null');}catch(e){return null;}}
 function openGuestPost(){
   closeAuthSheet(); // 28 Nov fix: desktop sign-in box shares the left column, so close it or the form opens hidden behind it
+  _agShowLanding(true); // app guest mode (Step 6): the job form lives in the landing view
   const d=_readGuestDraft();
   if(d){document.getElementById('g-title').value=d.title||'';document.getElementById('g-desc').value=d.desc||'';document.getElementById('g-budget').value=d.budget||'';}
   document.getElementById('ga-landing').classList.add('ga-posting'); // hides the landing text (phone: and the map); desktop keeps the map
@@ -19,6 +20,14 @@ function closeGuestPost(){
   document.getElementById('ga-post').hidden=true;
   document.getElementById('ga-landing').classList.remove('ga-posting');
   document.getElementById('view-auth').scrollTop=0;
+  _agShowLanding(false); // app guest mode: back to the map
+}
+// App guest mode (Step 6): the landing view is used only for the job form; otherwise the member map shows.
+function _agShowLanding(on){
+  if(!window._appGuest)return;
+  document.getElementById('view-auth').style.display=on?'flex':'none';
+  document.getElementById('view-main').style.display=on?'none':'flex';
+  document.documentElement.classList.toggle('on-landing',on);
 }
 function saveGuestPost(){
   const title=document.getElementById('g-title').value.trim();
@@ -60,6 +69,15 @@ function openAuthSheet(mode){
   // Desktop: sign-in takes the left column in place of the landing text / job form; the map stays (Roman, 27 Nov).
   // Phone: bottom sheet over a dimmed page, as before.
   const sheet=document.getElementById('ga-sheet'),landing=document.getElementById('ga-landing');
+  // App guest mode (Step 6), on the map: bottom sheet over the map (the landing view is hidden).
+  const vm=document.getElementById('view-main');
+  if(window._appGuest&&vm&&vm.style.display!=='none'){
+    const dim=document.getElementById('ga-dim');
+    if(!_gaDimHome)_gaDimHome={p:dim.parentElement,n:dim.nextSibling};
+    vm.appendChild(dim);dim.after(sheet);
+    openOv('ga-dim');openOv('ga-sheet');
+    return;
+  }
   if(landing&&window.matchMedia('(min-width:900px)').matches){
     if(sheet.parentElement!==landing)landing.appendChild(sheet);
     landing.classList.add('ga-signing');
@@ -72,7 +90,8 @@ function openAuthSheet(mode){
   openOv('ga-sheet');
 }
 // Put the sheet back in its own place (after #ga-dim) for the phone bottom sheet.
-function _gaSheetHome(){const sheet=document.getElementById('ga-sheet'),dim=document.getElementById('ga-dim');if(sheet&&dim&&sheet.previousElementSibling!==dim)dim.after(sheet);}
+let _gaDimHome=null; // where #ga-dim lives in the landing view (app guest mode moves it onto the map)
+function _gaSheetHome(){const d=document.getElementById('ga-dim');if(_gaDimHome&&d&&d.parentElement!==_gaDimHome.p)_gaDimHome.p.insertBefore(d,_gaDimHome.n&&_gaDimHome.n.parentNode===_gaDimHome.p?_gaDimHome.n:null);const sheet=document.getElementById('ga-sheet'),dim=document.getElementById('ga-dim');if(sheet&&dim&&sheet.previousElementSibling!==dim)dim.after(sheet);}
 function closeAuthSheet(){
   closeOv('ga-dim');
   closeOv('ga-sheet');

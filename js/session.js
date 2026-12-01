@@ -12,6 +12,8 @@ function _startApp(session){
   showApp();
 }
 async function showApp(){
+  if(window.appGuestEnd)appGuestEnd(); // leaving the app guest mode (Step 6, js/guest-map.js)
+  window._agHadMember=true; // signing out later reloads into guest mode (clears the member pins and data)
   document.getElementById('view-auth').style.display='none';document.documentElement.classList.remove('on-landing');
   const m=document.getElementById('view-main');m.style.display='flex';m.style.flexDirection='column';
   // Container just became visible — Leaflet needs to recalc tile positions.

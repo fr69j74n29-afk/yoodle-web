@@ -154,7 +154,7 @@ function kmToZoom(km,lat) {
 
 // Hard-stop zoom: can't zoom out past 25km or in past 1km
 function updateZoomLimits() {
-  if(!map)return;
+  if(!map||window._appGuest)return; // app guest mode (Step 6) keeps the guest map's own zoom range (js/guest-map.js)
   const lat=map.getCenter().lat;
   // MapLibre throws on invalid limits (e.g. hidden container → 0px radius) — validate first
   // Zoom out: stop at 25 km. Zoom in: allow STREET_ZOOM levels past the 1 km ring

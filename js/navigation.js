@@ -10,6 +10,8 @@ function toggleBrowseMode(){
 }
 
 function nav(view) {
+  // App guest mode (Step 6): only the map; the + opens Post a job · Find me work · Sign in (js/guest-map.js)
+  if(window._appGuest){if(view==='post'&&window.guestOpenActions)guestOpenActions();return;}
   document.querySelectorAll('.app-view').forEach(v=>v.classList.remove('active'));
   document.querySelectorAll('.nav-i').forEach(n=>n.classList.remove('active'));
 

@@ -58,6 +58,7 @@ function guestDrawPins(targetMap,rows){
     el.style.width='38px';el.style.height='38px';
     el.style.zIndex=g[0].kind==='helper'?(g.some(r=>r.ready)?'15':'10'):'20'; // same order as the member map: jobs in front of helpers
     el.innerHTML=_gmPinHtml(g);
+    el._gmGroup=g; // app guest Filter (Step 6) reads the stack's rows
     el.addEventListener('click',e=>{e.stopPropagation();guestOpenTiles(g);});
     _gmMarkers.push(new maplibregl.Marker({element:el,anchor:'center'}).setLngLat([+g[0].lng,+g[0].lat]).addTo(targetMap));
   });
@@ -107,7 +108,7 @@ function guestOpenTiles(group){
       :(n===1?gT('guest.sheet.job_here','1 job in this area'):gT('guest.sheet.jobs_here','{n} jobs in this area',{n})));
   const html=group.map(r=>isHelper?_gmHelperTile(r):_gmJobTile(r)).join('');
   const panel=document.getElementById('ga-tiles');
-  if(panel){
+  if(panel&&!window._appGuest){ // app guest mode (Step 6) uses the member #stack-modal sheet
     document.getElementById('ga-tiles-t').textContent=title;
     document.getElementById('ga-tiles-list').innerHTML=html;
     panel.scrollTop=0;
@@ -132,7 +133,7 @@ function guestOpenActions(title){
   // left side as it is and shows "Sign in to see more" in a box in the middle of the map for 5 s
   // (Roman, 28 Nov 21:49 option C; 21:57 middle of the map, larger). Phone: bottom sheet.
   const mapBox=document.getElementById('ga-map');
-  if(mapBox&&!mapBox.hidden&&window.matchMedia('(min-width:900px)').matches){
+  if(!window._appGuest&&mapBox&&!mapBox.hidden&&window.matchMedia('(min-width:900px)').matches){
     let note=document.getElementById('ga-map-note');
     if(!note){note=document.createElement('div');note.id='ga-map-note';note.className='ga-map-note';note.setAttribute('role','status');mapBox.appendChild(note);}
     note.textContent=gT('guest.more.title','Sign in to see more');
@@ -146,8 +147,10 @@ function guestOpenActions(title){
     ov=document.createElement('div');
     ov.className='modal-ov';ov.id='guest-actions';
     ov.addEventListener('click',e=>{if(e.target===ov)closeOv('guest-actions');});
-    (document.getElementById('view-auth')||document.body).appendChild(ov); // inside the landing page → its light colours
   }
+  // Landing page → inside it (its light colours). App guest mode (Step 6) → inside the member screen (its theme).
+  const host=(window._appGuest?document.getElementById('view-main'):document.getElementById('view-auth'))||document.body;
+  if(ov.parentElement!==host)host.appendChild(ov);
   ov.innerHTML=`<div class="modal-sheet"><div class="modal-handle"></div>${_gmActionsHtml(title,false)}</div>`;
   openOv('guest-actions');
 }
@@ -200,4 +203,81 @@ function guestPreviewInit(){
     });
   };
   (window.requestIdleCallback||((f)=>setTimeout(f,300)))(start,{timeout:1500});
+}
+
+// ── Step 6: iOS app guest mode (30 Nov 2026, Roman) ──
+// Signed out inside the iOS app → the full member map with guest data instead of the landing page.
+// Also on staging with ?app=1, so it can be checked in a browser (kept for the tab in sessionStorage).
+// Guest screen: map + legend, Filter (helper services only), light/dark, Sign in, and only the orange + in the bottom bar.
+// Hidden for guests (CSS body.app-guest): eye counter, Yoodi, "Stay safe" card, List, Browse/Activity/Messages/Profile.
+// Locate (GPS) stays visible but greyed out and does nothing for guests.
+// Same GTA box and zoom as the website guest map. Members are unchanged: showApp() calls appGuestEnd() first.
+const GM_BOUNDS=[[-80.25,43.25],[-78.75,44.20]], GM_CENTER=[-79.42,43.71];
+const GM_WELCOME_KEY='yoodle_app_welcome';
+function _appGuestCtx(){
+  if(typeof IS_NATIVE!=='undefined'&&IS_NATIVE)return true;
+  if(typeof IS_STAGING==='undefined'||!IS_STAGING)return false;
+  try{
+    if(/[?&]app=1(&|$)/.test(location.search))sessionStorage.setItem('yoodle_app_preview','1');
+    return sessionStorage.getItem('yoodle_app_preview')==='1';
+  }catch(e){return /[?&]app=1(&|$)/.test(location.search);}
+}
+let _agStarted=false;
+function appGuestStart(){
+  if(me||!_appGuestCtx())return false;
+  if(window._agHadMember){location.reload();return true;} // signed out after using the app: start clean (no member pins or data left)
+  window._appGuest=true;
+  document.body.classList.add('app-guest');
+  document.getElementById('view-auth').style.display='none';
+  document.documentElement.classList.remove('on-landing');
+  const m=document.getElementById('view-main');m.style.display='flex';m.style.flexDirection='column';
+  if(_agStarted)return true;
+  _agStarted=true;
+  if(map){
+    setTimeout(()=>{try{
+      _mapResize();
+      map.setMaxBounds(GM_BOUNDS);map.setMinZoom(8.6);map.setMaxZoom(13);
+      map.jumpTo({center:GM_CENTER,zoom:window.matchMedia('(min-width:900px)').matches?10.3:9.4});
+      updateCircleOverlay();
+    }catch(e){}},150);
+  }
+  guestMapLoad().then(rows=>{if(window._appGuest&&map){guestDrawPins(map,rows);guestApplyFilter();}});
+  _agWelcome();
+  return true;
+}
+function appGuestEnd(){
+  if(!window._appGuest)return;
+  window._appGuest=false;_agStarted=false;
+  document.body.classList.remove('app-guest');
+  _gmMarkers.forEach(x=>x.remove());_gmMarkers=[];
+  document.getElementById('ag-welcome')?.remove();
+  closeOv('guest-actions');closeOv('stack-modal');
+  if(typeof hsCat!=='undefined'&&hsCat)hsPick(null);
+  // Member zoom limits come back from updateZoomLimits() on the next move; the GTA box goes now.
+  try{if(map){map.setMaxBounds(null);map.setMinZoom(0);map.setMaxZoom(22);}}catch(e){}
+}
+// One-time welcome card, low on the map, 10 px above the greyed locate button. ✕ hides it for good on this device.
+function _agWelcome(){
+  try{if(localStorage.getItem(GM_WELCOME_KEY))return;}catch(e){}
+  const host=document.getElementById('map-idv-cta')?.parentElement;
+  if(!host||document.getElementById('ag-welcome'))return;
+  const w=document.createElement('div');w.id='ag-welcome';w.className='ag-welcome';w.setAttribute('role','status');
+  w.innerHTML=`<span>${esc(gT('guest.app.welcome',"You're previewing Yoodle in Toronto. Tap any pin to see what's posted — sign in to see your own area."))}</span><button type="button" aria-label="Close" onclick="agWelcomeClose()">✕</button>`;
+  host.appendChild(w);
+}
+function agWelcomeClose(){try{localStorage.setItem(GM_WELCOME_KEY,'1');}catch(e){}document.getElementById('ag-welcome')?.remove();}
+// Guest Filter (Roman, 30 Nov): helper services only. Rows in the member helper shape so ysHelperCats()/hsMatch() work.
+function guestHelperRows(){return (_gmRows||[]).filter(r=>r.kind==='helper').map(r=>({helper_categories:r.categories||[]}));}
+function guestApplyFilter(){
+  if(!window._appGuest)return;
+  const cat=(typeof hsCat!=='undefined')?hsCat:null;
+  _gmMarkers.forEach(mk=>{
+    const el=mk.getElement(), d=el.firstElementChild, g=el._gmGroup;
+    if(!d||!g)return;
+    d.classList.remove('hs-pin-glow','hs-pin-dim');
+    if(!cat)return;
+    const match=g[0].kind==='helper'&&g.some(r=>ysHelperCats({helper_categories:r.categories||[]}).includes(cat));
+    d.classList.add(match?'hs-pin-glow':'hs-pin-dim'); // same look as the member Filter: matching helpers glow amber, the rest fade
+    el.style.zIndex=match?'30':(g[0].kind==='helper'?'10':'20');
+  });
 }

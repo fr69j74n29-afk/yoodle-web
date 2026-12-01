@@ -150,7 +150,7 @@ function initMap() {
   map.on('move',updateCircleOverlay);
   map.on('zoomend',()=>{_syncRadiusToMap();updateCircleOverlay();});
   map.on('moveend',()=>{
-    if(_needHome)return; // blank map behind the home-base screen — don't save it or load around it
+    if(_needHome||window._appGuest)return; // blank map behind the home-base screen, or the app guest mode (Step 6) — don't save it or load around it
     const c=map.getCenter();
     userLat=c.lat; userLng=c.lng;
     localStorage.setItem('yoodle_map',JSON.stringify({lat:c.lat,lng:c.lng,zoom:map.getZoom()+ZOFF})); // Leaflet units

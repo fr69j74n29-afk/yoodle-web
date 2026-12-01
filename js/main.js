@@ -91,7 +91,8 @@ window.addEventListener('DOMContentLoaded', () => {
   sb.auth.getSession().then(({data:{session}})=>{
     if(session)return _startApp(session);
     if(window.trackLandingVisit)trackLandingVisit(); // landing visitors → sign-in rate (js/landing-visits.js)
-    if(window.guestPreviewInit)guestPreviewInit(); // guest map preview on the landing page (js/guest-map.js)
+    // iOS app (and staging ?app=1): guest mode on the full map (Step 6); website: guest map preview on the landing page (js/guest-map.js)
+    if(!(window.appGuestStart&&appGuestStart())&&window.guestPreviewInit)guestPreviewInit();
     // Signed out and came from the expiry email: edit → ask to sign in; post → open the guest post form
     try{
       const d=JSON.parse(localStorage.getItem('yoodle_job_land')||'null');
@@ -101,6 +102,6 @@ window.addEventListener('DOMContentLoaded', () => {
   });
   sb.auth.onAuthStateChange((_e,session)=>{
     if(session)_startApp(session);
-    else{me=null;_appStartedFor=null;if(window.dsSignedOut)dsSignedOut();showAuthScreen();if(window.guestPreviewInit)guestPreviewInit();}
+    else{me=null;_appStartedFor=null;if(window.dsSignedOut)dsSignedOut();showAuthScreen();if(!(window.appGuestStart&&appGuestStart())&&window.guestPreviewInit)guestPreviewInit();}
   });
 });
