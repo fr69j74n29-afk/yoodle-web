@@ -1462,7 +1462,7 @@ async function loadStats() {
       { data: suspRows, error: suspErr },
       { data: idvRows, error: idvErr }
     ] = await Promise.all([
-      sb.from('profiles').select('*', { count: 'exact', head: true }),
+      sb.from('profiles').select('id', { count: 'exact', head: true }),
       sb.from('profiles').select('id, visible_on_map, show_on_map').eq('visible_on_map', true),
       sb.from('tasks').select('status, poster_id, type').neq('poster_id', EXCLUDED_POSTER).not('type', 'in', '(admin_note,yoodi_chat,support_chat,direct)'),   // chat threads aren't jobs (26 Nov 2026)
       sb.from('profiles')
@@ -1716,9 +1716,21 @@ async function loadRegions() {
         if (!data || data.length < PAGE) return all;
       }
     };
+    // Location privacy (1 Dec 2026): exact locations come from profile_location() / task_location() (admins only),
+    // not from the tables. adminLoc() merges them into the rows, 500 ids per call.
+    const adminLoc = async (fn, rows) => {
+      const by = {};
+      for (let i = 0; i < rows.length; i += 500) {
+        const { data, error } = await sb.rpc(fn, { p_ids: rows.slice(i, i + 500).map(r => r.id) });
+        if (error) throw error;
+        (data || []).forEach(l => by[l.id] = l);
+      }
+      rows.forEach(r => Object.assign(r, by[r.id] || {}));
+      return rows;
+    };
     const [profiles, tasks] = await Promise.all([
-      fetchAll(() => sb.from('profiles').select('id, visible_on_map, helper_lat, helper_lng, last_lat, last_lng').order('id')),
-      fetchAll(() => sb.from('tasks').select('id, poster_id, lat, lng, created_at').not('lat', 'is', null).not('type', 'in', '(admin_note,yoodi_chat,support_chat,direct)').order('created_at', { ascending: false }).order('id'))
+      fetchAll(() => sb.from('profiles').select('id, visible_on_map').order('id')).then(r => adminLoc('profile_location', r)),
+      fetchAll(() => sb.from('tasks').select('id, poster_id, created_at').not('type', 'in', '(admin_note,yoodi_chat,support_chat,direct)').order('created_at', { ascending: false }).order('id')).then(r => adminLoc('task_location', r)).then(r => r.filter(t => t.lat != null))
     ]);
 
     const taskLoc = {};   // poster_id → latest job coords
@@ -2673,8 +2685,12 @@ async function _actProfiles(ids) {
   const out = {};
   ids = [...new Set(ids.filter(Boolean))];
   if (ids.length) {
-    const { data } = await sb.from('profiles').select('id, name, rating, avatar_color, phone').in('id', ids);
+    const [{ data }, { data: loc }] = await Promise.all([
+      sb.from('profiles').select('id, name, rating, avatar_color').in('id', ids),
+      sb.rpc('profile_location', { p_ids: ids })   // phone (admins only; location privacy, 1 Dec 2026)
+    ]);
     (data || []).forEach(p => out[p.id] = p);
+    (loc || []).forEach(l => { if (out[l.id]) out[l.id].phone = l.phone; });
   }
   return out;
 }
@@ -2699,13 +2715,17 @@ async function loadActivityTab(tab) {
 // Roman, 29 Nov). Help requests have their own tab; agency, imported, chat and private-offer rows aren't shown.
 async function _actJobsHtml(suspendedIds) {
   const { data: jobs, error } = await sb.from('tasks')
-    .select('id, title, description, price, status, address, created_at, poster_id, category, type, expires_at')
+    .select('id, title, description, price, status, created_at, poster_id, category, type, expires_at')
     .or('type.is.null,type.eq.job')
     .in('status', ['open', 'claimed'])
     .order('created_at', { ascending: false })
     .limit(20);
   if (error) throw error;
   if (!jobs || !jobs.length) return _actEmpty('📋', 'No active jobs', 'Open and claimed member jobs will appear here');
+  try {   // address from task_location() (admins only; location privacy, 1 Dec 2026)
+    const { data: loc } = await sb.rpc('task_location', { p_ids: jobs.map(j => j.id) });
+    const by = {}; (loc || []).forEach(l => by[l.id] = l); jobs.forEach(j => { j.address = by[j.id] ? by[j.id].address : null; });
+  } catch (e) {}
   // Applicant counts (29 Nov 2026): same get_applied_count() the app's job card uses (admins can't read
   // `applications` directly). One small call per job, all at once; a failed call just leaves that count off.
   // Views: admin_job_view_counts() = the poster's own count in the app (my_view_stats: all taps on the job),
@@ -2793,12 +2813,17 @@ async function _actRequestsHtml(suspendedIds) {
 // set by trg_set_profile_place when the listing is created, edited or turned on).
 async function _actHelpersHtml(suspendedIds) {
   const { data: helpers, error } = await sb.from('profiles')
-    .select('id, name, rating, task_count, bio, helper_bio, helper_categories, helper_address, avatar_color, phone, created_at, helper_updated_at')
+    .select('id, name, rating, task_count, bio, helper_bio, helper_categories, avatar_color, created_at, helper_updated_at')
     .eq('visible_on_map', true)
     .order('helper_updated_at', { ascending: false, nullsFirst: false })
     .limit(20);
   if (error) throw error;
   if (!helpers || !helpers.length) return _actEmpty('🙋', 'No helpers yet', 'Listed helper profiles will appear here');
+  try {   // helper address and phone from profile_location() (admins only; location privacy, 1 Dec 2026)
+    const { data: loc } = await sb.rpc('profile_location', { p_ids: helpers.map(h => h.id) });
+    const by = {}; (loc || []).forEach(l => by[l.id] = l);
+    helpers.forEach(h => { const l = by[h.id] || {}; h.helper_address = l.helper_address || null; h.phone = l.phone || null; });
+  } catch (e) {}
   return helpers.map(h => {
     const color = h.avatar_color || '#9B59D4';
     const initial = (h.name || '?')[0].toUpperCase();

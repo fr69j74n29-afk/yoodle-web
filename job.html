@@ -245,9 +245,11 @@ async function areaLabel(lat,lng){
 
 async function loadJob(taskId){
   const{data:job,error}=await sb.from('tasks')
-    .select('id,title,description,price,category,lat,lng,created_at,poster_id,url,status')
+    .select('id,title,description,price,category,created_at,poster_id,url,status')
     .eq('id',taskId)
     .maybeSingle();
+  // Location privacy (1 Dec 2026): the map's shifted spot, not the exact one (task_public_location, also signed out)
+  if(job){try{const{data:l}=await sb.rpc('task_public_location',{p_ids:[job.id]});if(l&&l[0]){job.lat=l[0].lat;job.lng=l[0].lng;}}catch(e){}}
 
   if(error||!job||job.status==='cancelled'){show('state-error');return;}
 

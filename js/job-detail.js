@@ -70,7 +70,7 @@ async function openJob(j){
     const pid=j.poster_id;
     const[{data:prof},{count:doneCount}]=await Promise.all([
       sb.from('profiles').select('name,rating,avatar_color').eq('id',pid).maybeSingle(),
-      sb.from('tasks').select('*',{count:'exact',head:true}).eq('poster_id',pid).eq('status','completed')
+      sb.from('tasks').select('id',{count:'exact',head:true}).eq('poster_id',pid).eq('status','completed')
     ]);
     const pname=prof?.name||'Someone';
     window._mPosterName=pname;

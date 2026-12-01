@@ -65,7 +65,7 @@ async function submitContactHelper(){
     getMyName().then(name=>({data:name?{name}:null})),
     contactIsPro
       ?sb.rpc('get_public_pros',{p_profile:contactHelperId}).maybeSingle()
-      :sb.from('profiles').select('last_lat,last_lng,helper_address').eq('id',contactHelperId).single()
+      :sb.rpc('helper_public_location',{p_id:contactHelperId}).then(r=>({data:r.data&&r.data[0]?{last_lat:r.data[0].lat,last_lng:r.data[0].lng,helper_address:r.data[0].area}:null,error:r.error})) // the map's shifted spot and area, not the exact one (location privacy)
   ]);
   const helperProf=contactIsPro&&helperProf0?{last_lat:helperProf0.lat,last_lng:helperProf0.lng,helper_address:helperProf0.address}:helperProf0;
   const myName=myProf?.name||'Someone';

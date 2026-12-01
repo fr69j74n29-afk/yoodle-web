@@ -245,7 +245,7 @@ async function hsvcOpenSettings(){
   var res=await Promise.all([
     hsvcCatalog(),
     sb.from('helper_service_offers').select('service_key,option_key,price_type,price,active').eq('profile_id',pid),
-    sb.from('profiles').select('helper_address,visible_on_map').eq('id',pid).maybeSingle()
+    myProfile('helper_address,visible_on_map',pid) // js/core-state.js
   ]);
   var cats=res[0],own=res[1],prof=res[2]&&res[2].data;
   if(own.error||!cats.length){hsvcGate('Could not load services right now. Please try again in a minute.');return;}

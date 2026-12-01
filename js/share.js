@@ -34,7 +34,7 @@ async function shareMyHelperPage(d){
   const fromProfile=d===null;
   if(d===undefined||d instanceof Event)d=liveShareData;
   if(!d){
-    const{data}=await sb.from('profiles').select('helper_address,helper_categories').eq('id',myProfileId||me.id).maybeSingle();
+    const{data}=await myProfile('helper_address,helper_categories'); // js/core-state.js
     d={address:data?.helper_address,categories:data?.helper_categories};
   }
   const url=`https://yoodle.ca/helpers/${myProfileId||me.id}?s=share`;

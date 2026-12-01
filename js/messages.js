@@ -112,7 +112,7 @@ async function openChatFromNotification(taskId,convId){
       .or(`poster_id.eq.${pid},applicant_id.eq.${pid}`).order('created_at',{ascending:false}).limit(1);
     if(mine&&mine[0]){convId=mine[0].id;}
     else{
-      const{data:job}=await sb.from('tasks').select('*').eq('id',taskId).maybeSingle();
+      const{data:job}=await sb.from('tasks').select(TASK_COLS).eq('id',taskId).maybeSingle().then(addTaskLocation); // js/core-state.js
       if(job&&(job.status==='open'||job.status==='offered'))openJob(job); // offered: a private offer to/from a contact (only the two can read it)
       else toast('This job is no longer available');
       return;

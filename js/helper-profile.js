@@ -19,9 +19,7 @@ async function updateForkHelperCard(){
     return;
   }
 
-  const{data:prof}=await sb.from('profiles')
-    .select('visible_on_map,helper_address,helper_categories,helper_expires_at')
-    .eq('id',myProfileId||me.id).maybeSingle();
+  const{data:prof}=await myProfile('visible_on_map,helper_address,helper_categories,helper_expires_at'); // js/core-state.js
 
   if(!prof||(!prof.helper_address&&!(prof.helper_categories||[]).length)){
     // Never set up
@@ -223,9 +221,7 @@ async function openHelperScreen(){
   }
 
   // pre-populate from saved profile
-  const{data:prof}=await sb.from('profiles')
-    .select('helper_address,helper_lat,helper_lng,helper_bio,helper_rate,helper_rate_type,helper_categories,visible_on_map')
-    .eq('id',myProfileId||me.id).maybeSingle();
+  const{data:prof}=await myProfile('helper_address,helper_lat,helper_lng,helper_bio,helper_rate,helper_rate_type,helper_categories,visible_on_map'); // js/core-state.js
 
   if(prof?.helper_address){
     document.getElementById('hp-loc').value=prof.helper_address;
@@ -397,7 +393,7 @@ async function saveHelperProfile(){
   // First-time setup = no helper address and no categories before this save (edits/renewals skip the share screen)
   let firstTime=false;
   try{
-    const{data:prev}=await sb.from('profiles').select('helper_address,helper_categories').eq('id',myProfileId||me.id).maybeSingle();
+    const{data:prev}=await myProfile('helper_address,helper_categories');
     firstTime=!prev?.helper_address&&!(prev?.helper_categories||[]).length;
   }catch(e){}
   const{error}=await sb.from('profiles').update({

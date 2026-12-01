@@ -80,7 +80,7 @@ async function startupChecks(){
   let r=null;
   try{
     r=await Promise.all([
-      sb.from('profiles').select('id,terms_accepted_at,is_demo,helper_lat,helper_lng,helper_address').eq('id',me.id).maybeSingle(),
+      myProfile('id,terms_accepted_at,is_demo,helper_lat,helper_lng,helper_address',me.id), // location fields via profile_location() (js/core-state.js)
       sb.rpc('am_i_suspended'),
       sb.rpc('my_blocked_ids'),
       sb.from('blocks').select('blocked_id').eq('blocker_id',me.id)

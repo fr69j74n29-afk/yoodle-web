@@ -50,3 +50,46 @@ function convReachable(rows){
   return (rows||[]).filter(c=>!(c.task_type==='yoodi_chat'&&window.YOODI&&YOODI.disabled));
 }
 function tabConvSig(rows){return (rows||[]).map(c=>c.conversation_id+':'+(c.last_msg_created_at||'')+':'+(c.has_unread?1:0)).join('|');}
+
+// ── Location privacy (1 Dec 2026, supabase/migrations/20261201_002_location_functions.sql) ──
+// Exact location fields (tasks.lat/lng/address; profiles helper_lat/lng, helper_address, last_lat/lng, phone) are read
+// through the functions below, never selected from the tables, and never with select('*').
+// Task columns the site selects (everything except lat, lng, address). A new tasks column: add it here.
+const TASK_COLS='id,poster_id,title,description,price,category,status,claimer_id,created_at,doer_id,expires_at,location_verified,'+
+  'completed_at,url,type,show_on_map,is_ai_repost,cancelled_at,cancelled_by,expiry_reminder_for,expired_push_at,hire_kind,ext_company,'+
+  'ext_job_type,updated_at,end_date_chosen,private_for,offer_declined_at,from_offer,offered_at';
+const PROFILE_PRIVATE=['helper_lat','helper_lng','helper_address','last_lat','last_lng','phone'];
+// Own profile row, same result shape as sb.from('profiles').select(cols).eq('id',pid).maybeSingle(): readable columns
+// from the table, the private ones from profile_location() (self or admin only).
+async function myProfile(cols,pid){
+  pid=pid||myProfileId||me.id;
+  const want=cols.split(',').map(s=>s.trim()).filter(Boolean);
+  const pub=want.filter(c=>!PROFILE_PRIVATE.includes(c)), priv=want.filter(c=>PROFILE_PRIVATE.includes(c));
+  const[a,b]=await Promise.all([
+    sb.from('profiles').select(pub.length?pub.join(','):'id').eq('id',pid).maybeSingle(),
+    priv.length?sb.rpc('profile_location',{p_ids:[pid]}):Promise.resolve({data:[]})
+  ]);
+  if(a.error||!a.data)return a;
+  if(b.error)return{data:null,error:b.error};
+  const loc=(b.data||[])[0]||{}, out={...a.data};
+  priv.forEach(c=>{out[c]=loc[c]??null;});
+  return{data:out,error:null};
+}
+// Adds lat / lng / address to task rows in a query result ({data,error}; data a row or a list). Exact for jobs you
+// take part in (task_location: poster, helper, private offer, assigned) or admins; otherwise the map's shifted spot
+// and area (task_public_location), or nothing for rows neither returns.
+async function addTaskLocation(res){
+  if(!res||res.error||!res.data)return res;
+  const rows=Array.isArray(res.data)?res.data:[res.data];
+  const ids=[...new Set(rows.map(r=>r&&r.id).filter(Boolean))];
+  if(!ids.length)return res;
+  const loc={};
+  try{
+    const{data:mine}=me?await sb.rpc('task_location',{p_ids:ids}):{data:[]};
+    (mine||[]).forEach(l=>{loc[l.id]=l;});
+    const rest=ids.filter(id=>!loc[id]);
+    if(rest.length){const{data:pub}=await sb.rpc('task_public_location',{p_ids:rest});(pub||[]).forEach(l=>{loc[l.id]=l;});}
+  }catch(e){console.warn('task location',e);}
+  rows.forEach(r=>{if(!r)return;const l=loc[r.id];r.lat=l?l.lat:null;r.lng=l?l.lng:null;r.address=l?l.address:null;});
+  return res;
+}
