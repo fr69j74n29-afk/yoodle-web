@@ -76,7 +76,13 @@ window.addEventListener('DOMContentLoaded', () => {
     });
   });
 
-  sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON);
+  // App: PKCE flow, so the deep link carries a one-time ?code= (exchanged below) instead of tokens in the URL. Website: unchanged.
+  // App (24 Nov 2026): the session is kept in native storage (@capacitor/preferences), which iOS never clears, instead of
+  // the web view's localStorage, which iOS can clear when the phone is low on space. App builds without the plugin keep localStorage.
+  sb = IS_NATIVE
+    ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON, {auth:{flowType:'pkce',detectSessionInUrl:false,...(_nativeAuthStorage()?{storage:_nativeAuthStorage()}:{})}})
+    : window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON);
+  if(IS_NATIVE)_nativeAuthInit();
   if(window._renewToken)handleRenewLink(window._renewToken);
   loadVerifiedIds(); // ID verified badges (public list, signed in or not)
   // Start-up once per signed-in user. Supabase also fires auth events on token refresh (~hourly) and tab focus,

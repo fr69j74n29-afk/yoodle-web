@@ -47,7 +47,10 @@ async function showApp(){
   // Permissions API may be absent on older iOS Safari (<16) → try/catch falls back
   // to today's tap-to-locate behaviour.
   try{
-    if(!isDemoAccount&&navigator.permissions&&navigator.geolocation&&!_restoreCachedGps()){
+    const _GP=IS_NATIVE&&window.Capacitor.Plugins.Geolocation; // app: ask iOS/Android, not WebKit's own permission state
+    if(_GP&&!isDemoAccount&&!_restoreCachedGps()){
+      _GP.checkPermissions().then(p=>{if(p&&p.location==='granted')locateUser(true);}).catch(()=>{});
+    }else if(!IS_NATIVE&&!isDemoAccount&&navigator.permissions&&navigator.geolocation&&!_restoreCachedGps()){
       navigator.permissions.query({name:'geolocation'}).then(p=>{
         if(p.state==='granted')locateUser(true);
       }).catch(()=>{});

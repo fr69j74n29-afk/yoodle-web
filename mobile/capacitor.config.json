@@ -1,0 +1,31 @@
+{
+  "appId": "ca.yoodle.app",
+  "appName": "Yoodle",
+  "webDir": "www",
+  "backgroundColor": "#0A0A0A",
+  "ios": {
+    "contentInset": "never",
+    "handleApplicationNotifications": false
+  },
+  "plugins": {
+    "Keyboard": {
+      "resize": "native",
+      "resizeOnFullScreen": true
+    },
+    "SocialLogin": {
+      "providers": {
+        "google": true,
+        "apple": true,
+        "facebook": false,
+        "twitter": false
+      },
+      "logLevel": 1
+    },
+    "CapacitorUpdater": {
+      "appId": "ca.yoodle.app",
+      "autoUpdate": "off",
+      "allowModifyUrl": true,
+      "statsUrl": ""
+    }
+  }
+}

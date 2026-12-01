@@ -156,11 +156,14 @@ function _pushReady(){
   return window.Notification?.permission==='granted';
 }
 function maybeAskPushAfterSend(){
-  const iosBrowser=isIos()&&!isInStandaloneMode();
+  const iosBrowser=isIos()&&!isInStandaloneMode(); // always false in the app (it counts as installed)
   try{
-    if(_pushReady())return;
-    if(!iosBrowser&&!window.Notification)return;            // browser can't do push at all
-    if(window.Notification?.permission==='denied')return;   // can't re-ask; Profile explains the fix
+    if(IS_NATIVE){if(npPermission()!=='default')return;}  // app: ask only if never asked (allowed, or Profile explains the fix)
+    else{
+      if(_pushReady())return;
+      if(!iosBrowser&&!window.Notification)return;            // browser can't do push at all
+      if(window.Notification?.permission==='denied')return;   // can't re-ask; Profile explains the fix
+    }
     if(document.getElementById('push-ask'))return;
     const k='yoodle_push_ask',last=+(localStorage.getItem(k)||0);
     if(Date.now()-last<7*864e5)return;

@@ -94,7 +94,8 @@ function locateUser(silent) {
       if(_geoWatchId!==null){navigator.geolocation.clearWatch(_geoWatchId);_geoWatchId=null;}
       if(btn)btn.classList.remove('locating');
       if(err.code===1){
-        if(!silent)toast('📍 Tap AA in address bar → Website Settings → Location → Allow');
+        if(!silent)toast(IS_NATIVE?'📍 Location is off for Yoodle: open Settings → Yoodle → Location → While Using the App' // app: no address bar (25 Nov 2026 review)
+          :'📍 Tap AA in address bar → Website Settings → Location → Allow');
       } else {
         if(!silent)toast('📍 Location unavailable — try again');
       }
