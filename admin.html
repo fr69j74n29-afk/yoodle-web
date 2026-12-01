@@ -1706,12 +1706,20 @@ async function loadRegions() {
   try {
     await loadGeoScript();
     if (!window.YoodleGeo) throw new Error('admin-geo.js not loaded');
-    const [{ data: profiles, error: pErr }, { data: tasks, error: tErr }] = await Promise.all([
-      sb.from('profiles').select('id, visible_on_map, helper_lat, helper_lng, last_lat, last_lng'),
-      sb.from('tasks').select('poster_id, lat, lng, created_at').not('lat', 'is', null).not('type', 'in', '(admin_note,yoodi_chat,support_chat,direct)').order('created_at', { ascending: false })
+    // Supabase returns at most 1000 rows per request, so page through with .range().
+    const fetchAll = async (build) => {
+      const PAGE = 1000, all = [];
+      for (let from = 0; ; from += PAGE) {
+        const { data, error } = await build().range(from, from + PAGE - 1);
+        if (error) throw error;
+        all.push(...(data || []));
+        if (!data || data.length < PAGE) return all;
+      }
+    };
+    const [profiles, tasks] = await Promise.all([
+      fetchAll(() => sb.from('profiles').select('id, visible_on_map, helper_lat, helper_lng, last_lat, last_lng').order('id')),
+      fetchAll(() => sb.from('tasks').select('id, poster_id, lat, lng, created_at').not('lat', 'is', null).not('type', 'in', '(admin_note,yoodi_chat,support_chat,direct)').order('created_at', { ascending: false }).order('id'))
     ]);
-    if (pErr) throw pErr;
-    if (tErr) throw tErr;
 
     const taskLoc = {};   // poster_id → latest job coords
     (tasks || []).forEach(t => { if (t.poster_id && !taskLoc[t.poster_id]) taskLoc[t.poster_id] = [t.lat, t.lng]; });
