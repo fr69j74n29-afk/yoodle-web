@@ -18,7 +18,10 @@ async function openOtherProfile(userId, mode){ // mode 'pro' = Pro card only (pr
   modal.classList.add('open');
 
   const [profRes,lastActiveRes,proRes]=await Promise.all([
-    sb.from('profiles').select('id,name,bio,rating,task_count,avatar_color,helper_categories,helper_bio,helper_rate,helper_rate_type,visible_on_map,helper_address').eq('id',userId).maybeSingle(),
+    sb.from('profiles').select('id,name,bio,rating,task_count,avatar_color,helper_categories,helper_bio,helper_rate,helper_rate_type,visible_on_map').eq('id',userId).maybeSingle()
+      .then(async r=>{ // another member's helper address: the area only, for the share text (location privacy, 1 Dec 2026)
+        if(r.data&&r.data.visible_on_map){try{const{data:l}=await sb.rpc('helper_public_location',{p_id:userId});r.data.helper_address=(l&&l[0]&&l[0].area)||null;}catch(e){}}
+        return r;}),
     sb.rpc('get_last_active',{p_user:userId}),
     sb.rpc('get_public_pros',{p_profile:userId}).maybeSingle()   // approved pros only (database-enforced)
   ]);

@@ -24,7 +24,7 @@ function selectEditLocSuggestion(i){
 
 async function openEditModal(jobId){
   window._editRenew=null;
-  const{data:j,error}=await sb.from('tasks').select('title,description,price,address,expires_at,end_date_chosen').eq('id',jobId).maybeSingle();
+  const{data:j,error}=await sb.from('tasks').select('id,title,description,price,expires_at,end_date_chosen').eq('id',jobId).maybeSingle().then(addTaskLocation); // address via task_location() (js/core-state.js)
   if(error||!j)return toast('❌ Could not load job');
   document.getElementById('edit-job-id').value=jobId;
   document.getElementById('edit-title').value=j.title||'';
