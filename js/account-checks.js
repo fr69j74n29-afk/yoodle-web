@@ -68,6 +68,7 @@ async function checkAccountGates(){
 }
 // true = suspended (suspended screen shown, caller must stop); Terms prompt shown if not yet accepted
 function applyGates(susp,tp,tpErr){
+  if(!me)return false; // signed out while the check was running: no gate over the landing page
   if(susp===true){document.getElementById('suspended-gate').style.display='flex';return true;}
   if(!tpErr&&tp&&!tp.terms_accepted_at)document.getElementById('terms-gate').style.display='flex';
   return false;
