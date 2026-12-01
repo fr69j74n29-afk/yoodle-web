@@ -46,8 +46,15 @@ async function _nativeSocialSignIn(S,provider){
   // later ones). Save it as Google's full_name is, and waited for, so the app shows it from the start (25 Nov 2026 review).
   // The profile row is made by the database at sign-up; its name is replaced only when it's empty or still the
   // email-style fallback (the part before @, e.g. an Apple "Hide My Email" relay), so a chosen name is never overwritten.
-  const pf=r.profile||{},full=[pf.givenName,pf.familyName].filter(Boolean).join(' ').trim();
   const u=data&&data.user;
+  // Apple's one-time code (the plugin returns it as accessToken.token on iOS): the apple-token Edge Function swaps it for
+  // a refresh token, so deleting the account can also remove Yoodle from the member's Apple ID (Apple requires it,
+  // 1 Dec 2026; supabase/migrations/20261201_004_apple_tokens.sql). Not waited for; sign-in never depends on it.
+  const appleCode=provider==='apple'&&(r.authorizationCode||(r.accessToken&&r.accessToken.token));
+  if(appleCode&&u){
+    try{sb.functions.invoke('apple-token',{body:{action:'store',code:appleCode}}).then(x=>{if(x&&x.error)console.warn('apple-token:',x.error.message||x.error);}).catch(()=>{});}catch(e){}
+  }
+  const pf=r.profile||{},full=[pf.givenName,pf.familyName].filter(Boolean).join(' ').trim();
   if(provider==='apple'&&full&&u){
     try{if(!u.user_metadata||!u.user_metadata.full_name)await sb.auth.updateUser({data:{full_name:full}});}catch(e){}
     const pre=String(u.email||'').split('@')[0];
