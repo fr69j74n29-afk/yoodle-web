@@ -1,7 +1,7 @@
 // Guest map (signed-out preview, iOS/landing redesign step 3, 27 Nov 2026): pins, tile sheet and action sheet for visitors who aren't signed in.
 // Data: get_guest_map_preview() = the member map's own helpers/jobs around Toronto, no names, positions rounded to ~100 m.
 // Wording: app_text rows "guest.*" (Supabase), with the same text built in as a fallback.
-// Defines functions only — nothing runs on load. Used by the landing page preview (step 4) and the iOS guest mode (step 6).
+// Defines functions only: nothing runs on load. Used by the landing page preview (step 4) and the iOS guest mode (step 6).
 // Never calls member functions (get_helpers_near / get_open_jobs_near are closed to signed-out visitors since step 0).
 
 let _gmRows=null, _gmText={}, _gmLoading=null, _gmMarkers=[];
@@ -174,7 +174,7 @@ function _gmActionsHtml(title,inMap){
 // Short Toronto map on the signed-out landing page: above "What would you like to do?" on phones, beside it on desktop (≥ 900 px, CSS).
 // Never leaves the GTA. Opens zoomed in a little (Roman, 28 Nov: desktop 10.3, phone 9.4) and can be moved straight away:
 // desktop: drag with the mouse, + / − buttons, the mouse wheel scrolls the page;
-// phone: one finger scrolls the page, two fingers move / pinch-zoom the map (MapLibre cooperativeGestures — shows "Use two fingers to move the map").
+// phone: one finger scrolls the page, two fingers move / pinch-zoom the map (MapLibre cooperativeGestures: shows "Use two fingers to move the map").
 // Started after the landing text is on screen. Runs once.
 let _gmPreviewMap=null;
 function guestPreviewInit(){
@@ -294,7 +294,7 @@ function _agWelcome(){
   const host=document.getElementById('map-idv-cta')?.parentElement;
   if(!host||document.getElementById('ag-welcome'))return;
   const w=document.createElement('div');w.id='ag-welcome';w.className='ag-welcome';w.setAttribute('role','status');
-  w.innerHTML=`<span>${esc(gT('guest.app.welcome',"You're previewing Yoodle in Toronto. Tap any pin to see what's posted — sign in to see your own area."))}</span><button type="button" aria-label="Close" onclick="agWelcomeClose()">✕</button>`;
+  w.innerHTML=`<span>${esc(gT('guest.app.welcome',"You're previewing Yoodle in Toronto. Tap any pin to see what's posted. Sign in to see your own area."))}</span><button type="button" aria-label="Close" onclick="agWelcomeClose()">✕</button>`;
   host.appendChild(w);
 }
 function agWelcomeClose(){try{localStorage.setItem(GM_WELCOME_KEY,'1');}catch(e){}document.getElementById('ag-welcome')?.remove();}

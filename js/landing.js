@@ -36,7 +36,7 @@ function saveGuestPost(){
   if(!title)return toast('Add a job title!');
   if(!desc)return toast('Describe the job!');
   try{localStorage.setItem(GUEST_DRAFT_KEY,JSON.stringify({title,desc,budget,ts:Date.now()}));}
-  catch(e){return toast('⚠️ Could not save your draft — sign in and post from the app');}
+  catch(e){return toast('⚠️ Could not save your draft. Sign in and post from the app');}
   document.getElementById('ga-cta-t').textContent='Continue your job';
   openAuthSheet('post');
 }
@@ -53,7 +53,7 @@ function openAuthSheet(mode){
   if(mode==='post'){
     const d=_readGuestDraft();
     h.textContent='Almost done!';
-    p.textContent="Sign in so neighbours can reply to you. Your job is saved — you'll pin your location and post it right after.";
+    p.textContent="Sign in so neighbours can reply to you. Your job is saved. You'll pin your location and post it right after.";
     if(d){
       document.getElementById('ga-draft-t').textContent=d.title;
       document.getElementById('ga-draft-m').textContent=d.budget?('$'+d.budget+' · ready to post'):'ready to post';
@@ -61,10 +61,10 @@ function openAuthSheet(mode){
     }
   }else if(mode==='helper'){
     h.textContent='Find work nearby';
-    p.textContent="Sign in and we'll take you straight to your helper profile — neighbours nearby can then find and message you.";
+    p.textContent="Sign in and we'll take you straight to your helper profile. Neighbours nearby can then find and message you.";
   }else{
     h.textContent='Welcome back';
-    p.textContent='Sign in to Yoodle — no passwords needed.';
+    p.textContent='Sign in to Yoodle. No passwords needed.';
   }
   // Desktop: sign-in takes the left column in place of the landing text / job form; the map stays (Roman, 27 Nov).
   // Phone: bottom sheet over a dimmed page, as before.
@@ -105,9 +105,9 @@ function restoreGuestDraft(){
   const d=_readGuestDraft();
   try{localStorage.removeItem(GUEST_DRAFT_KEY);}catch(e){}
   if(!d||!d.title||Date.now()-(d.ts||0)>GUEST_DRAFT_TTL)return;
-  nav('postjob'); // resetPost() runs inside nav — fill fields after it
+  nav('postjob'); // resetPost() runs inside nav: fill fields after it
   document.getElementById('p-title').value=d.title;
   document.getElementById('p-desc').value=d.desc||'';
   document.getElementById('p-budget').value=d.budget||'';
-  toast('📍 Almost there — add your location and tap Post Job');
+  toast('📍 Almost there. Add your location and tap Post Job');
 }

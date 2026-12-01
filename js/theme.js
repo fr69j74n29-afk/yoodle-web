@@ -3,7 +3,7 @@
 // other js/ files: see js/README.md for the load order and how to add code.
 
 /* ── THEMES ── */
-const THEMES=['sage-light','sage-dark']; // 'classic' retired — saved value migrates to sage-dark via fallback below
+const THEMES=['sage-light','sage-dark']; // 'classic' retired: saved value migrates to sage-dark via fallback below
 function setTheme(name,keep=true){
   if(!THEMES.includes(name))name='sage-dark';
   document.body.classList.remove(...THEMES.map(t=>'theme-'+t));

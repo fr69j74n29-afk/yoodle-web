@@ -1,5 +1,5 @@
 -- ════════════════════════════════════════════════════════════════════════════
--- Contacts (friends) + friend chats — 26 Nov 2026. App code: js/contacts.js (Messages → Contacts tab).
+-- Contacts (friends) + friend chats: 26 Nov 2026. App code: js/contacts.js (Messages → Contacts tab).
 --
 -- Friend requests: add someone by their sign-in email → they accept or decline. Only accepted friends
 -- can open a friend chat with each other from the Contacts tab.

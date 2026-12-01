@@ -1,5 +1,5 @@
 -- ════════════════════════════════════════════════════════════════════════════
--- Contacts fixes from the staging code review — 26 Nov 2026. Replaces three functions from
+-- Contacts fixes from the staging code review: 26 Nov 2026. Replaces three functions from
 -- 20261126_001_contacts.sql. Safe to re-run.
 --   friend_open_chat: (a) a lock on the pair, so two friends opening their chat at the same moment get
 --                     one chat, not two; (b) the hidden task gets fixed placeholder coordinates instead of

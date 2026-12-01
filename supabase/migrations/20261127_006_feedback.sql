@@ -1,5 +1,5 @@
 -- ════════════════════════════════════════════════════════════════════════════
--- Feedback & suggestions from the Profile page — 27 Nov 2026 (Rhea). One-way; support stays a two-way chat.
+-- Feedback & suggestions from the Profile page: 27 Nov 2026 (Rhea). One-way; support stays a two-way chat.
 -- App: js/feedback.js (box at the bottom of Profile). Admin console: "FEEDBACK & SUGGESTIONS" (admin.html).
 --
 -- One-way: a member types a message and sends it; it lands in the admin console (no chat, no email). Each one

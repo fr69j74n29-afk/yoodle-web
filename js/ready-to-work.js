@@ -27,7 +27,7 @@ function rtwChip(id,short){const r=readyOf(id);if(!r)return '';const both=readyI
 const RTW_WHY={
   not_labour:{t:'Add a matching skill to your helper profile to use this.',b:'Edit helper profile',f:()=>nav('helper')},
   helper_off:{t:'Your helper profile needs to be active and on the map.',b:'Open helper profile',f:()=>nav('helper')},
-  no_push:{t:'Turn on notifications — we send one reminder each evening so you stay listed.',b:'Turn on notifications',f:()=>requestNotifPermission()},
+  no_push:{t:'Turn on notifications. We send one reminder each evening so you stay listed.',b:'Turn on notifications',f:()=>requestNotifPermission()},
   suspended:{t:'Not available for this account.',b:null},
   paused:{t:'Ready to work is paused right now.',b:null}
 };
@@ -40,7 +40,7 @@ async function renderRtwBlock(prof){
   if(!st||!st.enabled||st.eligible==='not_labour'){el.style.display='none';return;}
   _rtwStatus=st;
   const tmr=st.tomorrow_date?new Date(st.tomorrow_date+'T12:00:00').toLocaleDateString('en-CA',{weekday:'short',month:'short',day:'numeric'}):'';
-  const line=st.today&&st.tomorrow?'Showing on the map today and tomorrow':st.today?'Showing on the map today':st.tomorrow?'Showing on the map for tomorrow':'Not showing — pick a day';
+  const line=st.today&&st.tomorrow?'Showing on the map today and tomorrow':st.today?'Showing on the map today':st.tomorrow?'Showing on the map for tomorrow':'Not showing. Pick a day';
   el.innerHTML=`<div class="rtw-card">
     <div style="display:flex;align-items:center;gap:10px"><span class="rtw-bolt" style="position:static;width:24px;height:24px;font-size:13px;border:0">⚡</span>
       <div style="font-size:15px;font-weight:800;color:var(--text)">Ready to work</div></div>
@@ -76,7 +76,7 @@ function rtwSheet(day,why){
   window._rtwDay=day;
   openOv('rtw-modal');
 }
-// ── Ready to work: notifications not ready (25 Oct 2026) — no dead ends ──
+// ── Ready to work: notifications not ready (25 Oct 2026): no dead ends ──
 // ios = iPhone Safari tab (needs Home Screen) · blocked = denied · ask = never asked · granted = allowed but the server
 // hasn't got the phone's push id yet · unsupported = browser has no notifications
 function _rtwPushState(){
@@ -90,7 +90,7 @@ const RTW_PUSH={
   ask:{warn:'🔔 Turn on notifications to use this',p:'We send one reminder each evening so you stay listed.',btn:'Turn on notifications',act:'ask',later:true},
   blocked:{warn:'🔕 Notifications are blocked for yoodle.ca',p:'We send one reminder each evening so you stay listed. To allow them:',
     steps:['Tap the <b>🔒 lock</b> (or <b>ⓘ</b>) next to <b>yoodle.ca</b> in the address bar','Tap <b>Permissions</b> or <b>Site settings</b>','Set <b>Notifications</b> to <b>Allow</b>'],
-    btn:"I've allowed them — turn on",act:'recheck',later:true},
+    btn:"I've allowed them. Turn on",act:'recheck',later:true},
   ios:{warn:'📲 On iPhone, add Yoodle to your Home Screen first',p:'iPhone only sends notifications to apps on the Home Screen. It takes 10 seconds:',
     steps:['Tap <b>Share</b> at the bottom of Safari','Tap <b>Add to Home Screen</b> → <b>Add</b>','Open <b>Yoodle</b> from your Home Screen and tap <b>Ready to work</b> again'],btn:'Got it',act:'close'},
   unsupported:{warn:"🔕 This browser can't show notifications",p:'Open yoodle.ca in Chrome or Safari to use Ready to work.',btn:'Got it',act:'close'},
@@ -98,13 +98,13 @@ const RTW_PUSH={
   appblocked:{warn:'🔕 Notifications are off for Yoodle',p:'We send one reminder each evening so you stay listed. To allow them:',
     // getter: npSettingsPath() is in push-prompts.js, which loads after this file (calling it here stopped this script)
     get steps(){return [npSettingsPath(),'Come back to Yoodle and tap the button below'];},
-    btn:"I've allowed them — turn on",act:'recheck',later:true},
+    btn:"I've allowed them. Turn on",act:'recheck',later:true},
   // App build without the push plugin (installed before push was added; Capgo still updates its web code)
   app:{warn:'🔔 Update the Yoodle app to get notifications',p:'Ready to work sends one reminder each evening, so it needs notifications. Install the latest Yoodle app to turn them on, or use yoodle.ca.',btn:'Got it',act:'close'}
 };
 function rtwPushSheet(day,note){
   const st=_rtwPushState();
-  if(st==='granted'){closeOv('rtw-modal');return _rtwEnableAfterPush(day);} // allowed — just finish the set-up
+  if(st==='granted'){closeOv('rtw-modal');return _rtwEnableAfterPush(day);} // allowed: just finish the set-up
   const c=RTW_PUSH[st];
   document.getElementById('rtw-title').textContent=day==='today'?'Ready to work today':'Ready to work tomorrow';
   document.getElementById('rtw-why').innerHTML=
@@ -119,10 +119,10 @@ function rtwPushSheet(day,note){
     if(c.act==='close')return closeOv('rtw-modal');
     if(c.act==='recheck'){
       if(_rtwPushState()==='granted'){closeOv('rtw-modal');_rtwEnableAfterPush(day);}
-      else rtwPushSheet(day,'Still blocked — follow the steps above, then tap again.');
+      else rtwPushSheet(day,'Still blocked. Follow the steps above, then tap again.');
       return;
     }
-    _rtwAskPush(day); // 'ask' — must run straight from the tap so the browser shows its prompt
+    _rtwAskPush(day); // 'ask': must run straight from the tap so the browser shows its prompt
   };
   window._rtwDay=day;
   openOv('rtw-modal');
@@ -135,20 +135,20 @@ function _rtwAskPush(day){
     try{updateNotifNudge();}catch(e){}
     if(p==='granted'){closeOv('rtw-modal');_rtwEnableAfterPush(day);}
     else if(p==='denied')rtwPushSheet(day);              // they said Block → show how to undo it
-    else rtwPushSheet(day,'No answer yet — tap again to see the question.');
+    else rtwPushSheet(day,'No answer yet. Tap again to see the question.');
   };
   if(IS_NATIVE){npRequest(false).then(ok=>finish(ok?'granted':npPermission()));return;} // app: the system prompt always answers
   try{
     if(window.OneSignalDeferred){window.OneSignalDeferred.push(async os=>{try{await os.Notifications.requestPermission();}catch(e){}finish(Notification.permission);});}
     else Notification.requestPermission().then(finish,()=>finish(Notification.permission));
   }catch(e){finish(Notification.permission);}
-  // the prompt can be dismissed without the promise settling — check again after 20 s
+  // the prompt can be dismissed without the promise settling: check again after 20 s
   setTimeout(()=>finish(Notification.permission),20000);
 }
 // Allowed → make sure OneSignal saved this phone (profiles.onesignal_id), then turn the day on. The id can take a few
 // seconds to reach the server, so try up to 4 times.
 async function _rtwEnableAfterPush(day){
-  toast('🔔 Notifications on — setting you up…');
+  toast('🔔 Notifications on. Setting you up…');
   try{if(window.OneSignalDeferred)window.OneSignalDeferred.push(async os=>{try{await os.User.PushSubscription.optIn();}catch(e){}});}catch(e){}
   for(let i=0;i<4;i++){
     await new Promise(r=>setTimeout(r,i?2500:1200));
@@ -163,18 +163,18 @@ async function _rtwEnableAfterPush(day){
     }
     if(data&&data.ok===false&&data.reason!=='no_push'){rtwSheet(day,data.reason);return false;}
   }
-  toast("Almost there — tap Tomorrow again in a minute");
+  toast("Almost there. Tap Tomorrow again in a minute");
   return false;
 }
 function rtwIdvLater(){try{localStorage.setItem('yoodle_rtw_idv_skip',String(Date.now()));}catch(e){}closeOv('rtw-modal');rtwSet(window._rtwDay||'tomorrow',true);}
 async function rtwSet(day,on){
   try{
     const{data,error}=await sb.rpc('set_ready_to_work',{p_day:day,p_on:on});
-    if(error){toast('Could not update — try again');return;}
-    if(data&&data.ok===false){const w=RTW_WHY[data.reason];if(w)rtwSheet(day,data.reason);else toast('Could not update — try again');return;}
+    if(error){toast('Could not update. Try again');return;}
+    if(data&&data.ok===false){const w=RTW_WHY[data.reason];if(w)rtwSheet(day,data.reason);else toast('Could not update. Try again');return;}
     toast(on?(day==='today'?'⚡ You\'re showing as ready today':'⚡ You\'re showing as ready tomorrow'):'Turned off');
     _rtwStatus=data;
-  }catch(e){toast('Could not update — try again');return;}
+  }catch(e){toast('Could not update. Try again');return;}
   try{const{data:prof}=await sb.from('profiles').select('helper_categories,visible_on_map').eq('id',myProfileId||me.id).maybeSingle();renderRtwBlock(prof);}catch(e){}
   loadReadyIds();
 }
@@ -185,12 +185,12 @@ async function handleEmailJobLanding(){
   let d=null;
   try{d=JSON.parse(localStorage.getItem('yoodle_job_land')||'null');localStorage.removeItem('yoodle_job_land');}catch(e){}
   if(!d||Date.now()-(d.ts||0)>7*24*60*60*1000)return;
-  // restoreGuestDraft() may already have opened the form with a draft — don't reset it
+  // restoreGuestDraft() may already have opened the form with a draft: don't reset it
   if(d.p){if(!document.getElementById('app-postjob')?.classList.contains('active'))nav('postjob');return;}
   if(!d.e)return;
   const{data:j,error}=await sb.from('tasks').select('id,poster_id,status,type,expires_at').eq('id',d.e).maybeSingle();
   if(error||!j)return toast('This job is no longer available');
-  if(j.poster_id!==(myProfileId||me.id))return showRenewNote('This job was posted from a different account — sign in with that one to edit it.');
+  if(j.poster_id!==(myProfileId||me.id))return showRenewNote('This job was posted from a different account. Sign in with that one to edit it.');
   if((j.type||'job')!=='job'||(j.status!=='open'&&j.status!=='paused'&&j.status!=='expired'))return showRenewNote('This job is already closed. You can post a new one any time.');
   nav('myjobs');
   setTimeout(async()=>{

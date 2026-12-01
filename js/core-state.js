@@ -6,7 +6,7 @@ let sb, me, myProfileId, activeJob, mapCatFilter='all', listCatFilter='all';
 let ratingTaskId=null, ratingRatedId=null, selectedRating=0;
 let map, userMarker, radiusCircle, jobMarkers=[], allJobs=[], myAppliedTaskIds=new Set();
 let userLat=null, userLng=null;
-const MAP_BLANK_CENTER={lat:56,lng:-96}; // drawing only, behind the home-base screen (no Toronto default) — never used to load data
+const MAP_BLANK_CENTER={lat:56,lng:-96}; // drawing only, behind the home-base screen (no Toronto default): never used to load data
 let _needHome=false,_homeWantGps=false,myHomeHasAddr=false; // home base: see HOME BASE below
 let gpsLat=null, gpsLng=null, locVerified=false;
 

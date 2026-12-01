@@ -205,7 +205,7 @@ async function swDecline(convId,taskId,applicantId){
   const pid=myProfileId||me.id;
   const{error}=await sb.from('applications').update({status:'rejected'}).eq('task_id',taskId).eq('applicant_id',applicantId).eq('status','pending');
   if(error)return toast('❌ '+error.message);
-  await closeConversation(convId,taskId,pid,applicantId,`Thanks for your interest — the poster has decided to go another way on this job.`);
+  await closeConversation(convId,taskId,pid,applicantId,`Thanks for your interest. The poster has decided to go another way on this job.`);
   toast('Applicant declined');
   loadMessages();loadMyJobs();refreshUnreadCount();
 }

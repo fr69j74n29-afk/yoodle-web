@@ -1,5 +1,5 @@
 -- ════════════════════════════════════════════════════════════════════════════
--- Contacts round 2 (Roman's plan, yoodle-docs ideas/2026-11-26-contacts-plan.md, as agreed with Rhea) — 26 Nov 2026.
+-- Contacts round 2 (Roman's plan, yoodle-docs ideas/2026-11-26-contacts-plan.md, as agreed with Rhea): 26 Nov 2026.
 -- App code: js/contacts.js, js/chat.js, js/job-detail.js, js/job-post.js, js/my-jobs.js, js/map-data.js, js/map-pins.js.
 --
 -- 1. Connect from a chat: friend_connect(conversation). Only in a job chat (not Yoodi / support / team /
@@ -382,7 +382,7 @@ begin
       'app_id', '258cf4ad-768d-4775-a8ce-4f79a5c2de04',
       'include_aliases', jsonb_build_object('external_id', jsonb_build_array(NEW.doer_id::text)), 'target_channel', 'push',
       'headings', jsonb_build_object('en', '🎉 You got the job!'),
-      'contents', jsonb_build_object('en', 'You''ve been assigned to "' || NEW.title || '" — open Yoodle to coordinate.'),
+      'contents', jsonb_build_object('en', 'You''ve been assigned to "' || NEW.title || '". Open Yoodle to coordinate.'),
       'url', 'https://yoodle.ca',
       'ttl', 86400
     )

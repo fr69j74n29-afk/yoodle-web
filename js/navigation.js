@@ -15,7 +15,7 @@ function nav(view) {
   document.querySelectorAll('.app-view').forEach(v=>v.classList.remove('active'));
   document.querySelectorAll('.nav-i').forEach(n=>n.classList.remove('active'));
 
-  // Handle 'browse' — shows map or list based on browseMode
+  // Handle 'browse': shows map or list based on browseMode
   if(view==='browse'){
     document.getElementById('app-'+browseMode).classList.add('active');
     document.getElementById('ni-map').classList.add('active');

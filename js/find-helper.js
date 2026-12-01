@@ -24,7 +24,7 @@ function ysEmoji(cat){const c=ysCats.find(x=>ysKey(x.name)===ysKey(cat));return 
 function ysLabel(cat){const c=ysCats.find(x=>ysKey(x.name)===ysKey(cat));return c?c.name:cat;}
 function ysAttr(k){return esc(k).replace(/'/g,"\\'");}
 // highlight only, no filtering: counts, list and pins keep everyone
-// Filter button (15 Nov 2026): hsCat can also be 'ready:today' / 'ready:tomorrow' (⚡ Ready to work) — one pick at a time
+// Filter button (15 Nov 2026): hsCat can also be 'ready:today' / 'ready:tomorrow' (⚡ Ready to work): one pick at a time
 const FS_READY={'ready:today':{emoji:'⚡',label:'Can start today'},'ready:tomorrow':{emoji:'⚡',label:'Can start tomorrow'}};
 function fsReadyOk(h,k){const r=h&&readyIds.get(h.id);return !!r&&(k==='ready:today'?r.today:r.tomorrow);}
 function hsName(k){if(window.hsvcIsKey&&hsvcIsKey(k))return hsvcFilterName(k);return FS_READY[k]?FS_READY[k].label:ysLabel(k);}
@@ -49,8 +49,8 @@ async function ysInit(){
   ysRenderPostCats();ysRender();
 }
 
-// called from updateRadiusCounts() — keep popup counts fresh while it's open
-// 21 Nov 2026: also refreshes the "💲 Fixed-price services" choice (js/home-services.js) — shown only when a nearby helper offers one
+// called from updateRadiusCounts(): keep popup counts fresh while it's open
+// 21 Nov 2026: also refreshes the "💲 Fixed-price services" choice (js/home-services.js): shown only when a nearby helper offers one
 function ysRender(){if(window.hsvcFilterRefresh)hsvcFilterRefresh();if(document.getElementById('hs-ov')?.classList.contains('open'))hsRenderGrid();}
 
 function hsRenderGrid(){
@@ -60,7 +60,7 @@ function hsRenderGrid(){
   const sub=document.getElementById('hs-sub');
   if(sub)sub.textContent=userLat&&userLng?`${ysBaseHelpers.length} ${ysBaseHelpers.length===1?'helper':'helpers'} within ${RADIUS_KM} km`:'Share your location to see helpers nearby';
   const rd=document.getElementById('hs-ready');
-  // standby buttons: no counts (small numbers made it look like only 1–2 people are available — Roman, 15 Nov 2026)
+  // standby buttons: no counts (small numbers made it look like only 1–2 people are available: Roman, 15 Nov 2026)
   if(rd)rd.innerHTML=Object.keys(FS_READY).map(k=>
     `<button class="hs-cat${hsCat===k?' on':''}" onclick="hsPick('${k}')"><span class="e">⚡</span><span class="t">${k==='ready:today'?'Start today':'Start tomorrow'}</span></button>`).join('');
   el.innerHTML=ysCats.map(c=>{
@@ -105,9 +105,9 @@ function hsPick(k){
     const n=(window._appGuest?guestHelperRows():ysBaseHelpers).filter(hsMatch).length;
     logSearch(hsCat,n);
     if(FS_READY[hsCat]){const d=hsCat==='ready:today'?'today':'tomorrow';
-      toast(n?`⚡ ${n} ${n===1?'helper':'helpers'} nearby can start ${d}`:`No standby helpers for ${d} within ${RADIUS_KM} km yet — try zooming out`);}
+      toast(n?`⚡ ${n} ${n===1?'helper':'helpers'} nearby can start ${d}`:`No standby helpers for ${d} within ${RADIUS_KM} km yet. Try zooming out`);}
     else if(window._appGuest)toast(n?`✨ ${n} ${hsName(hsCat)} ${n===1?'helper':'helpers'} in Toronto & GTA`:`No ${hsName(hsCat)} helpers in Toronto & GTA yet`);
-    else toast(n?`✨ ${n} ${hsName(hsCat)} ${n===1?'helper':'helpers'} nearby`:`No ${hsName(hsCat)} helpers within ${RADIUS_KM} km yet — try zooming out`);
+    else toast(n?`✨ ${n} ${hsName(hsCat)} ${n===1?'helper':'helpers'} nearby`:`No ${hsName(hsCat)} helpers within ${RADIUS_KM} km yet. Try zooming out`);
   }else if(!psTrade){
     btn.classList.remove('on','pro-on');lbl.textContent='Filter';btn.title='';x.style.display='none';
   }

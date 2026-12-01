@@ -7,7 +7,7 @@
 // helper screen still asks for (and confirms) the address. Required once when there's no saved location.
 // Changing it later: saving a helper profile (full address) or, for non-helpers, posting a job (see postJob).
 const homeAddr=makeAddrSearch({sugId:'home-loc-suggestions',statusId:'home-loc-status',pickFn:'homePick',
-  noResults:'No places found — try a city or postal code',
+  noResults:'No places found. Try a city or postal code',
   format:item=>{const a=item.address||{};
     const main=a.neighbourhood||a.suburb||a.city||a.town||a.village||a.postcode||item.display_name.split(',')[0];
     const sub=[a.city||a.town||a.village||a.county,a.state,a.country_code?.toUpperCase()].filter(Boolean).join(', ');

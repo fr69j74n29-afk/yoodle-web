@@ -3,7 +3,7 @@
 // other js/ files: see js/README.md for the load order and how to add code.
 
 async function loadMyJobs(){
-// Activity: one list — jobs I posted + jobs I'm helping with
+// Activity: one list: jobs I posted + jobs I'm helping with
   const g=document.getElementById('my-grid');
   if(!sb||!me){g._tabHtml=null;g.innerHTML=emptyState('🔌','Connect Supabase','Add credentials to see your jobs');return;}
   const pid=myProfileId||me.id;
@@ -144,8 +144,8 @@ async function loadMyJobs(){
       actionBtn=appBadge;
     } else if(j.status==='paused'||j.status==='expired'){
       // Paused: off the map, chats stay open, clock keeps running. Expired: off the map.
-      // Both: Renew (pick an end date) · Review (if anyone's interested) · Archive (tap again) — Archive = cancelled, leaves Activity.
-      // data- attributes + one delegated listener (see bindMyJobsActions) — no inline onclick strings.
+      // Both: Renew (pick an end date) · Review (if anyone's interested) · Archive (tap again): Archive = cancelled, leaves Activity.
+      // data- attributes + one delegated listener (see bindMyJobsActions): no inline onclick strings.
       const appCount=applicantCounts[j.id]||0;
       const paused=j.status==='paused';
       const archiveMenu=`<button class="destructive" onclick="event.stopPropagation();tapConfirm(this,'Tap again to archive',()=>{closeAllCardMenus();archiveJob('${j.id}');})">Archive</button>`;
@@ -156,7 +156,7 @@ async function loadMyJobs(){
           ${archiveMenu}
         </div>
       </div>`;
-      actionBtn=`<div style="margin-top:8px;font-size:13.5px;color:var(--text2)">${paused?'Paused — not on the map. Chats stay open.':'Not on the map any more.'}${appCount>0?` <strong style="color:var(--purple)">${appCount} interested</strong>${paused?'':' — renew to chat with them.'}`:''}</div>
+      actionBtn=`<div style="margin-top:8px;font-size:13.5px;color:var(--text2)">${paused?'Paused. Not on the map. Chats stay open.':'Not on the map any more.'}${appCount>0?` <strong style="color:var(--purple)">${appCount} interested</strong>${paused?'':'. Renew to chat with them.'}`:''}</div>
       <div style="display:flex;gap:8px;margin-top:10px">
         <button data-act="renew" data-id="${esc(j.id)}" data-chosen="${j.end_date_chosen?1:0}" style="flex:1;padding:11px;border-radius:var(--radius-sm);font-family:'Nunito',sans-serif;font-size:14px;font-weight:800;cursor:pointer;background:linear-gradient(135deg,var(--btn-a),var(--btn-b));border:none;color:#fff">🔄 Renew</button>
         ${appCount>0?`<button data-act="review" data-id="${esc(j.id)}" data-title="${esc(j.title||'')}" style="flex:1;padding:11px;border-radius:var(--radius-sm);font-family:'Nunito',sans-serif;font-size:14px;font-weight:800;cursor:pointer;background:var(--surface2);border:1.5px solid var(--border);color:var(--text)">Review →</button>`:''}
@@ -260,7 +260,7 @@ async function pauseJob(jobId){
   const{data,error}=await sb.from('tasks').update({status:'paused'}).eq('id',jobId).eq('poster_id',myProfileId||me.id).eq('status','open').select('id');
   if(error)return toast('❌ '+error.message);
   if(!data||!data.length)return toast('This job can\u2019t be paused any more');
-  toast('⏸ Job paused — off the map. Renew when you want it back.');loadMyJobs();loadJobs();
+  toast('⏸ Job paused. Off the map. Renew when you want it back.');loadMyJobs();loadJobs();
 }
 
 // Archive an expired or paused job: closes it (status 'cancelled', same as Cancel Job) so it leaves Activity.
@@ -268,7 +268,7 @@ async function archiveJob(jobId){
   if(!sb||!me)return;
   const{data,error}=await sb.from('tasks').update({status:'cancelled'}).eq('id',jobId).eq('poster_id',myProfileId||me.id).in('status',['expired','paused']).select('id');
   if(error)return toast('❌ '+error.message);
-  if(!data||!data.length)return toast('❌ Could not archive — please try again');
+  if(!data||!data.length)return toast('❌ Could not archive. Please try again');
   toast('🗂️ Job archived.');loadMyJobs();loadJobs();
 }
 
@@ -297,7 +297,7 @@ async function handleRenewLink(token){
     }
   }catch(e){
     console.warn('renew link',e);
-    showRenewNote('❌ Could not renew right now — please try the link again in a minute.');
+    showRenewNote('❌ Could not renew right now. Please try the link again in a minute.');
   }
 }
 function showRenewNote(msg){

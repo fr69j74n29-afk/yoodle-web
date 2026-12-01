@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- yoodle v001 — map: MapLibre GL JS + OpenFreeMap -->
+<!-- yoodle v001: map: MapLibre GL JS + OpenFreeMap -->
 <html lang="en" class="on-landing">
 <head>
 <meta charset="UTF-8">
@@ -11,18 +11,18 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<title>Yoodle — Local Help, Odd Jobs &amp; Home Services Near You</title>
+<title>Yoodle | Local Help, Odd Jobs &amp; Home Services Near You</title>
 <meta name="description" content="Free app for neighbours in Canada and the US: post odd jobs, hire local help, compare fixed-price home services or find a licensed pro. No fees, no agencies.">
 <meta name="keywords" content="odd jobs near me, hire local help, neighbourhood jobs, find someone to help, hire someone for a day, local task app, community work, small business help, yard work help, snow shovelling, handyman near me">
 <meta name="robots" content="index, follow">
 <link rel="canonical" href="https://yoodle.ca/">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://yoodle.ca/">
-<meta property="og:title" content="Yoodle — Odd Jobs. Real People. Help Each Other.">
+<meta property="og:title" content="Yoodle | Odd Jobs. Real People. Help Each Other.">
 <meta property="og:description" content="Post a local job and get help in minutes, or browse neighbourhood jobs and start earning. Free for everyone. No passwords, no fees, no agencies.">
 <meta property="og:site_name" content="Yoodle">
 <meta name="twitter:card" content="summary">
-<meta name="twitter:title" content="Yoodle — Find Local Help or Earn Money Doing Odd Jobs">
+<meta name="twitter:title" content="Yoodle | Find Local Help or Earn Money Doing Odd Jobs">
 <meta name="twitter:description" content="The free neighbourhood app for odd jobs. Post a task, find local help, or earn money in your community. Real people, real neighbours.">
 <script type="application/ld+json">
 {
@@ -57,7 +57,7 @@
 <!-- OneSignal web push: website only. The app uses the native OneSignal SDK (js/native-push.js); Capacitor sets window.Capacitor before this runs -->
 <script>if(!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform())){var _os=document.createElement('script');_os.src='https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js';_os.defer=true;document.head.appendChild(_os);}</script>
 <!-- Standard services (17 Nov 2026): own file, classic deferred script; bump ?v= on every change -->
-<script src="js/home-services.js?v=20261201b" defer></script>
+<script src="js/home-services.js?v=20261201d" defer></script>
 <script src="js/native-app.js?v=20261130a" defer></script>
 <script src="js/native-push.js?v=20261125a" defer></script>
 <!-- Yoodi Live (23 Nov 2026): Yoodi, Yoodle's assistant, floating on the map; own file, classic deferred script; bump ?v= on every change -->
@@ -69,7 +69,7 @@
 <!-- YoodleTrust device signals (29 Nov 2026): device ID + light fingerprint at sign-in / daily / on change; own file, classic deferred script; bump ?v= on every change -->
 <script src="js/device-signals.js?v=20261130a" defer></script>
 <!-- Swipe actions on Messages rows (23 Nov 2026): own file, classic deferred script; bump ?v= on every change -->
-<script src="js/swipe-actions.js?v=20261126c" defer></script>
+<script src="js/swipe-actions.js?v=20261201d" defer></script>
 <style>
 :root{
   --purple:#5C8A6A;--lime:#2E7D52;--pink:#3D6B50;
@@ -256,7 +256,7 @@ html.on-landing,html.on-landing body{background:#EEF2EC} /* landing screen up: l
   #view-auth .ga-wrap{max-width:1180px}
   #ga-landing{display:grid;grid-template-columns:440px 1fr;column-gap:48px;align-items:start}
   #ga-landing>*{grid-column:1}
-  #ga-landing>.ga-map{grid-column:2;grid-row:1 / span 12;height:620px;margin:0} /* 28 Nov: no longer sticky — it slid over the full-width footer on iPad */
+  #ga-landing>.ga-map{grid-column:2;grid-row:1 / span 12;height:620px;margin:0} /* 28 Nov: no longer sticky: it slid over the full-width footer on iPad */
   #ga-post{max-width:440px}
   .ga-tiles{position:absolute;left:auto;right:12px;top:12px;bottom:12px;transform:none;width:360px;max-width:none;max-height:none;border-radius:16px;padding:12px 14px;z-index:40}
   .ga-tiles-dim{display:none!important}
@@ -359,7 +359,7 @@ body.theme-sage-dark .theme-btn .ic-moon{display:none}
 /* Profile screen cards + buttons (13 Nov 2026): one card, one primary, one secondary. Colour lives in the icon tile only. */
 .pf-card{padding:16px;background:var(--surface);border-radius:16px;border:1px solid var(--border)}
 .pf-row{display:flex;align-items:flex-start;gap:12px}
-/* Notifications bell + sheet (15 Nov 2026) — bell reuses .theme-btn; red count like the tutor app */
+/* Notifications bell + sheet (15 Nov 2026): bell reuses .theme-btn; red count like the tutor app */
 .nt-btn{position:relative;flex-shrink:0}
 .nt-badge{position:absolute;top:-3px;right:-3px;min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:#DC2626;color:#fff;font:800 10.5px/17px 'Nunito',sans-serif;text-align:center;display:none}
 .nt-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
@@ -609,7 +609,7 @@ body.theme-sage-dark .list-card,body.theme-sage-dark .list-tile{background:#000!
   padding:8px 0 var(--sab);
   background:rgba(245,244,239,.97);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
   border-top:1px solid var(--border);z-index:200;flex-shrink:0;
-  position:relative;/* own stacking context — fixes Android compositing overlap */
+  position:relative;/* own stacking context: fixes Android compositing overlap */
 }
 .nav-i{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px;cursor:pointer;border:none;background:transparent;color:var(--muted);font-family:'Nunito',sans-serif;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.3px;transition:color .15s;flex:1;min-height:44px;justify-content:center;white-space:nowrap}
 .nav-i.active{color:var(--purple)}
@@ -622,7 +622,7 @@ body:not(.theme-sage-dark) .nav-i.active{color:#2E4A38}
 .fab{position:absolute;bottom:16px;right:16px;width:54px;height:54px;border-radius:50%;background:linear-gradient(135deg,var(--btn-a),var(--btn-b));border:none;color:#fff;font-size:26px;display:none;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 4px 20px rgba(92,138,106,.25);transition:transform .15s;z-index:50}
 .fab:active{transform:scale(.91)}
 
-/* ── MODALS — fixed so they cover full viewport ── */
+/* ── MODALS: fixed so they cover full viewport ── */
 .modal-ov{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:1000;display:none;align-items:flex-end;justify-content:center}
 .modal-ov.open{display:flex}
 .modal-sheet{width:100%;max-width:480px;background:var(--surface);border-radius:28px 28px 0 0;padding:24px 24px max(24px,calc(var(--sab) + 16px));max-height:90vh;max-height:90dvh;overflow-y:auto;-webkit-overflow-scrolling:touch}
@@ -682,7 +682,7 @@ svg.star-off{fill:none;stroke:#4a4a4a}
 .op-share:active{background:var(--border)}
 .op-share.sm{width:32px;height:32px}
 .op-scroll{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:20px 20px calc(var(--sab) + 28px);display:flex;flex-direction:column;gap:16px}
-.op-scroll>*{flex-shrink:0} /* long helper bios: don't squeeze (and clip) the stats/bio cards — let the sheet scroll */
+.op-scroll>*{flex-shrink:0} /* long helper bios: don't squeeze (and clip) the stats/bio cards: let the sheet scroll */
 .op-hero{display:flex;align-items:center;gap:14px}
 .op-av{width:32px;height:32px;border-radius:50%;background:#5C8A6A;border:1.5px solid #fff;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:800;color:#fff;flex-shrink:0}
 /* ID verification badge */
@@ -742,7 +742,7 @@ body.theme-sage-dark .rtw-seg button.on{color:#F5B82E}
   #ios-pwa-tip{order:9}
 }
 
-/* Desktop intro strip — hidden on mobile, shown on desktop via media query above */
+/* Desktop intro strip: hidden on mobile, shown on desktop via media query above */
 .desktop-strip{
   display:none;
   width:100%;max-width:680px;
@@ -776,7 +776,7 @@ body.theme-sage-dark .rtw-seg button.on{color:#F5B82E}
 /* ── ONE FILTER BUTTON (15 Nov 2026): "🔍 Filter", orange outline; widens to show the pick ── */
 .fs-btn{border-color:#F58A07;background:var(--surface)}
 .fs-btn svg{color:#F58A07}
-/* Pro pick uses the same amber button as helpers and services (27 Nov 2026 — Roman; was orange #F58A07 + white text via .pro-on) */
+/* Pro pick uses the same amber button as helpers and services (27 Nov 2026: Roman; was orange #F58A07 + white text via .pro-on) */
 .fs-back{border:none;background:none;padding:0 4px 0 0;font:900 15px 'Nunito',sans-serif;color:var(--muted);cursor:pointer}
 .fs-pane{display:none}.fs-pane.on{display:block}
 .fs-choice{display:flex;align-items:center;gap:12px;width:100%;padding:16px 14px;margin-bottom:10px;border:1.5px solid var(--border);border-radius:14px;background:var(--surface);font-family:'Nunito',sans-serif;text-align:left;cursor:pointer;color:var(--text)}
@@ -804,7 +804,7 @@ body.theme-sage-dark .fs-become{color:#F58A07}
 .fs-go{border:0;background:#F58A07;color:#fff}
 .fs-cancel{border:1px solid var(--border);background:transparent;color:var(--muted)}
 .hs-x{margin-left:2px;width:20px;height:20px;border-radius:50%;background:rgba(0,0,0,.14);display:inline-flex;align-items:center;justify-content:center;font-size:11px;flex-shrink:0;position:relative}
-/* ✕ tap area 44×44 px (Apple minimum), icon unchanged — taps near the ✕ clear the filter instead of opening the menu (27 Nov 2026) */
+/* ✕ tap area 44×44 px (Apple minimum), icon unchanged: taps near the ✕ clear the filter instead of opening the menu (27 Nov 2026) */
 .hs-x::before{content:'';position:absolute;inset:-12px;border-radius:50%}
 .hs-ov{display:none;position:absolute;inset:0;z-index:150;background:rgba(20,30,24,.28)}
 .hs-ov.open{display:block}
@@ -839,7 +839,7 @@ body.app-guest .ga-sheet{z-index:3001}
 .ag-welcome{position:absolute;left:12px;right:12px;bottom:74px;z-index:500;background:var(--surface);border:1.5px solid var(--border);border-radius:16px;padding:14px 46px 14px 16px;color:var(--text);font:700 14.5px/1.45 'Nunito',sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.3)}
 .ag-welcome button{position:absolute;right:10px;top:10px;width:30px;height:30px;border-radius:50%;border:1.5px solid var(--border);background:var(--surface2);color:var(--text);font:900 14px 'Nunito',sans-serif;cursor:pointer;padding:0}
 @media (prefers-reduced-motion:reduce){.hs-pin-glow{animation:none;box-shadow:0 0 14px 5px rgba(245,158,11,.7)}}
-/* ── FIND A PRO (Oct 2026) — colours copied from pro.yoodle.ca: --accent #EA6A12, --accent-d #C4560B, black top bar; app now uses a yellower orange #F58A07 / #B45F06 so it never looks like the red job pins (25 Nov 2026) ── */
+/* ── FIND A PRO (Oct 2026): colours copied from pro.yoodle.ca: --accent #EA6A12, --accent-d #C4560B, black top bar; app now uses a yellower orange #F58A07 / #B45F06 so it never looks like the red job pins (25 Nov 2026) ── */
 .ps-btn{background:#000;border-color:#F58A07;color:#F58A07}
 .ps-btn svg{color:#F58A07}
 .ps-btn #ps-label{font-weight:900;letter-spacing:.5px}
@@ -858,7 +858,7 @@ body.theme-sage-dark .ps-cat .n{color:#F58A07}
 /* map legend (replaces the count card): static colours, no numbers */
 .map-legend{background:rgba(255,255,255,.93);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1.5px solid var(--border);border-radius:16px;padding:10px 14px;display:flex;flex-direction:column;gap:6px;box-shadow:0 4px 16px rgba(0,0,0,.1)}
 body.theme-sage-dark .map-legend{background:rgba(20,26,22,.93)}
-/* Map "Stay safe, choose ID verified" card — top right, opposite the legend (13 Nov 2026). Same card for every member. */
+/* Map "Stay safe, choose ID verified" card: top right, opposite the legend (13 Nov 2026). Same card for every member. */
 .map-idv-cta{position:absolute;top:24px;right:16px;z-index:10;display:flex;align-items:center;gap:10px;max-width:170px;background:rgba(255,255,255,.95);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1.5px solid var(--idv-line);border-radius:16px;padding:9px 12px 9px 10px;box-shadow:0 4px 16px rgba(0,0,0,.1);font-family:'Nunito',sans-serif;text-align:left;cursor:pointer}
 .map-idv-cta .mic-av{position:relative;width:34px;height:34px;border-radius:50%;background:#5C8A6A;border:2.5px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.2);color:#fff;font-weight:900;font-size:14px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
 .map-idv-cta .mic-h{font-size:10.5px;font-weight:800;letter-spacing:1px;color:var(--idv);text-transform:uppercase}
@@ -942,7 +942,7 @@ body.theme-sage-dark .safety-tip{--tip-bg:#2A2110;--tip-bd:#5A4520;--tip-tx:#F0C
       <!-- What Yoodle is: plain text for visitors and for Google's sign-in (OAuth) branding review -->
       <section class="ga-about" aria-labelledby="ga-about-h">
         <h2 id="ga-about-h">What is Yoodle?</h2>
-        <p>Yoodle is a free app that connects neighbours in Canada and the United States for odd jobs and local help. Post a task — lawn care, house cleaning, moving help, snow removal, handyman jobs and more — and people nearby offer to help. Or set up a helper profile and find paid work close to home.</p>
+        <p>Yoodle is a free app that connects neighbours in Canada and the United States for odd jobs and local help. Post a task (lawn care, house cleaning, moving help, snow removal, handyman jobs and more) and people nearby offer to help. Or set up a helper profile and find paid work close to home.</p>
         <p>Neighbours also offer fixed-price home services such as gutter cleaning, window cleaning and driveway snow removal, so you can compare prices from people near you and hire someone without asking for quotes.</p>
         <p>When a home repair needs a licensed trade, Yoodle Pros connects you with local plumbers, electricians, HVAC technicians and more. You can check their licence and ID badges and message them for free.</p>
         <p>You sign in to Yoodle with Google, with Apple in the Yoodle iPhone app, or with a code sent to your email, so you can post jobs, message neighbours and get updates. Posting and applying for jobs is always free, and Yoodle never sells your data. See our <a href="/privacy">Privacy Policy</a>.</p>
@@ -957,7 +957,7 @@ body.theme-sage-dark .safety-tip{--tip-bg:#2A2110;--tip-bd:#5A4520;--tip-tx:#F0C
         <div class="form-g"><label class="form-lbl">Job Title</label><input class="form-inp" id="g-title" type="text" maxlength="120" placeholder="e.g. Help me move a couch"></div>
         <div class="form-g"><label class="form-lbl">Description</label><textarea class="form-ta" id="g-desc" placeholder="Describe what needs doing, when, any requirements…"></textarea></div>
         <div class="form-g"><label class="form-lbl">Budget (CAD $)</label><input class="form-inp" id="g-budget" type="number" min="0" inputmode="decimal" placeholder="e.g. 50"></div>
-        <div class="ga-loc-note">📍 You'll pin your location right after signing in — your exact address is never shown publicly.</div>
+        <div class="ga-loc-note">📍 You'll pin your location right after signing in. Your exact address is never shown publicly.</div>
         <button class="ga-cta" style="margin-top:0" onclick="saveGuestPost()">Continue</button>
       </div>
     </div>
@@ -970,7 +970,7 @@ body.theme-sage-dark .safety-tip{--tip-bg:#2A2110;--tip-bd:#5A4520;--tip-tx:#F0C
     <button class="ga-x" type="button" onclick="closeAuthSheet()" aria-label="Close">✕</button>
     <button class="ga-back ga-sheet-back" type="button" onclick="closeAuthSheet()">← Back</button>
     <h3 id="ga-sheet-h">Welcome back</h3>
-    <div class="ga-sheet-p" id="ga-sheet-p">Sign in to Yoodle — no passwords needed.</div>
+    <div class="ga-sheet-p" id="ga-sheet-p">Sign in to Yoodle. No passwords needed.</div>
     <div class="ga-draft" id="ga-draft" style="display:none">
       <div><b id="ga-draft-t"></b><span id="ga-draft-m"></span></div>
       <a onclick="closeAuthSheet();openGuestPost()">Edit</a>
@@ -1009,7 +1009,7 @@ body.theme-sage-dark .safety-tip{--tip-bg:#2A2110;--tip-bd:#5A4520;--tip-tx:#F0C
       </div>
     </div>
   <div id="ios-pwa-tip" style="display:none;margin-top:16px;background:rgba(92,138,106,.08);border:1.5px solid rgba(92,138,106,.20);border-radius:12px;padding:12px 16px;font-size:13.5px;color:var(--muted);line-height:1.6;font-weight:700;text-align:center;position:relative;z-index:1">
-    <strong style="color:var(--purple)">Using the home screen app?</strong><br>Type the code from the email here — tapping the link opens Safari instead of the app.
+    <strong style="color:var(--purple)">Using the home screen app?</strong><br>Type the code from the email here. Tapping the link opens Safari instead of the app.
   </div>
     <div class="ga-fine">By continuing you agree to Yoodle's <a href="/terms">Terms of Use</a> and <a href="/privacy">Privacy Policy</a>. No spam, ever.</div>
   </div>
@@ -1089,28 +1089,28 @@ body.theme-sage-dark .safety-tip{--tip-bg:#2A2110;--tip-bd:#5A4520;--tip-tx:#F0C
   <div class="app-view active" id="app-map">
     <div style="position:relative;flex:1;display:flex;flex-direction:column;min-height:0">
       <div id="map"></div>
-      <!-- Locate button — bottom right, like Google/Apple Maps -->
+      <!-- Locate button: bottom right, like Google/Apple Maps -->
       <button class="map-locate-btn" onclick="locateUser()" title="Find my location" id="map-locate-btn">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" style="color:var(--teal);transition:color .2s">
           <path d="M12 2L4.5 20.29l.71.71L12 18l6.79 3 .71-.71z" fill="currentColor"/>
         </svg>
       </button>
-      <!-- Map/List toggle pill — bottom center -->
+      <!-- Map/List toggle pill: bottom center -->
       <button id="browse-toggle" onclick="toggleBrowseMode()" style="position:absolute;bottom:24px;left:50%;transform:translateX(-50%);z-index:10;pointer-events:all;background:linear-gradient(135deg,var(--btn-a),var(--btn-b));border:none;border-radius:100px;padding:11px 24px;cursor:pointer;display:flex;align-items:center;gap:8px;color:#fff;box-shadow:0 4px 16px rgba(92,138,106,.25)">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
         <span style="font-size:14px;font-weight:800;color:#fff;font-family:'Nunito',sans-serif">List</span>
       </button>
-      <!-- Corner count card — bottom left -->
-      <!-- Map legend — top left: static colours, who is who (replaced the count card, Oct 2026) -->
+      <!-- Corner count card: bottom left -->
+      <!-- Map legend: top left: static colours, who is who (replaced the count card, Oct 2026) -->
       <div id="map-counts" style="position:absolute;top:24px;left:16px;z-index:10;pointer-events:none">
         <div class="map-legend" aria-label="Map legend">
-          <div class="ml-h" id="map-radius-corner">WITHIN — KM</div>
+          <div class="ml-h" id="map-radius-corner">WITHIN - KM</div>
           <div><i style="background:#DC2626"></i>Need help</div>
           <div><i style="background:#2563EB"></i>Job listings</div>
           <div><i style="background:#5C8A6A"></i>Offering help</div>
         </div>
       </div>
-      <!-- Stay safe card — top right: shows the ✓ tick verified pins have; tap → Profile → ID verification (13 Nov 2026) -->
+      <!-- Stay safe card: top right: shows the ✓ tick verified pins have; tap → Profile → ID verification (13 Nov 2026) -->
       <button class="map-idv-cta" id="map-idv-cta" onclick="openIdvFromMap()" aria-label="Stay safe: choose ID verified neighbours, or get ID verified">
         <span class="mic-av" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7z"/></svg><span class="idv-tick">✓</span></span>
         <span><span class="mic-h" style="display:block">Stay safe</span><span class="mic-t" style="display:block">Choose<br>ID verified ›</span></span>
@@ -1123,7 +1123,7 @@ body.theme-sage-dark .safety-tip{--tip-bg:#2A2110;--tip-bd:#5A4520;--tip-tx:#F0C
   <!-- LIST VIEW -->
   <div class="app-view" id="app-list">
     <div style="padding:12px 16px 0;flex-shrink:0">
-      <div style="font-size:13.5px;font-weight:800;color:var(--muted);margin-bottom:10px" id="list-sub">Within — km · map area</div>
+      <div style="font-size:13.5px;font-weight:800;color:var(--muted);margin-bottom:10px" id="list-sub">Within - km · map area</div>
       <!-- Tabs -->
       <div style="display:flex;gap:6px;background:var(--surface2);border-radius:12px;padding:4px">
         <button id="list-tab-jobs" onclick="switchListTab('jobs')" style="flex:1;padding:9px;border-radius:8px;border:1.5px solid var(--lime);background:#000;color:#fff;font-family:'Nunito',sans-serif;font-size:14px;font-weight:800;cursor:pointer">Jobs <span id="list-jobs-count" style="color:var(--purple)">0</span></button>
@@ -1216,9 +1216,9 @@ body.theme-sage-dark .safety-tip{--tip-bg:#2A2110;--tip-bd:#5A4520;--tip-tx:#F0C
       <div style="display:flex;align-items:center;gap:16px;padding:20px 0 16px">
         <div class="profile-av" id="pav" style="margin:0;flex-shrink:0">?</div>
         <div style="flex:1;min-width:0">
-          <div class="profile-nm" id="pnm" style="margin-bottom:2px">—</div>
+          <div class="profile-nm" id="pnm" style="margin-bottom:2px">-</div>
           <div id="p-idv" style="display:none;margin:1px 0 3px"></div>
-          <div id="pem" style="font-size:13.5px;color:var(--muted)">—</div>
+          <div id="pem" style="font-size:13.5px;color:var(--muted)">-</div>
           <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
             <div id="p-rating" style="font-size:13.5px;font-weight:800;color:var(--yellow)"></div>
             <button class="pf-edit" onclick="openEditProfile()">Edit profile ›</button>
@@ -1230,7 +1230,7 @@ body.theme-sage-dark .safety-tip{--tip-bg:#2A2110;--tip-bd:#5A4520;--tip-tx:#F0C
 
       <!-- Helper status block (populated by loadProfile) -->
       <div id="helper-status-block" style="margin-bottom:12px"></div>
-      <!-- Ready to work card (helpers with a Ready-to-work skill — list kept in SQL table ready_to_work_categories; populated by renderRtwBlock) -->
+      <!-- Ready to work card (helpers with a Ready-to-work skill: list kept in SQL table ready_to_work_categories; populated by renderRtwBlock) -->
       <div id="rtw-block" style="margin-bottom:12px;display:none"></div>
       <!-- ID verification card (populated by renderIdvBlock) -->
       <div id="idv-block" style="margin-bottom:12px"></div>
@@ -1302,7 +1302,7 @@ body.theme-sage-dark .safety-tip{--tip-bg:#2A2110;--tip-bd:#5A4520;--tip-tx:#F0C
             <button onclick="hpGpsConfirm(true)" style="flex:1;padding:10px;border:none;border-radius:var(--radius-sm);background:var(--btn-a);color:#fff;font-family:'Nunito',sans-serif;font-size:14.5px;font-weight:800;cursor:pointer">Yes, that's right</button>
           </div>
         </div>
-        <div style="font-size:12.5px;color:var(--yellow);font-weight:700;margin-top:8px;line-height:1.5">Remember to update your location if you move — e.g. going to your cottage for the weekend.</div>
+        <div style="font-size:12.5px;color:var(--yellow);font-weight:700;margin-top:8px;line-height:1.5">Remember to update your location if you move, e.g. going to your cottage for the weekend.</div>
       </div>
 
       <!-- CATEGORIES -->
@@ -1339,7 +1339,7 @@ body.theme-sage-dark .safety-tip{--tip-bg:#2A2110;--tip-bd:#5A4520;--tip-tx:#F0C
 
       <!-- EXPIRY NOTICE -->
       <div style="background:rgba(92,138,106,.06);border:1.5px solid rgba(92,138,106,.18);border-radius:var(--radius-sm);padding:12px 14px;margin-bottom:20px;font-size:13.5px;color:var(--muted);font-weight:700;line-height:1.6">
-        Helper listings are active for <strong style="color:var(--purple)">90 days</strong>. After that your profile is automatically hidden — just toggle back on to renew.
+        Helper listings are active for <strong style="color:var(--purple)">90 days</strong>. After that your profile is automatically hidden. Just toggle back on to renew.
       </div>
 
       <!-- ACTION BUTTONS -->
@@ -1391,8 +1391,8 @@ body.theme-sage-dark .safety-tip{--tip-bg:#2A2110;--tip-bd:#5A4520;--tip-tx:#F0C
     <div style="padding:12px 16px;border-bottom:1px solid var(--border);flex-shrink:0;display:flex;align-items:center;gap:12px">
       <div id="chat-av" onclick="if(activeChatDoerId)openOtherProfile(activeChatDoerId)" style="width:32px;height:32px;border-radius:50%;background:#5C8A6A;border:1.5px solid #fff;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:800;color:#fff;flex-shrink:0;cursor:pointer;font-family:'Nunito',sans-serif">?</div>
       <div style="flex:1;min-width:0">
-        <div style="font-size:16px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" id="chat-title">—</div>
-        <div style="font-size:13.5px;color:var(--muted);font-weight:700;display:flex;align-items:center;gap:4px;cursor:pointer" id="chat-other" onclick="if(activeChatDoerId)openOtherProfile(activeChatDoerId)">—<span style="font-size:11.5px;opacity:.5">›</span></div>
+        <div style="font-size:16px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" id="chat-title">-</div>
+        <div style="font-size:13.5px;color:var(--muted);font-weight:700;display:flex;align-items:center;gap:4px;cursor:pointer" id="chat-other" onclick="if(activeChatDoerId)openOtherProfile(activeChatDoerId)">-<span style="font-size:11.5px;opacity:.5">›</span></div>
       </div>
       <div class="card-menu-wrap" id="chat-more-wrap">
         <button class="card-menu-btn" onclick="event.stopPropagation();toggleCardMenu(event,'chat-menu')" aria-label="More options" style="width:40px;height:40px;font-size:22px">⋮</button>
@@ -1414,11 +1414,11 @@ body.theme-sage-dark .safety-tip{--tip-bg:#2A2110;--tip-bd:#5A4520;--tip-tx:#F0C
   </div>
 </div>
 
-<!-- STACKED JOBS SHEET (several jobs on one spot — opened from a count bubble on the map) -->
+<!-- STACKED JOBS SHEET (several jobs on one spot: opened from a count bubble on the map) -->
 <div class="modal-ov" id="stack-modal" onclick="if(event.target.id==='stack-modal')closeOv('stack-modal')">
   <div class="modal-sheet" style="max-height:80vh;overflow-y:auto">
     <div class="modal-handle"></div>
-    <div class="modal-title" id="stack-title" style="margin-bottom:12px">—</div>
+    <div class="modal-title" id="stack-title" style="margin-bottom:12px">-</div>
     <div class="jobs-grid" id="stack-list"></div>
   </div>
 </div>
@@ -1434,16 +1434,16 @@ body.theme-sage-dark .safety-tip{--tip-bg:#2A2110;--tip-bd:#5A4520;--tip-tx:#F0C
         <button onclick="closeOv('modal')" style="width:32px;height:32px;border-radius:50%;border:none;background:var(--surface2);color:var(--muted);font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-weight:800;line-height:1">✕</button>
       </div>
     </div>
-    <div class="modal-title" id="m-title">—</div>
-    <div class="modal-meta" id="m-meta">—</div>
-    <div class="modal-desc" id="m-desc">—</div>
+    <div class="modal-title" id="m-title">-</div>
+    <div class="modal-meta" id="m-meta">-</div>
+    <div class="modal-desc" id="m-desc">-</div>
     <div id="m-agency-note" style="display:none;margin:-8px 0 18px;padding:10px 12px;border-radius:12px;background:var(--surface2);color:var(--muted);font-size:13px;font-weight:700;line-height:1.45"></div>
     <button id="m-report" onclick="reportJob()" style="display:none;margin:-14px 0 18px;padding:2px 0;background:none;border:none;color:#DC5046;font-family:'Nunito',sans-serif;font-size:12.5px;font-weight:700;text-decoration:underline;cursor:pointer">Report this job</button>
     <div class="modal-grid">
-      <div class="modal-pill"><div class="modal-pill-l" id="m-budget-l">Budget</div><div class="modal-pill-v" id="m-budget" style="color:var(--lime)">—</div></div>
+      <div class="modal-pill"><div class="modal-pill-l" id="m-budget-l">Budget</div><div class="modal-pill-v" id="m-budget" style="color:var(--lime)">-</div></div>
       <div class="modal-pill" id="m-poster-pill">
         <div class="modal-pill-l">Posted by</div>
-        <div id="m-poster" style="display:flex;align-items:center;gap:8px;margin-top:8px">—</div>
+        <div id="m-poster" style="display:flex;align-items:center;gap:8px;margin-top:8px">-</div>
       </div>
     </div>
     <div id="m-applied" style="display:none;margin:2px 0 8px;font-size:13px;font-weight:700;color:var(--muted)"></div>
@@ -1464,14 +1464,14 @@ body.theme-sage-dark .safety-tip{--tip-bg:#2A2110;--tip-bd:#5A4520;--tip-tx:#F0C
     <div style="display:flex;align-items:center;gap:14px;margin-bottom:12px">
       <div id="biz-avatar" style="width:52px;height:52px;border-radius:12px;background:#FAEEDA;border:1.5px solid #BA7517;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:600;color:#633806;flex-shrink:0">G</div>
       <div style="min-width:0">
-        <div id="biz-name" style="font-size:16px;font-weight:800;color:var(--fg)">—</div>
-        <div id="biz-category" style="font-size:14px;color:var(--muted);margin-top:2px">—</div>
+        <div id="biz-name" style="font-size:16px;font-weight:800;color:var(--fg)">-</div>
+        <div id="biz-category" style="font-size:14px;color:var(--muted);margin-top:2px">-</div>
         <div style="display:inline-flex;align-items:center;gap:4px;margin-top:4px;background:#FAEEDA;padding:2px 8px;border-radius:8px">
           <span style="font-size:12.5px;color:#854F0B;font-weight:700">SPONSORED</span>
         </div>
       </div>
     </div>
-    <div id="biz-desc" style="font-size:14px;color:var(--muted);line-height:1.6;border-top:1px solid var(--surface2);padding-top:14px;margin-bottom:16px">—</div>
+    <div id="biz-desc" style="font-size:14px;color:var(--muted);line-height:1.6;border-top:1px solid var(--surface2);padding-top:14px;margin-bottom:16px">-</div>
     <div id="biz-actions" style="display:flex;flex-direction:column;gap:8px"></div>
   </div>
 </div>
@@ -1556,7 +1556,7 @@ body.theme-sage-dark .safety-tip{--tip-bg:#2A2110;--tip-bd:#5A4520;--tip-tx:#F0C
   <div class="modal-sheet">
     <div class="modal-handle"></div>
     <div class="modal-title" style="margin-bottom:4px">Interested People</div>
-    <div style="font-size:14px;color:var(--muted);margin-bottom:20px" id="applicants-job-title">—</div>
+    <div style="font-size:14px;color:var(--muted);margin-bottom:20px" id="applicants-job-title">-</div>
     <div id="applicants-list"><div class="loading"><div class="spinner"></div></div></div>
     <button onclick="closeOv('applicants-modal')" style="width:100%;padding:14px;border-radius:var(--radius);background:transparent;border:none;color:var(--muted);font-family:'Nunito',sans-serif;font-size:15px;font-weight:800;cursor:pointer;margin-top:16px">Close</button>
   </div>
@@ -1568,7 +1568,7 @@ body.theme-sage-dark .safety-tip{--tip-bg:#2A2110;--tip-bd:#5A4520;--tip-tx:#F0C
     <div class="modal-handle"></div>
     <div style="font-size:48px;margin-bottom:12px">🙋</div>
     <div class="modal-title" style="margin-bottom:6px">Applied!</div>
-    <div style="font-size:14px;color:var(--muted);margin-bottom:6px" id="applied-job-title">—</div>
+    <div style="font-size:14px;color:var(--muted);margin-bottom:6px" id="applied-job-title">-</div>
     <div style="font-size:14px;color:var(--muted);margin-bottom:28px">Awaiting the poster's response. You'll be notified when assigned.</div>
     <button class="btn-primary" id="applied-chat-btn" onclick="openAppliedChat()">Ask a Question</button>
     <button id="applied-withdraw-btn" onclick="withdrawFromConfirm()" style="width:100%;padding:14px;border-radius:var(--radius);background:transparent;border:1.5px solid rgba(220,80,70,.25);color:#DC5046;font-family:'Nunito',sans-serif;font-size:15px;font-weight:800;cursor:pointer;margin-top:10px">Withdraw Interest</button>
@@ -1632,7 +1632,7 @@ body.theme-sage-dark .safety-tip{--tip-bg:#2A2110;--tip-bd:#5A4520;--tip-tx:#F0C
       <!-- Blocked users -->
       <div style="padding:16px;background:var(--surface);border-radius:var(--radius-sm);margin-bottom:12px;border:1.5px solid var(--border)">
         <div style="font-size:14px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px">Blocked users</div>
-        <div id="blocked-list" style="font-size:14px;color:var(--muted);font-weight:600">—</div>
+        <div id="blocked-list" style="font-size:14px;color:var(--muted);font-weight:600">-</div>
       </div>
       <!-- Help & Support -->
       <div style="padding:16px;background:var(--surface);border-radius:var(--radius-sm);margin-bottom:12px;border:1.5px solid var(--border)">
@@ -1674,7 +1674,7 @@ body.theme-sage-dark .safety-tip{--tip-bg:#2A2110;--tip-bd:#5A4520;--tip-tx:#F0C
   <div class="modal-sheet">
     <div class="modal-handle"></div>
     <div class="modal-title" style="margin-bottom:4px">Ask a Question</div>
-    <div style="font-size:14px;color:var(--muted);margin-bottom:20px">Send a message to <strong style="color:var(--text)" id="contact-helper-name">—</strong></div>
+    <div style="font-size:14px;color:var(--muted);margin-bottom:20px">Send a message to <strong style="color:var(--text)" id="contact-helper-name">-</strong></div>
     <div class="form-g">
       <label class="form-lbl">Your message</label>
       <textarea class="form-ta" id="contact-msg" placeholder="Hi! I saw your profile and wanted to ask about…" style="min-height:100px"></textarea>
@@ -1707,7 +1707,7 @@ body.theme-sage-dark .safety-tip{--tip-bg:#2A2110;--tip-bd:#5A4520;--tip-tx:#F0C
     <div class="ref-how">
       <div class="ref-how-t">How It Works</div>
       <div class="ref-step"><div class="ref-step-n">1</div><div class="ref-step-t">Share your link with friends and neighbours</div></div>
-      <div class="ref-step"><div class="ref-step-n">2</div><div class="ref-step-t">They sign up using your link — you <strong style="color:var(--lime)">both</strong> get <strong style="color:var(--yellow)">10 points</strong></div></div>
+      <div class="ref-step"><div class="ref-step-n">2</div><div class="ref-step-t">They sign up using your link. You <strong style="color:var(--lime)">both</strong> get <strong style="color:var(--yellow)">10 points</strong></div></div>
       <div class="ref-step"><div class="ref-step-n">3</div><div class="ref-step-t">Points will unlock perks as Yoodle grows</div></div>
     </div>
     <div class="ref-link-box">
@@ -1747,7 +1747,7 @@ body.theme-sage-dark .safety-tip{--tip-bg:#2A2110;--tip-bd:#5A4520;--tip-tx:#F0C
   <div class="modal-sheet">
     <div class="modal-handle"></div>
     <div class="modal-title" style="margin-bottom:4px">Report</div>
-    <div style="font-size:14px;color:var(--muted);margin-bottom:16px" id="report-sub">—</div>
+    <div style="font-size:14px;color:var(--muted);margin-bottom:16px" id="report-sub">-</div>
     <div id="report-reasons" style="display:flex;flex-direction:column;gap:8px;margin-bottom:14px"></div>
     <div class="form-g"><label class="form-lbl">What happened? (optional)</label><textarea class="form-ta" id="report-details" maxlength="1000" placeholder="Add any details that help us review this…"></textarea></div>
     <label style="display:flex;gap:10px;align-items:center;font-size:14px;font-weight:700;margin-bottom:14px;cursor:pointer"><input type="checkbox" id="report-also-block" style="width:18px;height:18px;accent-color:var(--btn-a)"> Also block this person</label>
@@ -1810,14 +1810,14 @@ body.theme-sage-dark .safety-tip{--tip-bg:#2A2110;--tip-bd:#5A4520;--tip-tx:#F0C
 <div id="terms-gate" style="display:none;position:fixed;inset:0;z-index:2500;background:rgba(0,0,0,.6);align-items:flex-end;justify-content:center">
   <div class="modal-sheet">
     <div class="modal-title" style="margin-bottom:8px">Our Terms of Use</div>
-    <div style="font-size:14.5px;color:var(--muted);line-height:1.6;margin-bottom:12px">To keep Yoodle safe for neighbours, please review and accept our Terms of Use. Yoodle has <strong style="color:var(--text)">zero tolerance for objectionable content or abusive behaviour</strong> — posts that break the rules are removed and accounts can be suspended.</div>
+    <div style="font-size:14.5px;color:var(--muted);line-height:1.6;margin-bottom:12px">To keep Yoodle safe for neighbours, please review and accept our Terms of Use. Yoodle has <strong style="color:var(--text)">zero tolerance for objectionable content or abusive behaviour</strong>: posts that break the rules are removed and accounts can be suspended.</div>
     <div style="font-size:14.5px;font-weight:800;margin-bottom:18px"><a href="https://yoodle.ca/terms" target="_blank" rel="noopener" style="color:var(--purple)">Read the Terms of Use</a> · <a href="https://yoodle.ca/privacy" target="_blank" rel="noopener" style="color:var(--purple)">Privacy Policy</a></div>
     <button class="btn-primary" id="terms-accept" onclick="acceptTerms()">I agree</button>
-    <button onclick="signOut()" style="width:100%;padding:14px;border-radius:var(--radius);background:transparent;border:none;color:var(--muted);font-family:'Nunito',sans-serif;font-size:15px;font-weight:800;cursor:pointer;margin-top:6px">Not now — sign out</button>
+    <button onclick="signOut()" style="width:100%;padding:14px;border-radius:var(--radius);background:transparent;border:none;color:var(--muted);font-family:'Nunito',sans-serif;font-size:15px;font-weight:800;cursor:pointer;margin-top:6px">Not now. Sign out</button>
   </div>
 </div>
 
-<!-- HOME BASE GATE (required once when there's no saved location — there is no Toronto default) -->
+<!-- HOME BASE GATE (required once when there's no saved location: there is no Toronto default) -->
 <div id="home-gate" style="display:none;position:fixed;inset:0;z-index:2450;background:rgba(0,0,0,.6);align-items:flex-end;justify-content:center">
   <div class="modal-sheet">
     <div class="modal-title" style="margin-bottom:8px">Where's your home base?</div>
@@ -1864,53 +1864,53 @@ body.theme-sage-dark .safety-tip{--tip-bg:#2A2110;--tip-bd:#5A4520;--tip-tx:#F0C
 <!-- App code (25 Nov 2026): split out of this file into js/ by feature. Plain scripts, loaded in this order;
      see js/README.md. Bump a file's ?v= when you change it. -->
 <script src="js/core-config.js?v=20261130a"></script>
-<script src="js/core-state.js?v=20261201b"></script>
-<script src="js/core-ui.js?v=20261127r"></script>
-<script src="js/core-address.js?v=20261125a"></script>
-<script src="js/map.js?v=20261130a"></script>
-<script src="js/theme.js?v=20261130a"></script>
+<script src="js/core-state.js?v=20261201d"></script>
+<script src="js/core-ui.js?v=20261201d"></script>
+<script src="js/core-address.js?v=20261201d"></script>
+<script src="js/map.js?v=20261201d"></script>
+<script src="js/theme.js?v=20261201d"></script>
 <script src="js/contact.js?v=20261201b"></script>
-<script src="js/find-helper.js?v=20261130d"></script>
-<script src="js/find-pro.js?v=20261127a"></script>
-<script src="js/location.js?v=20261130c"></script>
-<script src="js/map-pins.js?v=20261126o"></script>
-<script src="js/listings.js?v=20261125c"></script>
+<script src="js/find-helper.js?v=20261201d"></script>
+<script src="js/find-pro.js?v=20261201d"></script>
+<script src="js/location.js?v=20261201d"></script>
+<script src="js/map-pins.js?v=20261201d"></script>
+<script src="js/listings.js?v=20261201d"></script>
 <script src="js/analytics.js?v=20261125a"></script>
 <script src="js/view-counter.js?v=20261126b"></script>
-<script src="js/map-data.js?v=20261201b"></script>
+<script src="js/map-data.js?v=20261201d"></script>
 <script src="js/list-view.js?v=20261127d"></script>
-<script src="js/account-checks.js?v=20261201b"></script>
-<script src="js/home-base.js?v=20261125a"></script>
-<script src="js/report-block.js?v=20261125a"></script>
-<script src="js/other-profile.js?v=20261201b"></script>
-<script src="js/navigation.js?v=20261201a"></script>
-<script src="js/landing.js?v=20261130b"></script>
-<script src="js/guest-map.js?v=20261130e"></script>
-<script src="js/auth.js?v=20261130a"></script>
-<script src="js/settings.js?v=20261201c"></script>
+<script src="js/account-checks.js?v=20261201d"></script>
+<script src="js/home-base.js?v=20261201d"></script>
+<script src="js/report-block.js?v=20261201d"></script>
+<script src="js/other-profile.js?v=20261201d"></script>
+<script src="js/navigation.js?v=20261201d"></script>
+<script src="js/landing.js?v=20261201d"></script>
+<script src="js/guest-map.js?v=20261201d"></script>
+<script src="js/auth.js?v=20261201d"></script>
+<script src="js/settings.js?v=20261201d"></script>
 <script src="js/tutor-link.js?v=20261125a"></script>
 <script src="js/notifications.js?v=20261127y"></script>
-<script src="js/session.js?v=20261130c"></script>
+<script src="js/session.js?v=20261201d"></script>
 <script src="js/push-web.js?v=20261130a"></script>
-<script src="js/realtime.js?v=20261201a"></script>
-<script src="js/job-detail.js?v=20261201b"></script>
-<script src="js/job-expiry.js?v=20261126d"></script>
-<script src="js/job-post.js?v=20261127u"></script>
-<script src="js/my-jobs.js?v=20261201b"></script>
-<script src="js/job-edit.js?v=20261201b"></script>
+<script src="js/realtime.js?v=20261201d"></script>
+<script src="js/job-detail.js?v=20261201d"></script>
+<script src="js/job-expiry.js?v=20261201d"></script>
+<script src="js/job-post.js?v=20261201d"></script>
+<script src="js/my-jobs.js?v=20261201d"></script>
+<script src="js/job-edit.js?v=20261201d"></script>
 <script src="js/profile.js?v=20261201b"></script>
 <script src="js/messages.js?v=20261201b"></script>
-<script src="js/chat.js?v=20261130a"></script>
+<script src="js/chat.js?v=20261201d"></script>
 <script src="js/reactions.js?v=20261125a"></script>
-<script src="js/id-verification.js?v=20261130a"></script>
-<script src="js/ready-to-work.js?v=20261130a"></script>
-<script src="js/helper-profile.js?v=20261201b"></script>
-<script src="js/share.js?v=20261201b"></script>
-<script src="js/ratings.js?v=20261125a"></script>
-<script src="js/push-prompts.js?v=20261130a"></script>
-<script src="js/referrals.js?v=20261125a"></script>
+<script src="js/id-verification.js?v=20261201d"></script>
+<script src="js/ready-to-work.js?v=20261201d"></script>
+<script src="js/helper-profile.js?v=20261201d"></script>
+<script src="js/share.js?v=20261201d"></script>
+<script src="js/ratings.js?v=20261201d"></script>
+<script src="js/push-prompts.js?v=20261201d"></script>
+<script src="js/referrals.js?v=20261201d"></script>
 <script src="js/feedback.js?v=20261127d"></script>
-<script src="js/main.js?v=20261130c"></script>
+<script src="js/main.js?v=20261201d"></script>
 
 </body>
 </html>

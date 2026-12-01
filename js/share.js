@@ -63,7 +63,7 @@ async function shareOtherHelperPage(){
     // Pro card share: opens the profile in the app (no public /pros page yet)
     url=`https://yoodle.ca/?helper=${d.id}&s=pro`;
     const trades=(d.pro.trades||[]).map(k=>proTrade(k).label).join(', ')||'home services';
-    text=`Check out this local pro on Yoodle: ${d.pro.business?d.pro.business+' — ':''}${trades}${d.pro.area?` around ${d.pro.area}`:''}${d.pro.verified?' (verified licence)':''}. Contact free:`;
+    text=`Check out this local pro on Yoodle: ${d.pro.business?d.pro.business+', ':''}${trades}${d.pro.area?` around ${d.pro.area}`:''}${d.pro.verified?' (verified licence)':''}. Contact free:`;
   }else{
     url=`https://yoodle.ca/helpers/${d.id}?s=fwd`;
     const cats=(d.categories||[]).filter(c=>String(c).toLowerCase()!=='other');

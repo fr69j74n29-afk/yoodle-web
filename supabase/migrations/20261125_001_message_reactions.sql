@@ -1,5 +1,5 @@
 -- ════════════════════════════════════════════════════════════════════════════
--- Message reactions (👍 / 👎) in every chat, Yoodi's included — 25 Nov 2026.
+-- Message reactions (👍 / 👎) in every chat, Yoodi's included: 25 Nov 2026.
 -- App code: js/reactions.js (double tap a received message = 👍, press and hold = 👎).
 --
 -- One row per person per message. Who can do what:

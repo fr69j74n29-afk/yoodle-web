@@ -1058,14 +1058,14 @@ body::before {
       <div class="stat-card users">
         <div class="stat-label"><span class="stat-icon">👤</span> Users</div>
         <div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap">
-          <div class="stat-num loading-val" id="stat-users">—</div>
+          <div class="stat-num loading-val" id="stat-users">-</div>
           <div class="stat-live" id="stat-users-live" title="Members active in the last 15 minutes (admin &amp; demo accounts excluded)"></div>
         </div>
         <div class="stat-sub" id="stat-users-detail">Active accounts (suspended excluded)</div>
       </div>
       <div class="stat-card helpers" style="--accent: linear-gradient(90deg, #A3E635, #FCD34D);">
         <div class="stat-label"><span class="stat-icon">🙋</span> Helpers</div>
-        <div class="stat-num loading-val" id="stat-helpers">—</div>
+        <div class="stat-num loading-val" id="stat-helpers">-</div>
         <div class="stat-sub" id="stat-helpers-detail">Mapped · Ready now</div>
       </div>
     </div>
@@ -1074,12 +1074,12 @@ body::before {
     <div class="stats-grid" style="grid-template-columns: repeat(2, 1fr);">
       <div class="stat-card jobs">
         <div class="stat-label"><span class="stat-icon">📋</span> Open Jobs</div>
-        <div class="stat-num loading-val" id="stat-open-jobs">—</div>
+        <div class="stat-num loading-val" id="stat-open-jobs">-</div>
         <div class="stat-sub" id="stat-open-jobs-detail">Direct · agency · imported</div>
       </div>
       <div class="stat-card convs">
         <div class="stat-label"><span class="stat-icon">💬</span> Conversations</div>
-        <div class="stat-num loading-val" id="stat-conv-live">—</div>
+        <div class="stat-num loading-val" id="stat-conv-live">-</div>
         <div class="stat-sub">Open or claimed jobs</div>
       </div>
     </div>
@@ -1089,9 +1089,9 @@ body::before {
       <div class="stat-card pros">
         <div class="stat-label"><span class="stat-icon">🛠️</span> Yoodle Pros</div>
         <div class="pro-stats">
-          <div><div class="stat-num loading-val" id="stat-pros-reg">—</div><div class="stat-sub">Registered</div></div>
-          <div><div class="stat-num loading-val" id="stat-pros-ok">—</div><div class="stat-sub" id="stat-pros-ok-detail">Approved</div></div>
-          <div><div class="stat-num loading-val" id="stat-pros-pay">—</div><div class="stat-sub" id="stat-pros-pay-detail">Paying</div></div>
+          <div><div class="stat-num loading-val" id="stat-pros-reg">-</div><div class="stat-sub">Registered</div></div>
+          <div><div class="stat-num loading-val" id="stat-pros-ok">-</div><div class="stat-sub" id="stat-pros-ok-detail">Approved</div></div>
+          <div><div class="stat-num loading-val" id="stat-pros-pay">-</div><div class="stat-sub" id="stat-pros-pay-detail">Paying</div></div>
         </div>
       </div>
     </div>
@@ -1100,11 +1100,11 @@ body::before {
     <div class="chart-card">
       <div class="chart-card-header">
         <div>
-          <h3>New Accounts — Last 14 Days</h3>
+          <h3>New Accounts · Last 14 Days</h3>
           <p>SIGNUPS PER DAY · profiles.created_at</p>
         </div>
         <div class="chart-total">
-          <div class="chart-total-num" id="chart-total">—</div>
+          <div class="chart-total-num" id="chart-total">-</div>
           <div class="chart-total-label">Total New</div>
         </div>
       </div>
@@ -1119,25 +1119,25 @@ body::before {
       <div id="conv-rows" style="display:none;margin-top:12px"></div>
     </div>
 
-    <!-- KILL SWITCHES (27 Nov 2026, Rhea) — feature_flags via admin_feature_flags() / admin_set_feature_flag().
+    <!-- KILL SWITCHES (27 Nov 2026, Rhea): feature_flags via admin_feature_flags() / admin_set_feature_flag().
          Yoodi off: hidden in the app and on the site (newer code), and the database refuses messages to and from her
          and her drafts (all builds). Migration 20261127_005. -->
     <div class="section-title">KILL SWITCHES</div>
     <div class="breakdown-card" id="ks-wrap" style="margin-bottom:28px"><div class="ks-note">Loading…</div></div>
 
-    <!-- FEEDBACK & SUGGESTIONS (27 Nov 2026) — the Profile page box (js/feedback.js → send_feedback()), feedback only.
+    <!-- FEEDBACK & SUGGESTIONS (27 Nov 2026): the Profile page box (js/feedback.js → send_feedback()), feedback only.
          One-way: members can't see replies here; to answer, use their email. Support questions are in CONTACT SUPPORT. admin_feedback / admin_feedback_new / admin_feedback_done. -->
     <div class="section-title lazy-h" onclick="toggleLazy('feedback')">FEEDBACK &amp; SUGGESTIONS <span id="fb-count" class="sup-badge" style="display:none"></span> <span class="lazy-hint" id="lazy-hint-feedback">▸ TAP TO LOAD</span></div>
     <div id="lazy-feedback" style="display:none"><div class="breakdown-card" style="padding:8px 20px;margin-bottom:28px">
       <div style="display:flex;justify-content:flex-end;gap:12px;padding:6px 0"><label style="font-size:12.5px;color:var(--muted);cursor:pointer"><input type="checkbox" id="fb-show-done" onchange="loadFeedback()"> Show done</label></div>
       <div id="fb-wrap"></div></div></div>
 
-    <!-- CONTACT SUPPORT (26 Nov 2026) — members' "Yoodle support" chats (Yoodi → Contact support).
+    <!-- CONTACT SUPPORT (26 Nov 2026): members' "Yoodle support" chats (Yoodi → Contact support).
          admin_support_inbox / admin_support_thread / admin_support_reply / admin_support_unread. No emails either way. -->
     <div class="section-title lazy-h" onclick="toggleLazy('support')">CONTACT SUPPORT <span id="sup-count" class="sup-badge" style="display:none"></span> <span class="lazy-hint" id="lazy-hint-support">▸ TAP TO LOAD</span></div>
     <div id="lazy-support" style="display:none"><div id="sup-wrap" class="breakdown-card" style="padding:8px 20px;margin-bottom:28px"></div></div>
 
-    <!-- SEND NOTIFICATION (17 Nov 2026) — admin_send_notification(); shows in the app's notifications bell (in-app only, no push) -->
+    <!-- SEND NOTIFICATION (17 Nov 2026): admin_send_notification(); shows in the app's notifications bell (in-app only, no push) -->
     <div class="section-title lazy-h" onclick="toggleLazy('notify')">SEND NOTIFICATION <span class="lazy-hint" id="lazy-hint-notify">▸ TAP TO SHOW</span></div>
     <div id="lazy-notify" style="display:none">
     <div class="breakdown-card" style="margin-bottom:28px">
@@ -1153,7 +1153,7 @@ body::before {
       </div>
       <div id="nf-cat-wrap" style="display:none">
         <label class="ac-lbl" for="nf-category">Helper category (blank = all helpers)</label>
-        <input class="ac-inp" id="nf-category" type="text" autocomplete="off" placeholder="e.g. Tutoring — exact name, case matters">
+        <input class="ac-inp" id="nf-category" type="text" autocomplete="off" placeholder="e.g. Tutoring. Exact name, case matters">
       </div>
       <label class="ac-lbl" for="nf-kind">Kind</label>
       <input class="ac-inp" id="nf-kind" type="text" autocomplete="off" maxlength="40" placeholder="e.g. announcement or invite:winter_promo">
@@ -1185,8 +1185,8 @@ body::before {
     </div>
     </div>
 
-    <!-- REPORTS (moderation — review within 24 h) -->
-    <div class="section-title lazy-h" onclick="toggleLazy('reports')">REPORTS — REVIEW WITHIN 24 HOURS <span class="lazy-hint" id="lazy-hint-reports">▸ TAP TO LOAD</span></div>
+    <!-- REPORTS (moderation: review within 24 h) -->
+    <div class="section-title lazy-h" onclick="toggleLazy('reports')">REPORTS · REVIEW WITHIN 24 HOURS <span class="lazy-hint" id="lazy-hint-reports">▸ TAP TO LOAD</span></div>
     <div id="lazy-reports" style="display:none">
     <div class="activity-tabs">
       <button class="activity-tab active" onclick="switchReportTab(this,'open')">🚩 Open <span id="rep-open-count" style="opacity:.8"></span></button>
@@ -1195,68 +1195,68 @@ body::before {
     <div id="reports-list" class="activity-panel" style="margin-bottom:28px"></div>
     </div>
 
-    <!-- YOODLE PROS (pro.yoodle.ca) — approve / licence checks (10 Oct 2026) -->
-    <div class="section-title lazy-h" onclick="toggleLazy('pros')">YOODLE PROS — LICENCE CHECKS <span id="pros-count" style="opacity:.8"></span> <span class="lazy-hint" id="lazy-hint-pros">▸ TAP TO LOAD</span></div>
+    <!-- YOODLE PROS (pro.yoodle.ca): approve / licence checks (10 Oct 2026) -->
+    <div class="section-title lazy-h" onclick="toggleLazy('pros')">YOODLE PROS · LICENCE CHECKS <span id="pros-count" style="opacity:.8"></span> <span class="lazy-hint" id="lazy-hint-pros">▸ TAP TO LOAD</span></div>
     <div id="lazy-pros" style="display:none"><div id="pros-list" class="breakdown-card" style="padding:8px 20px;margin-bottom:28px"></div></div>
 
-    <!-- ID VERIFICATION (Stripe Identity, 15 Oct 2026) — admin_identity_list() -->
+    <!-- ID VERIFICATION (Stripe Identity, 15 Oct 2026): admin_identity_list() -->
     <div class="section-title lazy-h" onclick="toggleLazy('idv')">ID VERIFICATION <span id="idv-count" style="opacity:.8"></span> <span class="lazy-hint" id="lazy-hint-idv">▸ TAP TO LOAD</span></div>
     <div id="lazy-idv" style="display:none"><div id="idv-list" class="breakdown-card" style="padding:8px 20px;margin-bottom:28px"></div></div>
 
-    <!-- READY TO WORK (25 Oct 2026) — admin_rtw_categories(); which skills qualify is set in SQL table ready_to_work_categories -->
-    <div class="section-title lazy-h" onclick="toggleLazy('rtw')">READY TO WORK — SKILLS <span id="rtw-count" style="opacity:.8"></span> <span class="lazy-hint" id="lazy-hint-rtw">▸ TAP TO LOAD</span></div>
+    <!-- READY TO WORK (25 Oct 2026): admin_rtw_categories(); which skills qualify is set in SQL table ready_to_work_categories -->
+    <div class="section-title lazy-h" onclick="toggleLazy('rtw')">READY TO WORK · SKILLS <span id="rtw-count" style="opacity:.8"></span> <span class="lazy-hint" id="lazy-hint-rtw">▸ TAP TO LOAD</span></div>
     <div id="lazy-rtw" style="display:none"><div id="rtw-cats" class="breakdown-card" style="padding:8px 20px;margin-bottom:28px"></div></div>
 
     <!-- NEWEST USERS -->
-    <div class="section-title lazy-h" onclick="toggleLazy('users')">NEWEST USERS — LAST 5 <span class="lazy-hint" id="lazy-hint-users">▸ TAP TO LOAD</span></div>
+    <div class="section-title lazy-h" onclick="toggleLazy('users')">NEWEST USERS · LAST 5 <span class="lazy-hint" id="lazy-hint-users">▸ TAP TO LOAD</span></div>
     <div id="lazy-users" style="display:none"><div id="recent-users" class="breakdown-card" style="padding:8px 20px;margin-bottom:28px"></div></div>
 
     <!-- HOW NEW MEMBERS JOINED (profiles.onboard_path) -->
-    <div class="section-title lazy-h" onclick="toggleLazy('onboard')">HOW NEW MEMBERS JOINED — LAST 30 DAYS <span class="lazy-hint" id="lazy-hint-onboard">▸ TAP TO LOAD</span></div>
+    <div class="section-title lazy-h" onclick="toggleLazy('onboard')">HOW NEW MEMBERS JOINED · LAST 30 DAYS <span class="lazy-hint" id="lazy-hint-onboard">▸ TAP TO LOAD</span></div>
     <div id="lazy-onboard" style="display:none"><div id="onboard-stats" class="breakdown-card" style="padding:8px 20px;margin-bottom:28px"></div></div>
 
-    <!-- LANDING PAGE → SIGN-IN (26 Nov 2026) — admin_landing_funnel() over landing_visits (js/landing-visits.js on the site) -->
-    <div class="section-title lazy-h" onclick="toggleLazy('landing')">LANDING PAGE → SIGN-IN — LAST 30 DAYS <span class="lazy-hint" id="lazy-hint-landing">▸ TAP TO LOAD</span></div>
+    <!-- LANDING PAGE → SIGN-IN (26 Nov 2026): admin_landing_funnel() over landing_visits (js/landing-visits.js on the site) -->
+    <div class="section-title lazy-h" onclick="toggleLazy('landing')">LANDING PAGE → SIGN-IN · LAST 30 DAYS <span class="lazy-hint" id="lazy-hint-landing">▸ TAP TO LOAD</span></div>
     <div id="lazy-landing" style="display:none"><div id="landing-stats" class="breakdown-card" style="padding:8px 20px;margin-bottom:28px"></div></div>
 
-    <!-- WEB HITS (26 Nov 2026; jobs pages added 27 Nov) — admin_web_hits_totals() over web_hits (beacon on yoodle.ca/pros/…, /helpers/{id}, /jobs and /jobs/{id} pages, job-pages v63) -->
-    <div class="section-title lazy-h" onclick="toggleLazy('webhits')">WEB HITS — PRO, HELPER &amp; JOB PAGES <span class="lazy-hint" id="lazy-hint-webhits">▸ TAP TO LOAD</span></div>
+    <!-- WEB HITS (26 Nov 2026; jobs pages added 27 Nov): admin_web_hits_totals() over web_hits (beacon on yoodle.ca/pros/…, /helpers/{id}, /jobs and /jobs/{id} pages, job-pages v63) -->
+    <div class="section-title lazy-h" onclick="toggleLazy('webhits')">WEB HITS · PRO, HELPER &amp; JOB PAGES <span class="lazy-hint" id="lazy-hint-webhits">▸ TAP TO LOAD</span></div>
     <div id="lazy-webhits" style="display:none"><div id="webhits-stats" class="breakdown-card" style="padding:8px 20px;margin-bottom:28px"></div></div>
 
-    <!-- TOP REFERRING SITES (27 Nov 2026) — admin_top_referrers(days) over landing_visits + web_hits views -->
-    <div class="section-title lazy-h" onclick="toggleLazy('referrers')">TOP REFERRING SITES — LANDING, PRO, HELPER &amp; JOB PAGES <span class="lazy-hint" id="lazy-hint-referrers">▸ TAP TO LOAD</span></div>
+    <!-- TOP REFERRING SITES (27 Nov 2026): admin_top_referrers(days) over landing_visits + web_hits views -->
+    <div class="section-title lazy-h" onclick="toggleLazy('referrers')">TOP REFERRING SITES · LANDING, PRO, HELPER &amp; JOB PAGES <span class="lazy-hint" id="lazy-hint-referrers">▸ TAP TO LOAD</span></div>
     <div id="lazy-referrers" style="display:none"><div id="referrers-stats" class="breakdown-card" style="padding:8px 20px;margin-bottom:28px"></div></div>
 
     <!-- HELPER PAGE SHARING (share_events) -->
-    <div class="section-title lazy-h" onclick="toggleLazy('share')">HELPER PAGE SHARING — LAST 30 DAYS <span class="lazy-hint" id="lazy-hint-share">▸ TAP TO LOAD</span></div>
+    <div class="section-title lazy-h" onclick="toggleLazy('share')">HELPER PAGE SHARING · LAST 30 DAYS <span class="lazy-hint" id="lazy-hint-share">▸ TAP TO LOAD</span></div>
     <div id="lazy-share" style="display:none"><div id="share-stats" class="breakdown-card" style="padding:8px 20px;margin-bottom:28px"></div></div>
 
-    <!-- YOODI — one profile email to each new helper (yoodi_sends), 14 Nov 2026 -->
-    <div class="section-title lazy-h" onclick="toggleLazy('yoodi')">YOODI — NEW-HELPER PROFILE EMAILS <span class="lazy-hint" id="lazy-hint-yoodi">▸ TAP TO LOAD</span></div>
+    <!-- YOODI: one profile email to each new helper (yoodi_sends), 14 Nov 2026 -->
+    <div class="section-title lazy-h" onclick="toggleLazy('yoodi')">YOODI · NEW-HELPER PROFILE EMAILS <span class="lazy-hint" id="lazy-hint-yoodi">▸ TAP TO LOAD</span></div>
     <div id="lazy-yoodi" style="display:none"><div id="yoodi-stats" class="breakdown-card" style="padding:8px 20px;margin-bottom:28px"></div></div>
 
     <!-- WHAT PEOPLE TAP (tap_events) -->
-    <div class="section-title lazy-h" onclick="toggleLazy('tap')">WHAT PEOPLE TAP — LAST 30 DAYS <span class="lazy-hint" id="lazy-hint-tap">▸ TAP TO LOAD</span></div>
+    <div class="section-title lazy-h" onclick="toggleLazy('tap')">WHAT PEOPLE TAP · LAST 30 DAYS <span class="lazy-hint" id="lazy-hint-tap">▸ TAP TO LOAD</span></div>
     <div id="lazy-tap" style="display:none"><div id="tap-stats" class="breakdown-card" style="padding:8px 20px;margin-bottom:28px"></div></div>
 
-    <!-- YOODLE PROS — TAPS & MESSAGES (tap_events kind 'pro' + Contact Pro chats), 31 Oct 2026 -->
-    <div class="section-title lazy-h" onclick="toggleLazy('protap')">YOODLE PROS — TAPS &amp; MESSAGES — LAST 30 DAYS <span class="lazy-hint" id="lazy-hint-protap">▸ TAP TO LOAD</span></div>
+    <!-- YOODLE PROS: TAPS & MESSAGES (tap_events kind 'pro' + Contact Pro chats), 31 Oct 2026 -->
+    <div class="section-title lazy-h" onclick="toggleLazy('protap')">YOODLE PROS · TAPS &amp; MESSAGES · LAST 30 DAYS <span class="lazy-hint" id="lazy-hint-protap">▸ TAP TO LOAD</span></div>
     <div id="lazy-protap" style="display:none"><div id="protap-stats" class="breakdown-card" style="padding:8px 20px;margin-bottom:28px"></div></div>
 
     <!-- AGENCY JOBS (agency_events) -->
-    <div class="section-title lazy-h" onclick="toggleLazy('agency')">AGENCY JOBS — LAST 30 DAYS <span class="lazy-hint" id="lazy-hint-agency">▸ TAP TO LOAD</span></div>
+    <div class="section-title lazy-h" onclick="toggleLazy('agency')">AGENCY JOBS · LAST 30 DAYS <span class="lazy-hint" id="lazy-hint-agency">▸ TAP TO LOAD</span></div>
     <div id="lazy-agency" style="display:none"><div id="agency-stats" class="breakdown-card" style="padding:8px 20px;margin-bottom:28px"></div></div>
 
     <!-- FIND A HELPER SEARCHES (search_events) -->
-    <div class="section-title lazy-h" onclick="toggleLazy('search')">FIND A HELPER — MOST SEARCHED — LAST 30 DAYS <span class="lazy-hint" id="lazy-hint-search">▸ TAP TO LOAD</span></div>
+    <div class="section-title lazy-h" onclick="toggleLazy('search')">FIND A HELPER · MOST SEARCHED · LAST 30 DAYS <span class="lazy-hint" id="lazy-hint-search">▸ TAP TO LOAD</span></div>
     <div id="lazy-search" style="display:none"><div id="search-stats" class="breakdown-card" style="padding:8px 20px;margin-bottom:28px"></div></div>
 
-    <!-- SERVICE SUGGESTIONS (27 Nov 2026) — "Missing a service? Suggest one →" in the app's Fixed-price services filter; table service_suggestions -->
+    <!-- SERVICE SUGGESTIONS (27 Nov 2026): "Missing a service? Suggest one →" in the app's Fixed-price services filter; table service_suggestions -->
     <div class="section-title lazy-h" onclick="toggleLazy('sugg')">SERVICE SUGGESTIONS <span id="sugg-count" style="opacity:.8"></span> <span class="lazy-hint" id="lazy-hint-sugg">▸ TAP TO LOAD</span></div>
     <div id="lazy-sugg" style="display:none"><div id="sugg-list" class="breakdown-card" style="padding:8px 20px;margin-bottom:28px"></div></div>
 
     <!-- RECENT ACTIVITY -->
-    <div class="section-title lazy-h" onclick="toggleLazy('activity')">RECENT ACTIVITY — LATEST 20 ACTIVE <span class="lazy-hint" id="lazy-hint-activity">▸ TAP TO SHOW</span></div>
+    <div class="section-title lazy-h" onclick="toggleLazy('activity')">RECENT ACTIVITY · LATEST 20 ACTIVE <span class="lazy-hint" id="lazy-hint-activity">▸ TAP TO SHOW</span></div>
     <div id="lazy-activity" style="display:none">
     <div class="activity-tabs">
       <button class="activity-tab" onclick="switchActivityTab(this,'jobs')">📋 Jobs</button>
@@ -1288,7 +1288,7 @@ body::before {
     <div id="lazy-susp" style="display:none"><div id="suspended-list" class="breakdown-card" style="padding:8px 20px;margin-bottom:28px"></div></div>
 
     <div class="dash-footer">
-      <div class="last-updated" id="last-updated">—</div>
+      <div class="last-updated" id="last-updated">-</div>
       <button class="btn-out" onclick="signOut()">Sign out</button>
     </div>
 
@@ -1350,7 +1350,7 @@ function show(id) {
 
 // ── AUTH ──
 async function signInGoogle() {
-  // Use only origin + pathname — never include query params or hash,
+  // Use only origin + pathname: never include query params or hash,
   // which could carry stale OAuth codes and cause redirect loops.
   const redirectTo = window.location.origin + window.location.pathname;
   const { error } = await sb.auth.signInWithOAuth({
@@ -1399,7 +1399,7 @@ function getSuspended(force) {
   return _suspCache;
 }
 
-// Full dashboard load — used on start-up and by ↻ Refresh (each section loads once).
+// Full dashboard load: used on start-up and by ↻ Refresh (each section loads once).
 function refreshAll() {
   getSuspended(true);
   loadStats();
@@ -1411,7 +1411,7 @@ function refreshAll() {
 
 // ── TAP-TO-LOAD SECTIONS (15 Oct 2026) ──
 // Regions (+ admin-geo.js ≈300 KB, all profiles + all job locations), onboarding, shares, taps, agency, search
-// load only when their heading is tapped — not on every open of admin.html.
+// load only when their heading is tapped: not on every open of admin.html.
 const LAZY = { feedback: loadFeedback, regions: loadRegions, onboard: loadOnboardStats, landing: loadLandingStats, webhits: loadWebHitsStats, referrers: loadReferrerStats, share: loadShareStats, yoodi: loadYoodiStats, tap: loadTapStats, protap: loadProTapStats, agency: loadAgencyStats, search: loadSearchStats, sugg: loadServiceSuggestions,
   reports: loadReports, support: loadSupport, pros: loadPros, idv: loadIdvList, rtw: loadRtwCats, users: loadRecentUsers, activity: loadRecentActivity, amb: loadAmbassadors, susp: loadSuspended, notify: nfCount };
 // After an admin action: reload a section only if it's open; a closed one reloads fresh the next time it's opened.
@@ -1447,7 +1447,7 @@ async function loadStats() {
 
   ['stat-users','stat-helpers','stat-open-jobs','stat-conv-live'].forEach(id => {
     const el = document.getElementById(id);
-    el.textContent = '—';
+    el.textContent = '-';
     el.classList.add('loading-val');
   });
 
@@ -1534,7 +1534,7 @@ async function loadStats() {
 // Excludes admin/team accounts (protectedIds, e.g. "Yoodle team") and tester accounts (profiles.is_tester, e.g. "Yoodle Tester").
 async function loadProStats() {
   const ids = ['stat-pros-reg', 'stat-pros-ok', 'stat-pros-pay'];
-  ids.forEach(id => { const el = document.getElementById(id); if (el) { el.textContent = '—'; el.classList.add('loading-val'); } });
+  ids.forEach(id => { const el = document.getElementById(id); if (el) { el.textContent = '-'; el.classList.add('loading-val'); } });
   const head = { count: 'exact', head: true };
   const { data: testers } = await sb.from('profiles').select('id').eq('is_tester', true);
   const skip = [...new Set([...protectedIds, ...(testers || []).map(t => t.id)])];
@@ -1586,7 +1586,7 @@ let growthChartInstance = null;
 
 function renderGrowthChart(profiles) {
   // Build a map of date string → count for last 14 days
-  // Toronto days (29 Nov 2026) — was UTC days, so "today" started at 7 pm Toronto and didn't match the landing table.
+  // Toronto days (29 Nov 2026): was UTC days, so "today" started at 7 pm Toronto and didn't match the landing table.
   const days = [];
   const counts = [];
   const torDay = t => new Date(t).toLocaleDateString('en-CA', { timeZone: 'America/Toronto' }); // "YYYY-MM-DD"
@@ -1768,7 +1768,7 @@ async function loadRegions() {
       `<div class="region-note">${located} of ${(profiles || []).length} members located · from helper pin, last GPS or latest job</div>`;
     pEl.innerHTML = rows(
       Object.entries(provinces).map(([code, v]) => [YoodleGeo.PROV_NAMES[code] || code, v]),
-      { label: 'Canada — province unclear', v: canUnknownProv });
+      { label: 'Canada, province unclear', v: canUnknownProv });
   } catch (err) {
     console.error('Region load error:', err);
     const msg = `<div style="padding:14px 0;color:var(--muted);font-size:13px">Could not load regions: ${esc(err.message || err)}</div>`;
@@ -1800,10 +1800,10 @@ function timeAgo(d) {
 
 // ── RECENT ACTIVITY ──
 // 29 Nov 2026: three tabs (Jobs, Helper Requests, Helpers), latest 20 each. Nothing is fetched when the section
-// opens — each tab loads only when it is tapped (no counts). After an admin action only already-opened tabs reload.
+// opens: each tab loads only when it is tapped (no counts). After an admin action only already-opened tabs reload.
 const _actLoaded = {};   // tab → true once it has been loaded
 let adminUserId = null;   // set after auth
-let protectedIds = new Set();   // admin + auto-reply accounts — no Suspend buttons for these (admin_protected_ids)
+let protectedIds = new Set();   // admin + auto-reply accounts: no Suspend buttons for these (admin_protected_ids)
 async function loadProtectedIds() {
   const { data, error } = await sb.rpc('admin_protected_ids');
   protectedIds = new Set(error ? [] : (data || []).map(x => x.user_id || x));
@@ -1844,7 +1844,7 @@ async function loadReports() {
     const msgs = (r.recent_messages || []).map(m => `<div style="font-size:12.5px;line-height:1.5;padding:4px 0;${m.from_reported ? 'color:var(--text)' : 'color:var(--muted)'}"><b>${esc(m.sender_name || '?')}:</b> ${esc(m.body || '')} <span style="font-family:var(--mono);font-size:10px;opacity:.6">${esc(timeAgo(m.created_at))}</span></div>`).join('');
     const taskLive = r.task_id && ['open', 'claimed'].includes(r.task_status);
     const statusChip = r.status === 'open'
-      ? `<span style="font-family:var(--mono);font-size:10px;padding:3px 8px;border-radius:6px;background:${overdue ? 'rgba(236,72,153,.18);color:var(--pink)' : 'rgba(252,211,77,.14);color:var(--yellow)'}">${overdue ? 'OPEN · ' + Math.floor(ageH) + 'H — DUE SOON' : 'OPEN'}</span>`
+      ? `<span style="font-family:var(--mono);font-size:10px;padding:3px 8px;border-radius:6px;background:${overdue ? 'rgba(236,72,153,.18);color:var(--pink)' : 'rgba(252,211,77,.14);color:var(--yellow)'}">${overdue ? 'OPEN · ' + Math.floor(ageH) + 'H · DUE SOON' : 'OPEN'}</span>`
       : `<span style="font-family:var(--mono);font-size:10px;padding:3px 8px;border-radius:6px;background:rgba(163,230,53,.12);color:var(--lime)">${esc(r.status.toUpperCase())}</span>`;
     return `<div class="activity-card" style="margin-bottom:10px">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px">
@@ -1918,7 +1918,7 @@ async function _taskTitle(taskId) {
 
 async function resolveReport(id, status) {
   let note = null;
-  if (status !== 'open') {   // Reopen is an undo — no safety step
+  if (status !== 'open') {   // Reopen is an undo: no safety step
     const resolve = status === 'resolved';
     const ok = await adminConfirm({
       title: resolve ? 'Resolve this report?' : 'Dismiss this report?',
@@ -1945,7 +1945,7 @@ async function _notifyPosterCancelled(taskId, title, reason) {
     return error ? error.message : null;
   } catch (e) { return e.message || 'failed'; }
 }
-const _CANCEL_REASON = { reason: 'required', reasonLabel: 'Reason — sent to the poster from Yoodle team' };
+const _CANCEL_REASON = { reason: 'required', reasonLabel: 'Reason (sent to the poster from Yoodle team)' };
 
 async function removeReportedTask(taskId) {
   const title = await _taskTitle(taskId);
@@ -1984,7 +1984,7 @@ async function suspendUser(userId, suspend) {
   lazyReload('activity');
   loadStats();   // stat cards (users net of suspended, helpers, open jobs) + Live conversations
 }
-// Suspend / Unsuspend button for activity cards (admin accounts can't be suspended — the RPC refuses)
+// Suspend / Unsuspend button for activity cards (admin accounts can't be suspended: the RPC refuses)
 function suspendBtn(userId, suspendedIds) {
   if (!userId || protectedIds.has(userId)) return '';
   return suspendedIds.has(userId)
@@ -2007,7 +2007,7 @@ async function adminCancelJob(taskId, title) {
   lazyReload('activity');
   loadStats();
 }
-// 29 Nov 2026: "Move to helper" — a member posted a service they OFFER as a job. admin_move_job_to_helper cancels the job,
+// 29 Nov 2026: "Move to helper": a member posted a service they OFFER as a job. admin_move_job_to_helper cancels the job,
 // prefills their helper profile (stays hidden until they tap Save), emails them a link (from Sofia) and sends a
 // Yoodle team message that mentions the email. Logged in admin_job_moves (see admin_job_moves_status).
 async function adminMoveToHelper(taskId, title) {
@@ -2053,11 +2053,11 @@ async function loadSuspended() {
     return;
   }
   el.innerHTML = rows.map((u, i) => {
-    const date = u.suspended_at ? new Date(u.suspended_at).toLocaleString('en-CA', { year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '—';
+    const date = u.suspended_at ? new Date(u.suspended_at).toLocaleString('en-CA', { year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '-';
     const ago = u.suspended_at ? timeAgo(u.suspended_at) : '';
     return `<div style="display:flex;justify-content:space-between;align-items:center;gap:16px;padding:12px 0;${i ? 'border-top:1px solid var(--border);' : ''}">
       <div style="min-width:0">
-        <div style="font-size:14px;font-weight:700;color:var(--text);word-break:break-all">${esc(u.name || '—')} · ${esc(u.email || '—')}</div>
+        <div style="font-size:14px;font-weight:700;color:var(--text);word-break:break-all">${esc(u.name || '-')} · ${esc(u.email || '-')}</div>
         <div style="font-size:12.5px;color:var(--muted);margin-top:2px">${esc(u.reason || 'No reason given')} · ${esc(date)}${ago ? ' · ' + esc(ago) : ''}</div>
       </div>
       <button class="btn-out" style="margin:0;white-space:nowrap" onclick="suspendUser('${u.user_id}',false)">Unsuspend</button>
@@ -2095,13 +2095,13 @@ async function loadPros() {
     const date = new Date(p.created_at).toLocaleDateString('en-CA', { year: 'numeric', month: 'short', day: 'numeric' });
     // Pro listing has its own pause/expiry since pros_v2 (10 Oct 2026)
     const listing = p.visible === false ? 'pro listing paused' : (p.expires_at && new Date(p.expires_at) > new Date() ? 'on map until ' + new Date(p.expires_at).toLocaleDateString('en-CA', { year: 'numeric', month: 'short', day: 'numeric' }) : 'pro listing expired');
-    const lic = [c.licence_body, c.licence_type, c.licence_number].filter(Boolean).join(' · ') || '— none —';
-    const ins = c.insurer ? esc(c.insurer) + (c.insurance_expires ? ' · expires ' + esc(c.insurance_expires) : '') : '— none —';
+    const lic = [c.licence_body, c.licence_type, c.licence_number].filter(Boolean).join(' · ') || 'none';
+    const ins = c.insurer ? esc(c.insurer) + (c.insurance_expires ? ' · expires ' + esc(c.insurance_expires) : '') : 'none';
     const id = p.profile_id;
     return `<div style="padding:14px 0;${i ? 'border-top:1px solid var(--border);' : ''}">
       <div style="display:flex;justify-content:space-between;gap:12px;align-items:flex-start">
         <div style="min-width:0">
-          <div style="font-size:14px;font-weight:700;color:var(--text)">${esc(pr.name || '—')}${p.business_name ? ' · ' + esc(p.business_name) : ''}${pr.is_tester ? ' <span style="font-size:10.5px;color:var(--muted)">[TEST]</span>' : ''}</div>
+          <div style="font-size:14px;font-weight:700;color:var(--text)">${esc(pr.name || '-')}${p.business_name ? ' · ' + esc(p.business_name) : ''}${pr.is_tester ? ' <span style="font-size:10.5px;color:var(--muted)">[TEST]</span>' : ''}</div>
           <div style="font-size:12.5px;color:var(--muted);margin-top:2px">${esc((p.trades || []).join(', '))} · ${esc(p.address || 'no area')} · ${esc(listing)} · joined ${esc(date)}</div>
         </div>
         ${pill(p.status)}
@@ -2117,7 +2117,7 @@ async function loadPros() {
         ${p.status !== 'suspended' ? `<button class="btn-out" style="margin:0" onclick="setProStatus('${id}','suspended')">Suspend pro listing</button>` : `<button class="btn-out" style="margin:0" onclick="setProStatus('${id}','pending')">Back to pending</button>`}
       </div>
     </div>`;
-  }).join('') + `<div style="padding:10px 0 6px;font-size:12px;color:var(--muted)">Check the licence number with the issuing body (Skilled Trades Ontario, ESA, TSSA) before ticking <b>Licence checked</b> — that is what shows the <b>✓ Verified licence</b> badge. Pending and approved pros are on the map either way; <b>Suspend pro listing</b> hides the pro badge only (to remove the person, suspend the account).</div>`;
+  }).join('') + `<div style="padding:10px 0 6px;font-size:12px;color:var(--muted)">Check the licence number with the issuing body (Skilled Trades Ontario, ESA, TSSA) before ticking <b>Licence checked</b>: that is what shows the <b>✓ Verified licence</b> badge. Pending and approved pros are on the map either way; <b>Suspend pro listing</b> hides the pro badge only (to remove the person, suspend the account).</div>`;
 }
 async function setProStatus(id, status) {
   const lic = document.getElementById('pro-lic-' + id)?.checked || false;
@@ -2128,7 +2128,7 @@ async function setProStatus(id, status) {
     title: status === 'approved' ? 'Approve this pro?' : status === 'suspended' ? 'Suspend this pro listing?' : 'Move back to pending?',
     target: '🔧 ' + esc(name),
     body: status === 'approved'
-      ? `Licence checked: <b>${lic ? 'yes — shows ✓ Verified licence' : 'no — no badge'}</b> · Insurance checked: <b>${ins ? 'yes' : 'no'}</b>.`
+      ? `Licence checked: <b>${lic ? 'yes, shows ✓ Verified licence' : 'no, no badge'}</b> · Insurance checked: <b>${ins ? 'yes' : 'no'}</b>.`
       : status === 'suspended' ? 'Their Pro status is hidden (no pro badge). Their account, chats and helper pin are not touched.'
       : 'They show as a pending pro again (no Verified badge unless Licence checked is ticked).',
     word, button: status === 'approved' ? 'Approve' : status === 'suspended' ? 'Suspend pro listing' : 'Move to pending',
@@ -2200,7 +2200,7 @@ async function loadIdvList() {
     return;
   }
   const colour = { verified: '#1F8E5A', processing: '#2563EB', pending: '#2563EB', requires_input: '#D97706', canceled: '#DC5046', none: 'var(--muted)' };
-  const label = { verified: 'Verified', processing: 'Checking', pending: 'Started', requires_input: 'Failed — can retry', canceled: 'Cancelled', none: 'Paid, not started' };
+  const label = { verified: 'Verified', processing: 'Checking', pending: 'Started', requires_input: 'Failed, can retry', canceled: 'Cancelled', none: 'Paid, not started' };
   const fmt = t => t ? new Date(t).toLocaleDateString('en-CA', { month: 'short', day: 'numeric' }) : '';
   el.innerHTML = rows.map((r, i) => {
     const st = r.status || 'none';
@@ -2212,7 +2212,7 @@ async function loadIdvList() {
     ].filter(Boolean).join(' · ');
     return `<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;${i ? 'border-top:1px solid var(--border);' : ''}">
       <div style="min-width:0">
-        <div style="font-size:14px;font-weight:700;color:var(--text);word-break:break-word">${esc(r.name || '—')}${r.livemode ? '' : ' <span style="font-family:var(--mono);font-size:10px;color:var(--muted);border:1px solid var(--border);border-radius:4px;padding:0 4px">TEST</span>'}</div>
+        <div style="font-size:14px;font-weight:700;color:var(--text);word-break:break-word">${esc(r.name || '-')}${r.livemode ? '' : ' <span style="font-family:var(--mono);font-size:10px;color:var(--muted);border:1px solid var(--border);border-radius:4px;padding:0 4px">TEST</span>'}</div>
         ${extra ? `<div style="font-family:var(--mono);font-size:11px;color:var(--muted)">${esc(extra)}</div>` : ''}
       </div>
       <div style="text-align:right;flex-shrink:0">
@@ -2223,14 +2223,14 @@ async function loadIdvList() {
   }).join('') + tapsHtml;
 }
 
-// Who tapped ID verification (16 Oct 2026) — admin_idv_taps(): one row per member, newest tap first.
+// Who tapped ID verification (16 Oct 2026): admin_idv_taps(): one row per member, newest tap first.
 // Steps: Opened = tapped Get verified (from + or Profile) · To payment = ticked consent + Continue to payment · ID check = tapped Continue verification / Try again (or auto-start after paying) · Cancelled = came back from Stripe Checkout without paying.
 function renderIdvTaps(taps, err) {
   const head = `<div style="font-family:var(--mono);font-size:11px;letter-spacing:1px;color:var(--muted);padding:16px 0 4px;border-top:1px solid var(--border);margin-top:4px">TAPPED GET VERIFIED · ${taps.length}</div>`;
   if (err) return head + `<div style="padding:8px 0 14px;color:var(--muted);font-size:13px">Could not load taps: ${esc(err.message)}</div>`;
   if (!taps.length) return head + '<div style="padding:8px 0 14px;color:var(--muted);font-size:13px">No taps yet.</div>';
   const fmt = t => t ? new Date(t).toLocaleString('en-CA', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
-  const stLabel = { verified: ['Verified', '#1F8E5A'], processing: ['Checking', '#2563EB'], pending: ['Started check', '#2563EB'], requires_input: ['Failed — can retry', '#D97706'], canceled: ['Cancelled check', '#DC5046'] };
+  const stLabel = { verified: ['Verified', '#1F8E5A'], processing: ['Checking', '#2563EB'], pending: ['Started check', '#2563EB'], requires_input: ['Failed, can retry', '#D97706'], canceled: ['Cancelled check', '#DC5046'] };
   return head + taps.map((t, i) => {
     const [lbl, col] = t.idv_status ? (stLabel[t.idv_status] || [t.idv_status, 'var(--muted)'])
       : t.starts ? ['Opened ID check', '#2563EB'] : t.pays ? ['Went to payment', '#D97706'] : ['Opened only', 'var(--muted)'];
@@ -2238,7 +2238,7 @@ function renderIdvTaps(taps, err) {
     const extra = [`opened ${t.opens}×`, t.pays ? `to payment ${t.pays}×` : '', t.starts ? `ID check ${t.starts}×` : '', t.cancels ? `cancelled ${t.cancels}×` : '', where].filter(Boolean).join(' · ');
     return `<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;${i ? 'border-top:1px solid var(--border);' : ''}">
       <div style="min-width:0">
-        <div style="font-size:14px;font-weight:700;color:var(--text);word-break:break-word">${esc(t.name || '—')}${t.is_tester ? ' <span style="font-family:var(--mono);font-size:10px;color:var(--muted);border:1px solid var(--border);border-radius:4px;padding:0 4px">TEST</span>' : ''}</div>
+        <div style="font-size:14px;font-weight:700;color:var(--text);word-break:break-word">${esc(t.name || '-')}${t.is_tester ? ' <span style="font-family:var(--mono);font-size:10px;color:var(--muted);border:1px solid var(--border);border-radius:4px;padding:0 4px">TEST</span>' : ''}</div>
         <div style="font-family:var(--mono);font-size:11px;color:var(--muted)">${esc(extra)}</div>
       </div>
       <div style="text-align:right;flex-shrink:0">
@@ -2267,14 +2267,14 @@ async function loadRecentUsers() {
     const date = d.toLocaleDateString('en-CA', { year: 'numeric', month: 'short', day: 'numeric' }) + ' · ' +
                  d.toLocaleTimeString('en-CA', { hour: '2-digit', minute: '2-digit' });
     return `<div style="display:flex;justify-content:space-between;align-items:center;gap:16px;padding:12px 0;${i ? 'border-top:1px solid var(--border);' : ''}">
-      <span style="font-size:14px;font-weight:700;color:var(--text);word-break:break-all">${esc(u.email || '—')}</span>
+      <span style="font-size:14px;font-weight:700;color:var(--text);word-break:break-all">${esc(u.email || '-')}</span>
       <span style="font-family:var(--mono);font-size:11px;color:var(--muted);white-space:nowrap" title="${escAttr(timeAgo(u.created_at))}">${esc(date)}</span>
     </div>`;
   }).join('');
 }
 
 // ── CONVERSATIONS (admin-only RPC; RLS would otherwise limit to the admin's own chats) ──
-// Live = conversation active and job open (not expired) or claimed — i.e. visible in users' Messages.
+// Live = conversation active and job open (not expired) or claimed: i.e. visible in users' Messages.
 // Live conversations list: collapsed by default (15 Oct 2026). Same RPC as the Live Conversations count, so no extra call.
 function toggleConvList() {
   const el = document.getElementById('conv-rows'), hint = document.getElementById('conv-hint');
@@ -2293,7 +2293,7 @@ async function loadConvOverview() {
   if (error) {
     if (rowsEl) rowsEl.innerHTML = `<div style="color:var(--muted);font-size:12px">Could not load conversations: ${esc(error.message)}</div>`;
     const liveEl = document.getElementById('stat-conv-live');
-    if (liveEl) { liveEl.textContent = '—'; liveEl.classList.remove('loading-val'); }
+    if (liveEl) { liveEl.textContent = '-'; liveEl.classList.remove('loading-val'); }
     return;
   }
   animateNumber('stat-conv-live', data.live || 0);
@@ -2301,7 +2301,7 @@ async function loadConvOverview() {
   if (!rowsEl) return;
   rowsEl.innerHTML = rows.length ? rows.map(r => {
     const fmt = t => { const d = new Date(t); return d.toLocaleDateString('en-CA', { month: 'short', day: 'numeric' }) + ' · ' + d.toLocaleTimeString('en-CA', { hour: 'numeric', minute: '2-digit' }); };
-    const last = r.last_msg ? fmt(r.last_msg) : '—';
+    const last = r.last_msg ? fmt(r.last_msg) : '-';
     // last 2 messages (oldest → newest), from admin_conversation_overview().rows[].last2
     const hist = (r.last2 || []).map(m => `<div style="font-size:12.5px;line-height:1.5;padding:3px 0;color:var(--text)">
         <b>${esc(m.sender || '?')}:</b> ${esc(m.body || '')}
@@ -2310,8 +2310,8 @@ async function loadConvOverview() {
           : m.read === false ? '<span style="font-size:10.5px;font-weight:700;color:#F59E0B;margin-left:4px" title="Receiver hasn\'t opened this chat since">● Unread</span>' : ''}
       </div>`).join('');
     return `<div style="padding:8px 0;border-top:1px solid var(--border);font-size:12.5px">
-      <div style="font-weight:700;color:var(--text)">🟢 ${esc(r.poster || '—')} ↔ ${esc(r.helper || '—')}</div>
-      <div style="color:var(--muted)">${esc(r.job || '—')} · ${esc(r.job_status || '')} · ${r.msgs} msg${r.msgs === 1 ? '' : 's'} · last <span title="${r.last_msg ? escAttr(timeAgo(r.last_msg)) : ''}">${esc(last)}</span></div>
+      <div style="font-weight:700;color:var(--text)">🟢 ${esc(r.poster || '-')} ↔ ${esc(r.helper || '-')}</div>
+      <div style="color:var(--muted)">${esc(r.job || '-')} · ${esc(r.job_status || '')} · ${r.msgs} msg${r.msgs === 1 ? '' : 's'} · last <span title="${r.last_msg ? escAttr(timeAgo(r.last_msg)) : ''}">${esc(last)}</span></div>
       ${hist ? `<div style="margin-top:6px;padding:6px 10px;background:var(--surface2);border-radius:8px">${hist}</div>` : ''}
       <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">
         ${r.task_id && ['open', 'claimed'].includes(r.job_status) ? `<button class="btn-admin-msg btn-admin-danger" onclick="adminCancelJob('${r.task_id}','${escJsAttr(r.job || 'this job')}')">✕ Cancel job</button>` : ''}
@@ -2343,7 +2343,7 @@ async function loadOnboardStats() {
   const m = {};
   (data || []).forEach(r => { m[r.path] = Number(r.people || 0); });
   const total = Object.values(m).reduce((a, b) => a + b, 0);
-  const pct = n => total ? Math.round(n / total * 100) + '%' : '—';
+  const pct = n => total ? Math.round(n / total * 100) + '%' : '-';
   const rows = [
     ['Post a job', m.post_job || 0],
     ['Find me work', m.find_work || 0],
@@ -2379,25 +2379,25 @@ async function loadLandingStats() {
   const today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Toronto' });
   const cut7 = new Date(new Date(today + 'T12:00:00').getTime() - 6 * 864e5).toISOString().slice(0, 10);
   const sum = list => list.reduce((t, d) => ({ v: t.v + d.v, n: t.n + d.n, ret: t.ret + d.ret }), { v: 0, n: 0, ret: 0 });
-  const rate = t => (t.v - t.ret) > 0 ? (Math.round(t.n / (t.v - t.ret) * 1000) / 10) + '%' : '—';
+  const rate = t => (t.v - t.ret) > 0 ? (Math.round(t.n / (t.v - t.ret) * 1000) / 10) + '%' : '-';
   const row = (label, t) => `<tr><td>${esc(label)}</td><td class="num">${t.v}</td><td class="num">${t.n}</td><td class="num">${t.ret}</td><td class="num helpers">${rate(t)}</td></tr>`;
   const head = first => `<thead><tr><th>${first}</th><th>Visitors</th><th>New sign-ups</th><th>Returning</th><th>New rate</th></tr></thead>`;
   const t7 = sum(days.filter(d => d.day >= cut7)), t30 = sum(days);
   const daily = days.slice(0, 14).map(d => row(d.day.slice(5), d)).join('');
-  // New accounts — how they came in (counted by the day the account was created, Toronto time)
+  // New accounts: how they came in (counted by the day the account was created, Toronto time)
   let srcHtml = '';
   if (src && !src.error) {
     const sd = (src.data || []).map(r => ({ day: String(r.day), n: Number(r.new_accounts || 0), l: Number(r.via_landing || 0) }));
     const ssum = list => list.reduce((t, d) => ({ n: t.n + d.n, l: t.l + d.l }), { n: 0, l: 0 });
-    const srow = (label, t) => `<tr><td>${esc(label)}</td><td class="num">${t.n}</td><td class="num">${t.l}</td><td class="num">${t.n - t.l}</td><td class="num helpers">${t.n ? Math.round((t.n - t.l) / t.n * 1000) / 10 + '%' : '—'}</td></tr>`;
-    srcHtml = `<div style="padding:16px 0 4px;font-size:12px;font-weight:800;color:var(--muted);letter-spacing:.5px">NEW ACCOUNTS — HOW THEY CAME IN</div>
+    const srow = (label, t) => `<tr><td>${esc(label)}</td><td class="num">${t.n}</td><td class="num">${t.l}</td><td class="num">${t.n - t.l}</td><td class="num helpers">${t.n ? Math.round((t.n - t.l) / t.n * 1000) / 10 + '%' : '-'}</td></tr>`;
+    srcHtml = `<div style="padding:16px 0 4px;font-size:12px;font-weight:800;color:var(--muted);letter-spacing:.5px">NEW ACCOUNTS · HOW THEY CAME IN</div>
   <table class="region-table"><thead><tr><th>Period</th><th>New accounts</th><th>Via landing</th><th>Outside landing</th><th>Outside %</th></tr></thead><tbody>${srow('Today', ssum(sd.filter(d => d.day === today)))}${srow('Last 7 days', ssum(sd.filter(d => d.day >= cut7)))}${srow('Since 27 Nov', ssum(sd))}</tbody></table>
-  <div style="padding:14px 0 4px;font-size:12px;font-weight:800;color:var(--muted);letter-spacing:.5px">HOW THEY CAME IN — BY DAY (LAST 14 DAYS)</div>
+  <div style="padding:14px 0 4px;font-size:12px;font-weight:800;color:var(--muted);letter-spacing:.5px">HOW THEY CAME IN · BY DAY (LAST 14 DAYS)</div>
   <table class="region-table"><thead><tr><th>Day</th><th>New accounts</th><th>Via landing</th><th>Outside landing</th><th>Outside %</th></tr></thead><tbody>${sd.slice(0, 14).map(d => srow(d.day.slice(5), d)).join('')}</tbody></table>
   <div style="padding:6px 0 0;font-size:12px;color:var(--muted)">Counted by the day the account was created (Toronto time), so this can differ a little from the visit-day table above. Outside landing = new accounts with no landing-page visit linked: e.g. pro.yoodle.ca or tutor.yoodle.ca sign-ups, a browser that blocked the tracking, or signing in on a different browser than the one that saw the page. Admins, tester and demo accounts excluded. Starts 27 Nov 2026 (first full day of tracking).</div>`;
   } else if (src && src.error) console.warn('[landing] signup sources:', src.error.message || src.error);
   el.innerHTML = days.length ? `<table class="region-table">${head('Period')}<tbody>${row('Today', sum(days.filter(d => d.day === today)))}${row('Last 7 days', t7)}${row('Last 30 days', t30)}</tbody></table>
-  <div style="padding:14px 0 4px;font-size:12px;font-weight:800;color:var(--muted);letter-spacing:.5px">BY DAY — LAST 14 DAYS</div>
+  <div style="padding:14px 0 4px;font-size:12px;font-weight:800;color:var(--muted);letter-spacing:.5px">BY DAY · LAST 14 DAYS</div>
   <table class="region-table">${head('Day')}<tbody>${daily}</tbody></table>
   ${srcHtml}
   <div style="padding:10px 0 6px;font-size:12px;color:var(--muted)">Visitors = browsers that saw the signed-out landing page (one per browser per day; crawlers and visits with no tap/scroll or under 3 s are not counted). New sign-ups = account created after the visit; Returning = existing member signing in. New rate = new sign-ups ÷ (visitors − returning). Members who look at the page without signing in still count as visitors, so the true new rate is a bit higher. Admins and tester@yoodle.ca are not counted as sign-ins. Tracking started 26 Nov 2026.</div>`
@@ -2447,7 +2447,7 @@ async function loadReferrerStats(days) {
     const total = list.reduce((t, r) => t + Number(r.visitors || 0), 0);
     const top = list.slice(0, 10);
     const rest = list.slice(10);
-    const pct = v => total ? Math.round(v / total * 100) + '%' : '—';
+    const pct = v => total ? Math.round(v / total * 100) + '%' : '-';
     const row = (site, r) => `<tr><td>${esc(site)}</td><td class="num">${Number(r.visitors || 0)}</td><td class="num">${pct(Number(r.visitors || 0))}</td><td class="num">${Number(r.views || 0)}</td><td class="num">${Number(r.signed_in || 0)}</td><td class="num helpers">${Number(r.new_accounts || 0)}</td></tr>`;
     let body = top.map(r => row(r.site, r)).join('');
     if (rest.length) {
@@ -2482,7 +2482,7 @@ async function loadShareStats() {
   // "Maybe later" is just how the screen gets closed (sharers tap it too), so it isn't shown.
   const seen = p('shown');
   const sharedPeople = Math.min(p('shared') + p('copied'), seen);
-  const pct = seen ? Math.round(sharedPeople / seen * 100) + '%' : '—';
+  const pct = seen ? Math.round(sharedPeople / seen * 100) + '%' : '-';
   // Shared-link logins (share_link_events): someone opened a shared /helpers/{id} link,
   // tapped Contact on Yoodle and was signed in (new or existing account). Once per visitor+helper.
   const lm = {};
@@ -2518,11 +2518,11 @@ async function loadYoodiStats() {
     return;
   }
   const sent = Number(d?.sent || 0), opened = Number(d?.opened || 0), saved = Number(d?.saved || 0);
-  const pct = n => sent ? Math.round(n / sent * 100) + '%' : '—';
-  const val = v => (v === null || v === undefined) ? '—' : esc(String(v));
+  const pct = n => sent ? Math.round(n / sent * 100) + '%' : '-';
+  const val = v => (v === null || v === undefined) ? '-' : esc(String(v));
   const since = d?.first_sent ? new Date(d.first_sent).toLocaleDateString('en-CA', { month: 'short', day: 'numeric' }) : '';
   el.innerHTML = `<table class="region-table"><thead><tr><th>Step</th><th>Helpers</th><th>% of sent</th></tr></thead><tbody>
-    <tr><td>Email sent</td><td class="num">${sent}</td><td class="num helpers">${sent ? '100%' : '—'}</td></tr>
+    <tr><td>Email sent</td><td class="num">${sent}</td><td class="num helpers">${sent ? '100%' : '-'}</td></tr>
     <tr><td>Opened the update page</td><td class="num">${opened}</td><td class="num helpers">${pct(opened)}</td></tr>
     <tr><td>Saved their profile</td><td class="num">${saved}</td><td class="num helpers">${pct(saved)}</td></tr>
   </tbody></table>
@@ -2538,7 +2538,7 @@ async function loadYoodiStats() {
     <tr><td>Saved their profile</td><td class="num">${val(d?.contacts_14d_saved)}</td></tr>
     <tr><td>Didn't save</td><td class="num">${val(d?.contacts_14d_not_saved)}</td></tr>
   </tbody></table>
-  <div style="padding:10px 0 6px;font-size:12px;color:var(--muted)">All time${since ? ' (first email ' + esc(since) + ')' : ''}. Only helpers who joined from 14 Nov 2026 12:00 PM get the email, once each, 9 AM–8 PM. "Opened" = opened the update page (no email tracking pixel). The 14-day comparison only includes emails sent more than 14 days ago, so it stays "—" at first.</div>`;
+  <div style="padding:10px 0 6px;font-size:12px;color:var(--muted)">All time${since ? ' (first email ' + esc(since) + ')' : ''}. Only helpers who joined from 14 Nov 2026 12:00 PM get the email, once each, 9 AM–8 PM. "Opened" = opened the update page (no email tracking pixel). The 14-day comparison only includes emails sent more than 14 days ago, so it stays "-" at first.</div>`;
 }
 
 // ── WHAT PEOPLE TAP (admin-only RPC over tap_events) ──
@@ -2553,12 +2553,12 @@ async function loadTapStats() {
     const head = `<div style="padding:${i ? 14 : 6}px 0 4px;font-size:12px;font-weight:800;color:var(--muted)">${g[1]}</div>`;
     if (error) return head + `<div style="padding:6px 0;color:var(--muted);font-size:13px">Could not load: ${esc(error.message)}</div>`;
     if (!data || !data.length) return head + `<div style="padding:6px 0;color:var(--muted);font-size:13px">No taps yet.</div>`;
-    const rows = data.map(r => `<tr><td>${esc(r.label || '—')}${r.sub && g[0] !== 'area' ? `<div style="font-size:11.5px;color:var(--muted)">${esc(r.sub)}</div>` : (g[0] === 'area' && r.sub && r.sub !== r.label ? `<div style="font-size:11.5px;color:var(--muted)">${esc(r.sub)}</div>` : '')}</td><td class="num">${Number(r.taps)}</td><td class="num helpers">${Number(r.people)}</td></tr>`).join('');
+    const rows = data.map(r => `<tr><td>${esc(r.label || '-')}${r.sub && g[0] !== 'area' ? `<div style="font-size:11.5px;color:var(--muted)">${esc(r.sub)}</div>` : (g[0] === 'area' && r.sub && r.sub !== r.label ? `<div style="font-size:11.5px;color:var(--muted)">${esc(r.sub)}</div>` : '')}</td><td class="num">${Number(r.taps)}</td><td class="num helpers">${Number(r.people)}</td></tr>`).join('');
     return head + `<table class="region-table"><thead><tr><th>${g[2]}</th><th>Taps</th><th>People</th></tr></thead><tbody>${rows}</tbody></table>`;
   }).join('') + `<div style="padding:10px 0 6px;font-size:12px;color:var(--muted)">Taps on job map pins and list cards by signed-in members. Your own taps, admin and demo accounts are excluded; the same person tapping the same job again within 10 minutes counts once.</div>`;
 }
 
-// ── YOODLE PROS — TAPS & MESSAGES (admin-only RPC admin_pro_stats, 31 Oct 2026) ──
+// ── YOODLE PROS: TAPS & MESSAGES (admin-only RPC admin_pro_stats, 31 Oct 2026) ──
 async function loadProTapStats() {
   const el = document.getElementById('protap-stats');
   if (!el) return;
@@ -2583,12 +2583,12 @@ async function agencyVisitsTable() {
   const results = await Promise.all(AGENCY_SOURCES.map(([id]) => sb.rpc('admin_agency_visits', { p_source: id, p_from: from, p_to: today })));
   return AGENCY_SOURCES.map(([id, name], i) => {
     const { data, error } = results[i];
-    const head = `<div style="padding:14px 0 4px;font-size:12px;font-weight:800;color:var(--muted);letter-spacing:.5px">${esc(name.toUpperCase())} — VISITS BY CHANNEL, LAST 30 DAYS</div>`;
+    const head = `<div style="padding:14px 0 4px;font-size:12px;font-weight:800;color:var(--muted);letter-spacing:.5px">${esc(name.toUpperCase())} · VISITS BY CHANNEL, LAST 30 DAYS</div>`;
     if (error) return head + `<div style="padding:6px 0;color:var(--muted);font-size:13px">Could not load: ${esc(error.message)}</div>`;
     const list = data || [];
     const t = list.reduce((a, r) => ({ views: a.views + Number(r.views || 0), apply: a.apply + Number(r.apply_taps || 0) }), { views: 0, apply: 0 });
     const rows = list.map(r => `<tr><td>${esc(r.channel)}</td><td class="num">${Number(r.views || 0)}</td><td class="num helpers">${Number(r.visitors || 0)}</td><td class="num">${Number(r.apply_taps || 0)}</td><td class="num">${Number(r.jobs_viewed || 0)}</td></tr>`).join('');
-    return head + `<table class="region-table"><thead><tr><th>Channel</th><th>Views</th><th>Visitors</th><th>Apply taps</th><th>Jobs viewed</th></tr></thead><tbody>${rows}<tr style="border-top:2px solid var(--border);font-weight:800"><td>Total</td><td class="num">${t.views}</td><td class="num">—</td><td class="num">${t.apply}</td><td class="num">—</td></tr></tbody></table>`;
+    return head + `<table class="region-table"><thead><tr><th>Channel</th><th>Views</th><th>Visitors</th><th>Apply taps</th><th>Jobs viewed</th></tr></thead><tbody>${rows}<tr style="border-top:2px solid var(--border);font-weight:800"><td>Total</td><td class="num">${t.views}</td><td class="num">-</td><td class="num">${t.apply}</td><td class="num">-</td></tr></tbody></table>`;
   }).join('');
 }
 async function loadAgencyStats() {
@@ -2601,13 +2601,13 @@ async function loadAgencyStats() {
     agencyVisitsTable().catch(e => `<div style="padding:6px 0;color:var(--muted);font-size:13px">Could not load visits by channel: ${esc(e.message || String(e))}</div>`)
   ]);
   const r0 = runs && runs[0];
-  const syncLine = r0 ? `<div style="padding:4px 0 8px;font-size:12.5px;color:${r0.error ? '#DC5046' : 'var(--muted)'}">Last sync ${esc(new Date(r0.ran_at).toLocaleString('en-CA', { timeZone: 'America/Toronto', dateStyle: 'medium', timeStyle: 'short' }))}: ${r0.error ? 'FAILED — ' + esc(r0.error) : `${Number(r0.found)} on site · +${Number(r0.inserted)} new · ${Number(r0.updated)} updated · ${Number(r0.reopened)} reopened · ${Number(r0.closed)} closed${(r0.skipped || []).length ? ' · ' + r0.skipped.length + ' skipped (' + esc(r0.skipped.map(x => x.title + ': ' + x.reason).join('; ')) + ')' : ''}`}</div>` : '';
+  const syncLine = r0 ? `<div style="padding:4px 0 8px;font-size:12.5px;color:${r0.error ? '#DC5046' : 'var(--muted)'}">Last sync ${esc(new Date(r0.ran_at).toLocaleString('en-CA', { timeZone: 'America/Toronto', dateStyle: 'medium', timeStyle: 'short' }))}: ${r0.error ? 'FAILED. ' + esc(r0.error) : `${Number(r0.found)} on site · +${Number(r0.inserted)} new · ${Number(r0.updated)} updated · ${Number(r0.reopened)} reopened · ${Number(r0.closed)} closed${(r0.skipped || []).length ? ' · ' + r0.skipped.length + ' skipped (' + esc(r0.skipped.map(x => x.title + ': ' + x.reason).join('; ')) + ')' : ''}`}</div>` : '';
   if (error) { el.innerHTML = syncLine + `<div style="padding:6px 0;color:var(--muted);font-size:13px">Could not load: ${esc(error.message)}</div>`; return; }
   if (!data || !data.length) { el.innerHTML = syncLine + `<div style="padding:10px 0;color:var(--muted);font-size:13px">No agency jobs yet.</div>`; return; }
   // One row per agency (Roman, 9 Oct): totals + distinct people from admin_agency_totals()
   const rows = data.map(r => `<tr><td>${esc(r.agency || 'Agency')}</td><td class="num">${Number(r.open_jobs)}</td><td class="num">${Number(r.opens)}</td><td class="num helpers">${Number(r.open_people)}</td><td class="num">${Number(r.applies)}</td><td class="num helpers">${Number(r.apply_people)}</td></tr>`).join('');
   el.innerHTML = syncLine + `<table class="region-table"><thead><tr><th>Agency</th><th>Open jobs</th><th>Opens</th><th>People</th><th>Apply taps</th><th>People</th></tr></thead><tbody>${rows}</tbody></table>`
-    + `<div style="padding:10px 0 6px;font-size:12px;color:var(--muted)">Totals per agency, last 30 days. Opens = job cards opened (pin, list, shared link). Apply taps = taps on the Apply button that open the agency's site — whether they finished applying there is only known to the agency. Signed-out visitors are counted per browser. Admin, demo and test accounts are excluded; repeats by the same person on the same job within 10 minutes count once. People = different people (each counted once per agency, even across several jobs).</div>`
+    + `<div style="padding:10px 0 6px;font-size:12px;color:var(--muted)">Totals per agency, last 30 days. Opens = job cards opened (pin, list, shared link). Apply taps = taps on the Apply button that open the agency's site. Whether they finished applying there is only known to the agency. Signed-out visitors are counted per browser. Admin, demo and test accounts are excluded; repeats by the same person on the same job within 10 minutes count once. People = different people (each counted once per agency, even across several jobs).</div>`
     + visitsHtml
     + `<div style="padding:10px 0 6px;font-size:12px;color:var(--muted)">Visits by channel: Website = the agency's job pages on yoodle.ca/jobs/… (counted from 27 Nov 2026; crawlers, admins and tester skipped; same browser on the same job once per 30 min). In the Yoodle app = job cards opened on the map or list (same as Opens above). Apply taps on the website = the Apply on Yoodle / Sign in free button. Total views adds both channels; visitors are not added because one person can use both.</div>`;
 }
@@ -2620,7 +2620,7 @@ async function loadSearchStats() {
   const { data, error } = await sb.rpc('admin_search_top', { p_days: 30, p_limit: 15 });
   if (error) { el.innerHTML = `<div style="padding:6px 0;color:var(--muted);font-size:13px">Could not load: ${esc(error.message)}</div>`; return; }
   if (!data || !data.length) { el.innerHTML = `<div style="padding:10px 0;color:var(--muted);font-size:13px">No searches yet.</div>`; return; }
-  const rows = data.map(r => `<tr><td>${esc((r.emoji ? r.emoji + ' ' : '') + (r.category || '—'))}</td><td class="num">${Number(r.searches)}</td><td class="num helpers">${Number(r.people)}</td><td class="num">${Number(r.no_helpers)}</td><td class="num">${Number(r.helper_taps)}</td></tr>`).join('');
+  const rows = data.map(r => `<tr><td>${esc((r.emoji ? r.emoji + ' ' : '') + (r.category || '-'))}</td><td class="num">${Number(r.searches)}</td><td class="num helpers">${Number(r.people)}</td><td class="num">${Number(r.no_helpers)}</td><td class="num">${Number(r.helper_taps)}</td></tr>`).join('');
   el.innerHTML = `<table class="region-table"><thead><tr><th>Category</th><th>Searches</th><th>People</th><th>0 nearby</th><th>Taps after</th></tr></thead><tbody>${rows}</tbody></table>`
     + `<div style="padding:10px 0 6px;font-size:12px;color:var(--muted)">Category picks in the map's Find a helper button by signed-in members. Admin and demo accounts are excluded; the same person picking the same category again within 10 minutes counts once. 0 nearby = searches with no matching helper inside their radius (unmet demand). Taps after = helper pins/cards tapped while that category was on.</div>`;
 }
@@ -2641,7 +2641,7 @@ async function loadServiceSuggestions() {
   const top = Object.values(grp).filter(g => g.n > 1).sort((a, b) => b.n - a.n).slice(0, 8);
   const topHtml = top.length ? `<div style="padding:10px 0 6px;font-size:11px;font-weight:800;color:var(--muted);letter-spacing:.4px">MOST ASKED</div>`
     + top.map(g => `<div style="display:flex;gap:8px;padding:6px 0;border-top:1px solid var(--border);font-size:14px"><span style="flex:1;font-weight:700">${esc(g.t)}</span><span>${g.n}×</span></div>`).join('')
-    + `<div style="padding:14px 0 6px;font-size:11px;font-weight:800;color:var(--muted);letter-spacing:.4px">ALL — NEWEST FIRST</div>` : '';
+    + `<div style="padding:14px 0 6px;font-size:11px;font-weight:800;color:var(--muted);letter-spacing:.4px">ALL · NEWEST FIRST</div>` : '';
   const when = d => new Date(d).toLocaleString('en-CA', { timeZone: 'America/Toronto', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
   const tag = (txt, bg, fg) => `<span style="margin-left:6px;font-size:11px;font-weight:800;border-radius:100px;padding:1px 8px;background:${bg};color:${fg}">${txt}</span>`;
   const btn = (id, st, label) => `<button onclick="setServiceSuggestion(${Number(id)},'${st}')" style="padding:4px 10px;border-radius:8px;border:1px solid var(--border);background:transparent;color:var(--text);font-size:12px;font-weight:700;cursor:pointer">${label}</button>`;
@@ -2711,7 +2711,7 @@ async function loadActivityTab(tab) {
   }
 }
 
-// Jobs: latest 20 ACTIVE member jobs (type job, status open/claimed — no cancelled, expired, completed or paused;
+// Jobs: latest 20 ACTIVE member jobs (type job, status open/claimed: no cancelled, expired, completed or paused;
 // Roman, 29 Nov). Help requests have their own tab; agency, imported, chat and private-offer rows aren't shown.
 async function _actJobsHtml(suspendedIds) {
   const { data: jobs, error } = await sb.from('tasks')
@@ -2772,7 +2772,7 @@ async function _actJobsHtml(suspendedIds) {
   }).join('');
 }
 
-// Helper Requests: latest 20 ACTIVE "contact a helper" requests (tasks.type = help_offer, status open/claimed —
+// Helper Requests: latest 20 ACTIVE "contact a helper" requests (tasks.type = help_offer, status open/claimed -
 // no cancelled or completed; Roman, 29 Nov). Poster = member asking, doer = helper asked.
 async function _actRequestsHtml(suspendedIds) {
   const { data: reqs, error } = await sb.from('tasks')
@@ -3207,12 +3207,12 @@ async function sendNotification() {
 // ── AUTH STATE HANDLER ──
 // Supabase v2 fires INITIAL_SESSION (possibly null) before the OAuth code
 // exchange completes, then SIGNED_IN once tokens are ready. TOKEN_REFRESHED
-// and USER_UPDATED fire silently in the background — ignore them.
+// and USER_UPDATED fire silently in the background: ignore them.
 // dashboardReady prevents the loading screen from flashing on every event
 // once the dashboard is already showing.
 let dashboardReady = false;
 // dashboardStarting (15 Oct 2026): INITIAL_SESSION and SIGNED_IN can both arrive while checkAdmin() is still
-// running — without this flag both passed the dashboardReady check and the whole dashboard loaded twice (42 calls instead of 21).
+// running: without this flag both passed the dashboardReady check and the whole dashboard loaded twice (42 calls instead of 21).
 let dashboardStarting = false;
 
 show('screen-loading');
@@ -3221,7 +3221,7 @@ sb.auth.onAuthStateChange(async (_event, session) => {
   if (_event === 'TOKEN_REFRESHED' || _event === 'USER_UPDATED') return;
 
   if (session) {
-    if (dashboardReady || dashboardStarting) return; // already showing / already starting — do nothing
+    if (dashboardReady || dashboardStarting) return; // already showing / already starting: do nothing
     dashboardStarting = true;
     show('screen-loading');
     try {
@@ -3237,7 +3237,7 @@ sb.auth.onAuthStateChange(async (_event, session) => {
       populateUser(session.user);
       show('screen-dashboard');
       // protected (admin) ids first, so no list renders a Suspend button for an admin account.
-      // Chained, not awaited — Supabase advises against awaiting calls inside onAuthStateChange.
+      // Chained, not awaited: Supabase advises against awaiting calls inside onAuthStateChange.
       loadProtectedIds().finally(refreshAll);
     } catch (err) {
       console.error('Auth handler error:', err);
