@@ -252,7 +252,11 @@ function appGuestStart(){
     }catch(e){}},150);
   }
   // A message left before a reload (account deleted in the app, js/settings.js), shown once on the guest map
-  try{const t=sessionStorage.getItem('yoodle_reload_toast');if(t){sessionStorage.removeItem('yoodle_reload_toast');setTimeout(()=>toast(t),400);}}catch(e){}
+  try{
+    const t=JSON.parse(sessionStorage.getItem('yoodle_reload_toast')||'null');
+    sessionStorage.removeItem('yoodle_reload_toast');
+    if(t&&t.msg&&Date.now()-t.ts<60000)setTimeout(()=>toast(t.msg),400); // only right after the reload, never a stale one
+  }catch(e){}
   // Pins as soon as the guest data is in. The welcome card waits for the app texts, so an app_text override of guest.app.welcome shows.
   const pinsReady=guestMapLoad().then(rows=>{
     if(!window._appGuest)return null;
@@ -261,9 +265,14 @@ function appGuestStart(){
     return rows;
   });
   // Real category list from Supabase (works signed out), so the guest Filter and the job pin emojis match the member map.
-  // Loaded alongside, never holding up the pins; redraw once both are in (only the emojis can change).
+  // Loaded alongside, never holding up the pins. Once both are in: update only the pins whose emoji changed (in place, so
+  // no blink and taps keep working), and an open Filter sheet.
   if(typeof ysLoadCats==='function')Promise.all([pinsReady,ysLoadCats()]).then(([rows])=>{
-    if(rows&&window._appGuest&&map){guestDrawPins(map,rows);guestApplyFilter();}
+    if(!rows||!window._appGuest)return;
+    let changed=false;
+    _gmMarkers.forEach(mk=>{const el=mk.getElement(),h=_gmPinHtml(el._gmGroup);if(el.innerHTML!==h){el.innerHTML=h;changed=true;}});
+    if(changed)guestApplyFilter(); // the new pin element lost its glow/fade class
+    if(document.getElementById('hs-ov')?.classList.contains('open')&&typeof hsRenderGrid==='function')hsRenderGrid();
   }).catch(()=>{});
   return true;
 }
