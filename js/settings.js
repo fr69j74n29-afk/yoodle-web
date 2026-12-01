@@ -23,9 +23,16 @@ async function confirmDeleteAccount(){
   try{Object.keys(localStorage).filter(k=>k.startsWith('yoodle')&&k!=='yoodle-theme').forEach(k=>localStorage.removeItem(k));}catch(e){}
   closeDeleteAccount();btn.textContent='Delete forever';
   oneSignalLogout();
-  window._agReloadToast='Your account has been deleted'; // the app reloads into guest mode on sign-out (js/guest-map.js): show it after the reload
-  try{await sb.auth.signOut();}catch(e){}
-  window._agReloadToast=null;
-  me=null;myProfileId=null;_myNameCache=null;showAuthScreen();
+  // App (and staging ?app=1): signing out reloads into guest mode (js/guest-map.js), possibly while signOut() is still
+  // running, so leave the message for after the reload first.
+  const appGuest=typeof _appGuestCtx==='function'&&_appGuestCtx();
+  if(appGuest){try{sessionStorage.setItem('yoodle_reload_toast','Your account has been deleted');}catch(e){}}
+  // signOut() returns {error} (doesn't throw) and keeps the session if the logout call fails (network, 5xx):
+  // then drop the session on this device only, so a deleted member is never left signed in here.
+  let so;try{so=await sb.auth.signOut();}catch(e){so={error:e};}
+  if(so&&so.error){try{await sb.auth.signOut({scope:'local'});}catch(e){}}
+  me=null;myProfileId=null;_myNameCache=null;
+  if(appGuest){location.reload();return;} // start clean in guest mode (if the sign-out event hasn't reloaded already)
+  showAuthScreen();
   toast('Your account has been deleted');
 }

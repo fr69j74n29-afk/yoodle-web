@@ -227,7 +227,6 @@ let _agStarted=false, _agSetupTimer=null;
 function appGuestStart(){
   if(me||!_appGuestCtx())return false;
   if(window._agHadMember){ // signed out after using the app: start clean (no member pins or data left)
-    try{if(window._agReloadToast)sessionStorage.setItem('yoodle_reload_toast',window._agReloadToast);}catch(e){} // e.g. "account deleted", shown after the reload
     location.reload();return true;
   }
   // Already in guest mode (getSession and INITIAL_SESSION both report "signed out" on load, and showAuthScreen() ran in
@@ -252,14 +251,20 @@ function appGuestStart(){
       updateCircleOverlay();
     }catch(e){}},150);
   }
+  // A message left before a reload (account deleted in the app, js/settings.js), shown once on the guest map
   try{const t=sessionStorage.getItem('yoodle_reload_toast');if(t){sessionStorage.removeItem('yoodle_reload_toast');setTimeout(()=>toast(t),400);}}catch(e){}
-  // Real category list from Supabase (works signed out), so the guest Filter and the job pin emojis match the member map.
-  // The welcome card waits for the app texts, so an app_text override of guest.app.welcome shows.
-  Promise.all([guestMapLoad(),typeof ysInit==='function'?ysInit().catch(()=>{}):null]).then(([rows])=>{
-    if(!window._appGuest)return;
+  // Pins as soon as the guest data is in. The welcome card waits for the app texts, so an app_text override of guest.app.welcome shows.
+  const pinsReady=guestMapLoad().then(rows=>{
+    if(!window._appGuest)return null;
     if(map){guestDrawPins(map,rows);guestApplyFilter();}
     _agWelcome();
+    return rows;
   });
+  // Real category list from Supabase (works signed out), so the guest Filter and the job pin emojis match the member map.
+  // Loaded alongside, never holding up the pins; redraw once both are in (only the emojis can change).
+  if(typeof ysLoadCats==='function')Promise.all([pinsReady,ysLoadCats()]).then(([rows])=>{
+    if(rows&&window._appGuest&&map){guestDrawPins(map,rows);guestApplyFilter();}
+  }).catch(()=>{});
   return true;
 }
 function appGuestEnd(){
