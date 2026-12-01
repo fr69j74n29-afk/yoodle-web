@@ -2,7 +2,7 @@
 // Part of the app's main code (split out of index.html, 25 Nov 2026). Classic script, same global scope as the
 // other js/ files: see js/README.md for the load order and how to add code.
 
-function showAuthScreen(){_notifs=[];renderNotifBadge();closeOv('nt-sheet');myViewStats=null;renderViewBadge();closeViewPanel();document.getElementById('view-auth').style.display='flex';document.getElementById('view-main').style.display='none';}
+function showAuthScreen(){_notifs=[];renderNotifBadge();closeOv('nt-sheet');myViewStats=null;renderViewBadge();closeViewPanel();document.getElementById('view-auth').style.display='flex';document.getElementById('view-main').style.display='none';document.documentElement.classList.add('on-landing');}
 
 let _appStartedFor=null;
 function _startApp(session){
@@ -12,7 +12,7 @@ function _startApp(session){
   showApp();
 }
 async function showApp(){
-  document.getElementById('view-auth').style.display='none';
+  document.getElementById('view-auth').style.display='none';document.documentElement.classList.remove('on-landing');
   const m=document.getElementById('view-main');m.style.display='flex';m.style.flexDirection='column';
   // Container just became visible — Leaflet needs to recalc tile positions.
   // The start-up loadJobs() below waits for this resize + radius sync, so it runs once with the right ring size.
@@ -33,6 +33,7 @@ async function showApp(){
     setTimeout(()=>{_mapResize();_mapSetView(_lat,_lng,_hasSavedZoom?_z:map.getZoom());updateCircleOverlay();},600);
   }else _viewReadyRes();
   setAvatar();
+  if(window.dsCheck)dsCheck(); // YoodleTrust device signals (js/device-signals.js), fire-and-forget; before the suspension gate on purpose
   if(await startupChecks())return; // suspended — stop here (profile, gates, demo, blocks in one round trip)
   await Promise.race([_viewReady,new Promise(r=>setTimeout(r,1000))]); // map resized + ring synced (max 1 s)
   loadJobs(); // the one start-up load (before: a 2nd load also ran from the resize timer)
@@ -46,7 +47,10 @@ async function showApp(){
   // Permissions API may be absent on older iOS Safari (<16) → try/catch falls back
   // to today's tap-to-locate behaviour.
   try{
-    if(!isDemoAccount&&navigator.permissions&&navigator.geolocation&&!_restoreCachedGps()){
+    const _GP=IS_NATIVE&&window.Capacitor.Plugins.Geolocation; // app: ask iOS/Android, not WebKit's own permission state
+    if(_GP&&!isDemoAccount&&!_restoreCachedGps()){
+      _GP.checkPermissions().then(p=>{if(p&&p.location==='granted')locateUser(true);}).catch(()=>{});
+    }else if(!IS_NATIVE&&!isDemoAccount&&navigator.permissions&&navigator.geolocation&&!_restoreCachedGps()){
       navigator.permissions.query({name:'geolocation'}).then(p=>{
         if(p.state==='granted')locateUser(true);
       }).catch(()=>{});

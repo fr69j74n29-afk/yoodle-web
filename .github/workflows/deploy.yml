@@ -6,12 +6,20 @@
 # the commented source in the repo is unchanged. All other files are published as they are.
 # Staging copy: <meta name="robots" content="noindex,nofollow"> is added to every page; robots.txt (main) disallows /staging/.
 # This file must be the same on main and staging (whichever branch is pushed, its copy of this file runs).
+# Checks first (.github/workflows/checks.yml): the site only updates if they pass for the pushed commit.
+# Emergency only (e.g. an outside service is down and blocks the smoke test while a fix must go out):
+#   Actions → Deploy site → Run workflow → tick "skip checks". Say so in the team chat, and re-run the checks afterwards.
 name: Deploy site
 
 on:
   push:
     branches: [main, staging]
   workflow_dispatch:
+    inputs:
+      skip_checks:
+        description: 'Emergency: deploy without running the checks first'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -23,7 +31,13 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  checks:
+    if: ${{ !inputs.skip_checks }}
+    uses: ./.github/workflows/checks.yml
+
   deploy:
+    needs: checks
+    if: ${{ !cancelled() && (needs.checks.result == 'success' || (needs.checks.result == 'skipped' && inputs.skip_checks)) }}
     runs-on: ubuntu-latest
     environment:
       name: github-pages
@@ -49,7 +63,7 @@ jobs:
           build() {
             src="$1"; out="$2"
             mkdir -p "$out"
-            (cd "$src" && tar --exclude=./.git --exclude=./.github --exclude=./docs --exclude=./supabase -cf - .) | tar -xf - -C "$out"
+            (cd "$src" && tar --exclude=./.git --exclude=./.github --exclude=./docs --exclude=./supabase --exclude=./mobile -cf - .) | tar -xf - -C "$out"
             npx --yes html-minifier-terser@7.2.0 --collapse-whitespace --conservative-collapse --remove-comments --minify-css true --minify-js true -o "$out/index.html" "$out/index.html"
             echo "$out/index.html: $(wc -c < "$src/index.html") -> $(wc -c < "$out/index.html") bytes"
             # js/*.js (feature files split out of index.html, e.g. js/home-services.js). Top-level names are kept (index.html calls them by name).

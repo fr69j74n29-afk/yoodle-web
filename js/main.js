@@ -76,7 +76,13 @@ window.addEventListener('DOMContentLoaded', () => {
     });
   });
 
-  sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON);
+  // App: PKCE flow, so the deep link carries a one-time ?code= (exchanged below) instead of tokens in the URL. Website: unchanged.
+  // App (24 Nov 2026): the session is kept in native storage (@capacitor/preferences), which iOS never clears, instead of
+  // the web view's localStorage, which iOS can clear when the phone is low on space. App builds without the plugin keep localStorage.
+  sb = IS_NATIVE
+    ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON, {auth:{flowType:'pkce',detectSessionInUrl:false,...(_nativeAuthStorage()?{storage:_nativeAuthStorage()}:{})}})
+    : window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON);
+  if(IS_NATIVE)_nativeAuthInit();
   if(window._renewToken)handleRenewLink(window._renewToken);
   loadVerifiedIds(); // ID verified badges (public list, signed in or not)
   // Start-up once per signed-in user. Supabase also fires auth events on token refresh (~hourly) and tab focus,
@@ -85,6 +91,7 @@ window.addEventListener('DOMContentLoaded', () => {
   sb.auth.getSession().then(({data:{session}})=>{
     if(session)return _startApp(session);
     if(window.trackLandingVisit)trackLandingVisit(); // landing visitors → sign-in rate (js/landing-visits.js)
+    if(window.guestPreviewInit)guestPreviewInit(); // guest map preview on the landing page (js/guest-map.js)
     // Signed out and came from the expiry email: edit → ask to sign in; post → open the guest post form
     try{
       const d=JSON.parse(localStorage.getItem('yoodle_job_land')||'null');
@@ -94,6 +101,6 @@ window.addEventListener('DOMContentLoaded', () => {
   });
   sb.auth.onAuthStateChange((_e,session)=>{
     if(session)_startApp(session);
-    else{me=null;_appStartedFor=null;showAuthScreen();}
+    else{me=null;_appStartedFor=null;if(window.dsSignedOut)dsSignedOut();showAuthScreen();if(window.guestPreviewInit)guestPreviewInit();}
   });
 });

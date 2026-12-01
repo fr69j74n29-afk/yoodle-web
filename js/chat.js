@@ -4,6 +4,7 @@
 
 async function openChat(taskId,title,otherName,posterId,otherId,otherRating,convId){
   if(window.ctChatReset)ctChatReset(); // Connect button (js/contacts.js): forget the previous chat
+  document.getElementById('chat-modal').classList.remove('team-chat'); // set again below for Yoodle team chats
   if(window.yoodiOwnsChat&&yoodiOwnsChat(posterId,otherId))return yoodiOpenChat(convId,taskId); // Yoodi chat (js/yoodi.js)
   if(window.supportOwnsChat&&supportOwnsChat(posterId,otherId,title))return supportOpenChat(convId,taskId); // Contact support chat (js/support-chat.js)
   if(window.supportOnClose)supportOnClose(); // any other chat: leave support mode
@@ -14,6 +15,9 @@ async function openChat(taskId,title,otherName,posterId,otherId,otherRating,conv
   const avEl=document.getElementById('chat-av');
   const initial=((otherName||'?')[0]).toUpperCase();
   avEl.textContent=initial;
+  const isTeam=!!(window.teamOwnsChat&&teamOwnsChat(otherId)); // "Yoodle team" avatar (js/support-chat.js)
+  document.getElementById('chat-modal').classList.toggle('team-chat',isTeam);
+  if(isTeam)avEl.innerHTML=TEAM_ICON;
   const otherEl=document.getElementById('chat-other');
   otherEl.innerHTML=`${esc(otherName)}${idvChip(otherId,true)}${esc(ratingStr)}<span style="font-size:11.5px;opacity:.5;margin-left:4px">›</span>`;
   openOv('chat-modal');
@@ -105,7 +109,7 @@ async function loadChatMessages(quiet){
     const sh=window.supportMsgHtml?supportMsgHtml(m,isMe):null;if(sh)return sh; // Contact support bubbles (js/support-chat.js)
     const isSys=m.body?.startsWith('✅')||m.body?.startsWith('↩️')||m.body?.startsWith('🚫')||m.body?.startsWith('🎉')||m.body?.startsWith('Thanks for');
     if(isSys&&!isMe)return`<div style="text-align:center;margin:10px 0"><span style="font-size:13.5px;color:var(--muted);font-weight:700;background:var(--surface2);padding:5px 14px;border-radius:100px">${linkify(esc(m.body||''))}</span></div>`;
-    return`<div data-mid="${esc(m.id)}" data-me="${isMe?1:0}" style="display:flex;justify-content:${isMe?'flex-end':'flex-start'};margin-bottom:10px"><div style="max-width:75%;padding:10px 14px;border-radius:${isMe?'18px 18px 4px 18px':'18px 18px 18px 4px'};background:${isMe?'var(--btn-a)':'var(--surface2)'};color:${isMe?'#fff':'var(--text)'};font-size:14px;font-weight:600;line-height:1.4">${window.ctOfferBubble?ctOfferBubble(m,isMe):linkify(esc(m.body||''))}<div style="font-size:11.5px;opacity:.6;margin-top:4px;text-align:right">${timeAgo(m.created_at)}</div></div></div>`;
+    return`<div data-mid="${esc(m.id)}" data-me="${isMe?1:0}" style="display:flex;justify-content:${isMe?'flex-end':'flex-start'};margin-bottom:10px"><div style="max-width:75%;padding:10px 14px;border-radius:${isMe?'18px 18px 4px 18px':'18px 18px 18px 4px'};background:${isMe?'var(--btn-a)':'var(--surface2)'};color:${isMe?'#fff':'var(--text)'};font-size:14px;font-weight:600;line-height:1.4"><div style="white-space:pre-wrap;overflow-wrap:anywhere">${window.ctOfferBubble?ctOfferBubble(m,isMe):linkify(esc(m.body||''))}</div><div style="font-size:11.5px;opacity:.6;margin-top:4px;text-align:right">${timeAgo(m.created_at)}</div></div></div>`;
   }).join('');
   if(window.rxDecorate)rxDecorate(el); // 👍 👎 reactions (js/reactions.js)
   if(window.ctChatMsgs)ctChatMsgs(data); // Connect button needs both people to have written (js/contacts.js)
@@ -152,11 +156,14 @@ function _pushReady(){
   return window.Notification?.permission==='granted';
 }
 function maybeAskPushAfterSend(){
-  const iosBrowser=isIos()&&!isInStandaloneMode();
+  const iosBrowser=isIos()&&!isInStandaloneMode(); // always false in the app (it counts as installed)
   try{
-    if(_pushReady())return;
-    if(!iosBrowser&&!window.Notification)return;            // browser can't do push at all
-    if(window.Notification?.permission==='denied')return;   // can't re-ask; Profile explains the fix
+    if(IS_NATIVE){if(npPermission()!=='default')return;}  // app: ask only if never asked (allowed, or Profile explains the fix)
+    else{
+      if(_pushReady())return;
+      if(!iosBrowser&&!window.Notification)return;            // browser can't do push at all
+      if(window.Notification?.permission==='denied')return;   // can't re-ask; Profile explains the fix
+    }
     if(document.getElementById('push-ask'))return;
     const k='yoodle_push_ask',last=+(localStorage.getItem(k)||0);
     if(Date.now()-last<7*864e5)return;
@@ -186,7 +193,7 @@ async function claimFromChat(taskId){
   const pid=myProfileId||me.id;
   const{error}=await sb.from('tasks').update({status:'claimed',doer_id:pid}).eq('id',taskId);
   if(error)return toast('❌ '+error.message);
-  toast('🎉 Job claimed!');
+  toast('🎉 Job claimed!');tabDirty('myjobs');
   // refresh action buttons
   const{data:task}=await sb.from('tasks').select('status,poster_id,doer_id').eq('id',taskId).single();
   const actionsEl=document.getElementById('chat-actions');

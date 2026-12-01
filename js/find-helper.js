@@ -65,8 +65,9 @@ function hsRenderGrid(){
 }
 function _hsInList(){return document.getElementById('app-list')?.classList.contains('active');}
 function fsStep(s){
-  ['start','help','pro','become','svc'].forEach(x=>document.getElementById('fs-'+x)?.classList.toggle('on',x===s));
+  ['start','help','pro','become','svc','suggest'].forEach(x=>document.getElementById('fs-'+x)?.classList.toggle('on',x===s));
   if(s==='svc'&&window.hsvcFilterGrid)hsvcFilterGrid(); // 💲 Fixed-price services (js/home-services.js)
+  if(s==='suggest'&&window.hsvcSuggestOpen)hsvcSuggestOpen(); // "Missing a service? Suggest one →" (js/home-services.js, 27 Nov 2026)
   if(s==='help')hsRenderGrid();
   if(s==='pro')psRenderGrid();
   if(s==='become'){const g=document.getElementById('fs-go');if(g){g.disabled=false;g.textContent='Continue';}}
@@ -83,6 +84,8 @@ function fsClear(){if(psTrade)psPick(null);else hsPick(null);}
 async function fsBecomePro(){
   const g=document.getElementById('fs-go');if(g){g.disabled=true;g.textContent='Opening…';}
   try{if(sb&&me)await Promise.race([sb.rpc('log_search',{p_category:'pro:become',p_helpers:null,p_radius:Math.round(RADIUS_KM)||0}),new Promise(r=>setTimeout(r,1200))]);}catch(e){}
+  // App: open it in the in-app browser sheet (a page navigation would be thrown out to Safari) and reset the button
+  if(IS_NATIVE){window.open('https://pro.yoodle.ca/');if(g){g.disabled=false;g.textContent='Continue';}return;}
   window.location.href='https://pro.yoodle.ca/';
 }
 function hsPick(k){
