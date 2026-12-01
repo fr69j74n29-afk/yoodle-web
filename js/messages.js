@@ -7,25 +7,31 @@ async function loadMessages(){
   if(!sb||!me){el._tabHtml=null;el.innerHTML=emptyState('🔌','Connect Supabase','Add credentials to see messages');return;}
   const pid=myProfileId||me.id;
   tabBegin('messages',el); // last list stays on screen while this reloads (js/core-state.js)
+  const lid=tabCache.messages.seq;
 
   let{data,error}=await sb.rpc('get_conversations',{user_id:pid});
+  if(!tabCurrent('messages',lid))return; // a newer load started meanwhile: its result wins
   if(error){tabError('messages',el,emptyState('😕','Error loading messages',esc(error.message)));return;}
   data=data||[];
-  if(window.YOODI&&YOODI.disabled)data=data.filter(t=>t.task_type!=='yoodi_chat'); // Yoodi switched off by an admin (js/yoodi.js)
-  tabCache.messages.sig=tabConvSig(data); // refreshUnreadCount() compares against this (js/core-state.js)
-  // nav dot from the same data, every chat counted (contact chats too). Set before the "no chats" return, or a stale dot stays on.
+  tabCache.messages.sig=tabConvSig(data); // all rows, as refreshUnreadCount() compares (js/core-state.js)
+  data=convReachable(data); // Yoodi switched off by an admin (js/yoodi.js): her chat isn't listed or counted
+  // nav dot from the same data, every listed chat counted (contact chats too). Set before the "no chats" return, or a stale dot stays on.
   _setMessageBadge(data.some(c=>c.has_unread));
 
   // Contact chats (task_type 'direct') aren't in Chats: they're shown in the Contacts tab (js/contacts.js), which
   // loads its friend list only when tapped (Rhea, 27 Nov; idea board #9). task_type comes from get_conversations
   // (migration 20261127_002); until that's applied, one small tasks lookup tells them apart.
-  let isDirect=t=>t.task_type==='direct';
-  if(data.length&&!('task_type' in data[0])){
-    const{data:dt}=await sb.from('tasks').select('id').eq('type','direct').in('id',[...new Set(data.map(t=>t.task_id))]);
-    const ids=new Set((dt||[]).map(r=>r.id));isDirect=t=>ids.has(t.task_id);
+  // Without js/contacts.js (live site: Contacts held back) there's no Contacts tab, so contact chats stay in Chats.
+  if(window.ctSetChats){
+    let isDirect=t=>t.task_type==='direct';
+    if(data.length&&!('task_type' in data[0])){
+      const{data:dt}=await sb.from('tasks').select('id').eq('type','direct').in('id',[...new Set(data.map(t=>t.task_id))]);
+      if(!tabCurrent('messages',lid))return;
+      const ids=new Set((dt||[]).map(r=>r.id));isDirect=t=>ids.has(t.task_id);
+    }
+    ctSetChats(data.filter(isDirect)); // last message + unread for each contact, and the Contacts tab dot
+    data=data.filter(t=>!isDirect(t));
   }
-  if(window.ctSetChats)ctSetChats(data.filter(isDirect)); // last message + unread for each contact, and the Contacts tab dot
-  data=data.filter(t=>!isDirect(t));
   if(!data.length){tabShow('messages',el,emptyState('💬','No conversations yet',window.ctSetChats?'Express interest in a job to start messaging. Chats with your contacts are under Contacts.':'Express interest in a job to start messaging'));return;}
 
   const html=data.map(t=>{

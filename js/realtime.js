@@ -24,7 +24,7 @@ async function refreshUnreadCount(){
   if(!sb||!me)return;
   const pid=myProfileId||me.id;
   const{data}=await sb.rpc('get_conversations',{user_id:pid});
-  const hasAny=(data||[]).some(c=>c.has_unread);
+  const hasAny=convReachable(data).some(c=>c.has_unread); // only chats the member can open (js/core-state.js), or the dot could never clear
   _setMessageBadge(hasAny);
   if(data&&tabConvSig(data)!==tabCache.messages.sig)tabDirty('messages'); // Messages list is out of date: reload on the next visit
 }

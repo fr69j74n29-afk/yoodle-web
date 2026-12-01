@@ -8,6 +8,7 @@ async function loadMyJobs(){
   if(!sb||!me){g._tabHtml=null;g.innerHTML=emptyState('🔌','Connect Supabase','Add credentials to see your jobs');return;}
   const pid=myProfileId||me.id;
   tabBegin('myjobs',g); // last list stays on screen while this reloads (js/core-state.js)
+  const lid=tabCache.myjobs.seq;
   const expSince=new Date(Date.now()-30*24*60*60*1000).toISOString();
   const[postedRes,appRes,hoRes,_vs]=await Promise.all([
     // open/paused/claimed + jobs that expired in the last 30 days (so the poster can still see applicants, renew or archive)
@@ -18,6 +19,7 @@ async function loadMyJobs(){
     sb.from('tasks').select('*,profiles!tasks_poster_id_fkey(id,name,rating,avatar_color)').eq('doer_id',pid).eq('type','help_offer').in('status',['claimed']).order('created_at',{ascending:false}),
     loadViewStats() // views per posted job (also refreshes the top-bar badge)
   ]);
+  if(!tabCurrent('myjobs',lid))return; // a newer load started meanwhile: its result wins
   const jobViews=_vs?.jobs||{};
   const err=postedRes.error||appRes.error;
   if(err){tabError('myjobs',g,emptyState('😕','Error',esc(err.message)));return;}

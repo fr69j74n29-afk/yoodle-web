@@ -445,10 +445,15 @@ function hsvcSuggestSend(){
   var t=(i&&i.value||'').replace(/\s+/g,' ').trim();
   if(!t){if(i)i.focus();return;}
   if(typeof sb==='undefined'||!sb||typeof me==='undefined'||!me){toast('Please sign in to send a suggestion.');return;}
-  sb.from('service_suggestions').insert({text:t.slice(0,80)})
-    .then(function(r){if(r&&r.error)console.warn('[hsvc] suggest',r.error.message);},function(e){console.warn('[hsvc] suggest',e&&e.message||e);});
-  toast('✨ Thanks! We got your suggestion.');
-  fsStep('svc');
+  var b=document.getElementById('fs-sugg-go');if(b){if(b.disabled)return;b.disabled=true;} // no double send (Enter + button)
+  // Thanks only once it's saved; on failure the text stays so the member can try again
+  var fail=function(m){if(b)b.disabled=false;console.warn('[hsvc] suggest',m);toast('❌ Couldn’t send your suggestion. Please try again.');};
+  sb.from('service_suggestions').insert({text:t.slice(0,80)}).then(function(r){
+    if(r&&r.error)return fail(r.error.message);
+    if(b)b.disabled=false;if(i)i.value='';
+    toast('✨ Thanks! We got your suggestion.');
+    fsStep('svc');
+  },function(e){fail(e&&e.message||e);});
 }
 function hsvcFilterGrid(){
   var el=document.getElementById('fs-svc-grid');if(!el)return;
