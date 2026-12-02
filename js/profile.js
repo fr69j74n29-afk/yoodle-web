@@ -9,7 +9,7 @@ async function loadProfile(){
   const av=document.getElementById('pav');
   if(url){av.innerHTML=`<img src="${url}" alt="" style="width:100%;height:100%;object-fit:cover">`;}
 if(!sb)return;
-const{data:prof}=await sb.from('profiles').select('bio,rating,task_count,name,visible_on_map,last_lat,last_lng,helper_address,avatar_color,helper_categories,helper_expires_at,helper_bio,helper_rate,helper_rate_type').eq('id',myProfileId||me.id).maybeSingle();
+const{data:prof}=await myProfile('bio,rating,task_count,name,visible_on_map,last_lat,last_lng,helper_address,avatar_color,helper_categories,helper_expires_at,helper_bio,helper_rate,helper_rate_type'); // js/core-state.js
 const name=prof?.name||authName;
 document.getElementById('pnm').textContent=name;
 document.getElementById('p-bio').value=prof?.bio||'';

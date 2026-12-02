@@ -3,7 +3,7 @@
 // other js/ files: see js/README.md for the load order and how to add code.
 
 // ── REPORT · BLOCK · TERMS · SUSPENSION ──
-let hiddenUserIds=new Set();   // blocked either way (server list) — hidden everywhere
+let hiddenUserIds=new Set();   // blocked either way (server list): hidden everywhere
 let iBlockedIds=new Set();     // people I blocked (can unblock)
 let activeChatOtherName='';
 let _report=null, _blockTarget=null;
@@ -52,7 +52,7 @@ function applyDemo(isDemo){
 function demoLocationNote(){
   // Still triggers the normal location permission prompt, but never moves the map
   try{navigator.geolocation&&navigator.geolocation.getCurrentPosition(()=>{},()=>{},{timeout:5000});}catch(e){}
-  toast('📍 Demo account — showing Toronto. Yoodle currently serves the GTA.');
+  toast('📍 Demo account. Showing Toronto. Yoodle currently serves the GTA.');
 }
 
 async function checkAccountGates(){
@@ -68,6 +68,7 @@ async function checkAccountGates(){
 }
 // true = suspended (suspended screen shown, caller must stop); Terms prompt shown if not yet accepted
 function applyGates(susp,tp,tpErr){
+  if(!me)return false; // signed out while the check was running: no gate over the landing page
   if(susp===true){document.getElementById('suspended-gate').style.display='flex';return true;}
   if(!tpErr&&tp&&!tp.terms_accepted_at)document.getElementById('terms-gate').style.display='flex';
   return false;
@@ -80,7 +81,7 @@ async function startupChecks(){
   let r=null;
   try{
     r=await Promise.all([
-      sb.from('profiles').select('id,terms_accepted_at,is_demo,helper_lat,helper_lng,helper_address').eq('id',me.id).maybeSingle(),
+      myProfile('id,terms_accepted_at,is_demo,helper_lat,helper_lng,helper_address',me.id), // location fields via profile_location() (js/core-state.js)
       sb.rpc('am_i_suspended'),
       sb.rpc('my_blocked_ids'),
       sb.from('blocks').select('blocked_id').eq('blocker_id',me.id)
@@ -107,7 +108,7 @@ async function startupChecks(){
     if(_needHome){_needHome=false;userLat=_hl;userLng=_hg;_mapSetView(_hl,_hg,map?map.getZoom():13);}
     setTimeout(()=>_centerOnHome(_hl,_hg,50),700);
   }else if(!profErr&&!isDemoAccount&&locationSource!=='gps'){
-    // No saved location and no GPS → home base is required (a map view saved in this browser doesn't count —
+    // No saved location and no GPS → home base is required (a map view saved in this browser doesn't count -
     // the old Toronto default was saved for every visitor). Sits under the Terms screen until that's accepted.
     _needHome=true;openHomeGate();
   }
@@ -120,5 +121,5 @@ async function acceptTerms(){
   btn.disabled=false;btn.textContent='I agree';
   if(error)return toast('❌ '+error.message);
   document.getElementById('terms-gate').style.display='none';
-  toast('✅ Thanks — welcome to Yoodle!');
+  toast('✅ Thanks. Welcome to Yoodle!');
 }

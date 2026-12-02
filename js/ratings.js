@@ -55,7 +55,7 @@ async function loadPendingRatings(){
 
   const ratedIds=new Set((alreadyRated||[]).map(r=>r.task_id));
 
-  // Build pending list — exclude already rated
+  // Build pending list: exclude already rated
   const pending=[];
   (postedCompleted||[]).forEach(t=>{
     if(!ratedIds.has(t.id)) pending.push({taskId:t.id,title:t.title,price:t.price,ratedId:t.doer_id,otherName:doerNames[t.doer_id]||'Helper',role:'poster',prompt:'How did the helper do?'});
@@ -79,7 +79,7 @@ async function openRatingsSheet(){
   el.innerHTML=spin();
   const pending=await loadPendingRatings();
   if(!pending.length){
-    el.innerHTML=emptyState('⭐','All caught up!','No pending ratings — nice work!');
+    el.innerHTML=emptyState('⭐','All caught up!','No pending ratings. Nice work!');
     return;
   }
   el.innerHTML=pending.map((item,idx)=>`
@@ -109,7 +109,7 @@ function setSheetRating(idx,score,taskId,ratedId){
 }
 
 // Shared by the rating popup and the pending-ratings sheet.
-// Returns 'ok', 'dup' (already rated — unique violation 23505) or an error message.
+// Returns 'ok', 'dup' (already rated: unique violation 23505) or an error message.
 async function saveRating(taskId,ratedId,score){
   const pid=myProfileId||me.id;
   const{error}=await sb.from('ratings').insert({task_id:taskId,rater_id:pid,rated_id:ratedId,score});
@@ -136,7 +136,7 @@ async function submitSheetRating(idx,taskId,ratedId){
   // refresh badge + check if sheet is empty
   const pending=await loadPendingRatings();
   if(!pending.length){
-    document.getElementById('ratings-sheet-list').innerHTML=emptyState('⭐','All caught up!','No pending ratings — nice work!');
+    document.getElementById('ratings-sheet-list').innerHTML=emptyState('⭐','All caught up!','No pending ratings. Nice work!');
   }
 }
 

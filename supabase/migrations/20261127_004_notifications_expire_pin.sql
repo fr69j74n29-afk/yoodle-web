@@ -1,5 +1,5 @@
 -- ════════════════════════════════════════════════════════════════════════════
--- Notifications: gone after 3 days, delete now, pin to keep — 27 Nov 2026 (Rhea). App code: js/notifications.js.
+-- Notifications: gone after 3 days, delete now, pin to keep: 27 Nov 2026 (Rhea). App code: js/notifications.js.
 --
 -- - A notification leaves the bell 3 days after it arrived, read or not, and is deleted from the table.
 -- - Pinned ones stay until unpinned. Unpinning starts a fresh 3 days, as if it had just arrived

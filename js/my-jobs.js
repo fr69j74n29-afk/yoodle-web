@@ -3,21 +3,23 @@
 // other js/ files: see js/README.md for the load order and how to add code.
 
 async function loadMyJobs(){
-// Activity: one list — jobs I posted + jobs I'm helping with
+// Activity: one list: jobs I posted + jobs I'm helping with
   const g=document.getElementById('my-grid');
   if(!sb||!me){g._tabHtml=null;g.innerHTML=emptyState('🔌','Connect Supabase','Add credentials to see your jobs');return;}
   const pid=myProfileId||me.id;
   tabBegin('myjobs',g); // last list stays on screen while this reloads (js/core-state.js)
+  const lid=tabCache.myjobs.seq;
   const expSince=new Date(Date.now()-30*24*60*60*1000).toISOString();
   const[postedRes,appRes,hoRes,_vs]=await Promise.all([
     // open/paused/claimed + jobs that expired in the last 30 days (so the poster can still see applicants, renew or archive)
-    sb.from('tasks').select('*').eq('poster_id',pid).or(`status.in.(open,paused,claimed,offered),and(status.eq.expired,expires_at.gte.${expSince})`).not('type','in','(admin_note,direct,support_chat,yoodi_chat)').order('created_at',{ascending:false}), // chat threads aren't jobs
+    sb.from('tasks').select(TASK_COLS).eq('poster_id',pid).or(`status.in.(open,paused,claimed,offered),and(status.eq.expired,expires_at.gte.${expSince})`).not('type','in','(admin_note,direct,support_chat,yoodi_chat)').order('created_at',{ascending:false}).then(addTaskLocation), // chat threads aren't jobs
     // applications by this user with task details
-    sb.from('applications').select('id,status,created_at,tasks!inner(*,profiles!tasks_poster_id_fkey(id,name,rating,avatar_color))').eq('applicant_id',pid).in('status',['pending','assigned']).in('tasks.status',['open','paused','claimed']).order('created_at',{ascending:false}),
+    sb.from('applications').select(`id,status,created_at,tasks!inner(${TASK_COLS},profiles!tasks_poster_id_fkey(id,name,rating,avatar_color))`).eq('applicant_id',pid).in('status',['pending','assigned']).in('tasks.status',['open','paused','claimed']).order('created_at',{ascending:false}),
     // help_offer tasks where I'm the doer
-    sb.from('tasks').select('*,profiles!tasks_poster_id_fkey(id,name,rating,avatar_color)').eq('doer_id',pid).eq('type','help_offer').in('status',['claimed']).order('created_at',{ascending:false}),
+    sb.from('tasks').select(TASK_COLS+',profiles!tasks_poster_id_fkey(id,name,rating,avatar_color)').eq('doer_id',pid).eq('type','help_offer').in('status',['claimed']).order('created_at',{ascending:false}).then(addTaskLocation),
     loadViewStats() // views per posted job (also refreshes the top-bar badge)
   ]);
+  if(!tabCurrent('myjobs',lid))return; // a newer load started meanwhile: its result wins
   const jobViews=_vs?.jobs||{};
   const err=postedRes.error||appRes.error;
   if(err){tabError('myjobs',g,emptyState('😕','Error',esc(err.message)));return;}
@@ -27,6 +29,8 @@ async function loadMyJobs(){
     .filter(j=>j.status!=='offered'||window.ctPickContact) // private offers need js/contacts.js (held back on the live site)
     .sort((a,b)=>(a.status==='expired')-(b.status==='expired'));
   const apps=appRes.data||[], helpOfferTasks=hoRes.data||[];
+  await addTaskLocation({data:apps.map(a=>a.tasks).filter(Boolean)}); // jobs I applied to: exact once assigned, else the map's spot and area
+  if(!tabCurrent('myjobs',lid))return;
 
   if(!posted.length&&!apps.length&&!helpOfferTasks.length){tabShow('myjobs',g,emptyState('📋','Nothing here yet','Post a job, or browse the map to find one to help with.'));return;}
 
@@ -140,8 +144,8 @@ async function loadMyJobs(){
       actionBtn=appBadge;
     } else if(j.status==='paused'||j.status==='expired'){
       // Paused: off the map, chats stay open, clock keeps running. Expired: off the map.
-      // Both: Renew (pick an end date) · Review (if anyone's interested) · Archive (tap again) — Archive = cancelled, leaves Activity.
-      // data- attributes + one delegated listener (see bindMyJobsActions) — no inline onclick strings.
+      // Both: Renew (pick an end date) · Review (if anyone's interested) · Archive (tap again): Archive = cancelled, leaves Activity.
+      // data- attributes + one delegated listener (see bindMyJobsActions): no inline onclick strings.
       const appCount=applicantCounts[j.id]||0;
       const paused=j.status==='paused';
       const archiveMenu=`<button class="destructive" onclick="event.stopPropagation();tapConfirm(this,'Tap again to archive',()=>{closeAllCardMenus();archiveJob('${j.id}');})">Archive</button>`;
@@ -152,7 +156,7 @@ async function loadMyJobs(){
           ${archiveMenu}
         </div>
       </div>`;
-      actionBtn=`<div style="margin-top:8px;font-size:13.5px;color:var(--text2)">${paused?'Paused — not on the map. Chats stay open.':'Not on the map any more.'}${appCount>0?` <strong style="color:var(--purple)">${appCount} interested</strong>${paused?'':' — renew to chat with them.'}`:''}</div>
+      actionBtn=`<div style="margin-top:8px;font-size:13.5px;color:var(--text2)">${paused?'Paused. Not on the map. Chats stay open.':'Not on the map any more.'}${appCount>0?` <strong style="color:var(--purple)">${appCount} interested</strong>${paused?'':'. Renew to chat with them.'}`:''}</div>
       <div style="display:flex;gap:8px;margin-top:10px">
         <button data-act="renew" data-id="${esc(j.id)}" data-chosen="${j.end_date_chosen?1:0}" style="flex:1;padding:11px;border-radius:var(--radius-sm);font-family:'Nunito',sans-serif;font-size:14px;font-weight:800;cursor:pointer;background:linear-gradient(135deg,var(--btn-a),var(--btn-b));border:none;color:#fff">🔄 Renew</button>
         ${appCount>0?`<button data-act="review" data-id="${esc(j.id)}" data-title="${esc(j.title||'')}" style="flex:1;padding:11px;border-radius:var(--radius-sm);font-family:'Nunito',sans-serif;font-size:14px;font-weight:800;cursor:pointer;background:var(--surface2);border:1.5px solid var(--border);color:var(--text)">Review →</button>`:''}
@@ -256,7 +260,7 @@ async function pauseJob(jobId){
   const{data,error}=await sb.from('tasks').update({status:'paused'}).eq('id',jobId).eq('poster_id',myProfileId||me.id).eq('status','open').select('id');
   if(error)return toast('❌ '+error.message);
   if(!data||!data.length)return toast('This job can\u2019t be paused any more');
-  toast('⏸ Job paused — off the map. Renew when you want it back.');loadMyJobs();loadJobs();
+  toast('⏸ Job paused. Off the map. Renew when you want it back.');loadMyJobs();loadJobs();
 }
 
 // Archive an expired or paused job: closes it (status 'cancelled', same as Cancel Job) so it leaves Activity.
@@ -264,7 +268,7 @@ async function archiveJob(jobId){
   if(!sb||!me)return;
   const{data,error}=await sb.from('tasks').update({status:'cancelled'}).eq('id',jobId).eq('poster_id',myProfileId||me.id).in('status',['expired','paused']).select('id');
   if(error)return toast('❌ '+error.message);
-  if(!data||!data.length)return toast('❌ Could not archive — please try again');
+  if(!data||!data.length)return toast('❌ Could not archive. Please try again');
   toast('🗂️ Job archived.');loadMyJobs();loadJobs();
 }
 
@@ -293,7 +297,7 @@ async function handleRenewLink(token){
     }
   }catch(e){
     console.warn('renew link',e);
-    showRenewNote('❌ Could not renew right now — please try the link again in a minute.');
+    showRenewNote('❌ Could not renew right now. Please try the link again in a minute.');
   }
 }
 function showRenewNote(msg){

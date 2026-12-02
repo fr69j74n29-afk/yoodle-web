@@ -352,6 +352,7 @@ function yoodiAskBio(){yoodiOpen({text:'Can you help me tune up my helper bio? I
 async function yoodiInit(){
   await yoodiCheckOnline(true);     // first: if an admin switched her off, she never flashes up
   _ydMountFab();_ydMountShortcuts();
+  _ydPaintOnline(); // the check above ran before the button existed: show online / resting on it now
   if(!YOODI.pollTimer)YOODI.pollTimer=setInterval(function(){
     if(document.visibilityState==='visible'&&document.getElementById('app-map')?.classList.contains('active'))yoodiCheckOnline();
   },5*60*1000);

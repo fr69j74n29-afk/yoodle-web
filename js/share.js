@@ -34,7 +34,7 @@ async function shareMyHelperPage(d){
   const fromProfile=d===null;
   if(d===undefined||d instanceof Event)d=liveShareData;
   if(!d){
-    const{data}=await sb.from('profiles').select('helper_address,helper_categories').eq('id',myProfileId||me.id).maybeSingle();
+    const{data}=await myProfile('helper_address,helper_categories'); // js/core-state.js
     d={address:data?.helper_address,categories:data?.helper_categories};
   }
   const url=`https://yoodle.ca/helpers/${myProfileId||me.id}?s=share`;
@@ -63,7 +63,7 @@ async function shareOtherHelperPage(){
     // Pro card share: opens the profile in the app (no public /pros page yet)
     url=`https://yoodle.ca/?helper=${d.id}&s=pro`;
     const trades=(d.pro.trades||[]).map(k=>proTrade(k).label).join(', ')||'home services';
-    text=`Check out this local pro on Yoodle: ${d.pro.business?d.pro.business+' — ':''}${trades}${d.pro.area?` around ${d.pro.area}`:''}${d.pro.verified?' (verified licence)':''}. Contact free:`;
+    text=`Check out this local pro on Yoodle: ${d.pro.business?d.pro.business+', ':''}${trades}${d.pro.area?` around ${d.pro.area}`:''}${d.pro.verified?' (verified licence)':''}. Contact free:`;
   }else{
     url=`https://yoodle.ca/helpers/${d.id}?s=fwd`;
     const cats=(d.categories||[]).filter(c=>String(c).toLowerCase()!=='other');

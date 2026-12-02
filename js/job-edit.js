@@ -5,7 +5,7 @@
 // Edit Job location: only saved when a suggestion was picked (same rule as Post a Job)
 let editLat=null,editLng=null,editLocChanged=false;
 const editAddr=makeAddrSearch({sugId:'edit-loc-suggestions',statusId:'edit-loc-status',pickFn:'selectEditLocSuggestion',
-  noResults:'No addresses found — try a different search',format:jobAddrFormat});
+  noResults:'No addresses found. Try a different search',format:jobAddrFormat});
 function onEditLocInput(val){
   editLocChanged=true;editLat=null;editLng=null;
   const st=document.getElementById('edit-loc-status');
@@ -24,7 +24,7 @@ function selectEditLocSuggestion(i){
 
 async function openEditModal(jobId){
   window._editRenew=null;
-  const{data:j,error}=await sb.from('tasks').select('title,description,price,address,expires_at,end_date_chosen').eq('id',jobId).maybeSingle();
+  const{data:j,error}=await sb.from('tasks').select('id,title,description,price,expires_at,end_date_chosen').eq('id',jobId).maybeSingle().then(addTaskLocation); // address via task_location() (js/core-state.js)
   if(error||!j)return toast('❌ Could not load job');
   document.getElementById('edit-job-id').value=jobId;
   document.getElementById('edit-title').value=j.title||'';
@@ -56,7 +56,7 @@ async function saveEdit(){
     if(!d)return toast('Pick the last day for your job');
     Object.assign(upd,jobExpiryFields(d,jobExpiryPicked('edit-exp')),{expired_push_at:null});
   }
-  // Opened from the expiry email: saving also puts the job back up — 14 more days unless a date was picked (never shortens it)
+  // Opened from the expiry email: saving also puts the job back up: 14 more days unless a date was picked (never shortens it)
   const _rn=window._editRenew&&window._editRenew.id===jobId?window._editRenew:null;
   if(_rn){
     const kept=typeof _jx!=='undefined'&&_jx['edit-exp']&&_jx['edit-exp'].sel==='keep'; // "Keep current date" (only offered while the job is still up)
@@ -68,11 +68,11 @@ async function saveEdit(){
   }
   const{data:saved,error}=await sb.from('tasks').update(upd).eq('id',jobId).eq('poster_id',myProfileId||me.id).select('id');
   if(error)return toast('❌ '+error.message);
-  if(!saved||!saved.length)return toast('❌ Could not save changes — please try again');
+  if(!saved||!saved.length)return toast('❌ Could not save changes. Please try again');
   closeOv('edit-modal');
   window._editRenew=null;
   if(sb)sb.rpc('offer_updated',{p_task:jobId}).then(()=>{},()=>{}); // private offer out with a contact: "✏️ Job offer updated" in your chat (no-op otherwise)
-  if(_rn)showRenewNote('✅ Job updated — it\'s up for neighbours until '+new Date(upd.expires_at||_rn.exp).toLocaleDateString('en-CA',{month:'short',day:'numeric'})+'.');
-  else toast(upd.expires_at?'✅ Job updated — it stays up until '+jobExpiryShort(new Date(upd.expires_at))+'.':'✅ Job updated!');
+  if(_rn)showRenewNote('✅ Job updated. It\'s up for neighbours until '+new Date(upd.expires_at||_rn.exp).toLocaleDateString('en-CA',{month:'short',day:'numeric'})+'.');
+  else toast(upd.expires_at?'✅ Job updated. It stays up until '+jobExpiryShort(new Date(upd.expires_at))+'.':'✅ Job updated!');
   loadMyJobs();loadJobs();
 }

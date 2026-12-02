@@ -20,7 +20,7 @@ function _restoreCachedGps(){
 
 let locationSource='preset'; // 'gps' | 'preset'
 
-// No IP lookup — first visit defaults to downtown Toronto (instant).
+// No IP lookup: first visit defaults to downtown Toronto (instant).
 // GPS updates locationSource to 'gps' when user taps locate.
 
 let _geoWatchId=null;
@@ -35,7 +35,7 @@ function locateUser(silent) {
   if(_geoWatchId!==null){navigator.geolocation.clearWatch(_geoWatchId);_geoWatchId=null;}
 
   let _resolved=false;
-  let _coarseFix=null; // best low-accuracy fix — last-resort fallback only (never cached)
+  let _coarseFix=null; // best low-accuracy fix: last-resort fallback only (never cached)
 
   const _applyFix=(lat,lng,cache)=>{
     gpsLat=lat; gpsLng=lng;
@@ -46,7 +46,7 @@ function locateUser(silent) {
     if(_homeWantGps){
       _homeWantGps=false;
       if(cache){homeSave(lat,lng);return;} // homeSave moves the map
-      toast('📍 Couldn\'t pin your exact spot — please type your area');
+      toast('📍 Couldn\'t pin your exact spot. Please type your area');
       if(_needHome)return;
     }
     // Silent GPS refresh while the home-base screen is up → use it. 700 ms = after showApp()'s 150/600 ms first-load setView.
@@ -58,17 +58,17 @@ function locateUser(silent) {
       updateCircleOverlay();
   };
 
-  // iOS safety net — watchPosition timeout unreliable after backgrounding
+  // iOS safety net: watchPosition timeout unreliable after backgrounding
   const _safetyTimer=setTimeout(()=>{
     if(_resolved)return;
     _resolved=true;
     if(_geoWatchId!==null){navigator.geolocation.clearWatch(_geoWatchId);_geoWatchId=null;}
     if(_coarseFix){
-      // No GPS-grade fix arrived (e.g. desktop, no GPS hardware) — use best coarse fix, never cache it
+      // No GPS-grade fix arrived (e.g. desktop, no GPS hardware): use best coarse fix, never cache it
       _applyFix(_coarseFix.lat,_coarseFix.lng,false);
     } else {
       if(btn)btn.classList.remove('locating');
-      if(!silent)toast('📍 Location timed out — try again');
+      if(!silent)toast('📍 Location timed out. Try again');
     }
   },10000);
 
@@ -77,7 +77,7 @@ function locateUser(silent) {
       if(_resolved)return;
       const newLat=pos.coords.latitude, newLng=pos.coords.longitude;
       if(pos.coords.accuracy>2000){
-        // Coarse network/IP estimate — hold as fallback only; no movement, no cache
+        // Coarse network/IP estimate: hold as fallback only; no movement, no cache
         _coarseFix={lat:newLat,lng:newLng};
         return;
       }
@@ -97,7 +97,7 @@ function locateUser(silent) {
         if(!silent)toast(IS_NATIVE?'📍 Location is off for Yoodle: open Settings → Yoodle → Location → While Using the App' // app: no address bar (25 Nov 2026 review)
           :'📍 Tap AA in address bar → Website Settings → Location → Allow');
       } else {
-        if(!silent)toast('📍 Location unavailable — try again');
+        if(!silent)toast('📍 Location unavailable. Try again');
       }
     },
     {timeout:9000,enableHighAccuracy:true,maximumAge:0}
@@ -128,7 +128,7 @@ function getPixelRadius() {
 
 // Ring on screen → RADIUS_KM (1 km steps, 1–25). Used on every zoomend and at login; true if it changed.
 function _syncRadiusToMap(){
-  if(!map||getPixelRadius()<50)return false; // map hidden — nothing to measure
+  if(!map||window._appGuest||getPixelRadius()<50)return false; // map hidden: nothing to measure; app guest mode (Step 6): keep the member radius as it is
   const r=Math.min(25,Math.max(1,Math.round(getCircleKm())));
   const changed=r!==RADIUS_KM;
   RADIUS_KM=r;
@@ -154,9 +154,9 @@ function kmToZoom(km,lat) {
 
 // Hard-stop zoom: can't zoom out past 25km or in past 1km
 function updateZoomLimits() {
-  if(!map)return;
+  if(!map||window._appGuest)return; // app guest mode (Step 6) keeps the guest map's own zoom range (js/guest-map.js)
   const lat=map.getCenter().lat;
-  // MapLibre throws on invalid limits (e.g. hidden container → 0px radius) — validate first
+  // MapLibre throws on invalid limits (e.g. hidden container → 0px radius): validate first
   // Zoom out: stop at 25 km. Zoom in: allow STREET_ZOOM levels past the 1 km ring
   // so street names show (vector styles label side streets only when close in).
   // Search radius stays clamped at 1 km (RADIUS_KM); the ring fades out past it.
@@ -174,7 +174,7 @@ function updateCircleOverlay() {
   const mask=document.getElementById('map-overlay-mask');
   const ring=document.getElementById('map-overlay-ring');
   if(!mask||!ring)return;
-  const r=getPixelRadius(); // fixed size — circle fills screen edge-to-edge
+  const r=getPixelRadius(); // fixed size: circle fills screen edge-to-edge
   const d=r*2;
   mask.style.background='none';
   ring.style.borderColor=locationSource==='gps'?'rgba(74,158,122,0.7)':'rgba(150,150,160,0.65)';
@@ -191,7 +191,7 @@ function updateCircleOverlay() {
   if(corner)corner.textContent=`WITHIN ${RADIUS_KM} KM`;
 }
 
-// Max ~80m fuzzy offset — enough for privacy, not enough to jump streets
+// Max ~80m fuzzy offset: enough for privacy, not enough to jump streets
 function fuzzyCoords(lat,lng){return[lat+(Math.random()-.5)*.0014,lng+(Math.random()-.5)*.0018];}
 // Job pin position: imported employer jobs (isCommunityJob) show the employer's public worksite exactly, like Pros;
 // neighbour and agency jobs keep the ~80 m privacy offset.

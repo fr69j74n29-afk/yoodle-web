@@ -1,5 +1,5 @@
 -- ════════════════════════════════════════════════════════════════════════════
--- Private job offers: an unclaimed offer stays private — 26 Nov 2026. App code: js/contacts.js, js/my-jobs.js.
+-- Private job offers: an unclaimed offer stays private: 26 Nov 2026. App code: js/contacts.js, js/my-jobs.js.
 --
 -- Before: accepting an offer made it a normal job, so Unclaim (by either person) set it to 'open' = public.
 -- Now: jobs that started as an offer remember it (tasks.from_offer). Unclaiming one puts it back to

@@ -1,5 +1,5 @@
 -- ════════════════════════════════════════════════════════════════════════════
--- Messages: get_conversations also returns the chat type (task_type) — 27 Nov 2026. App code: js/messages.js, js/contacts.js.
+-- Messages: get_conversations also returns the chat type (task_type): 27 Nov 2026. App code: js/messages.js, js/contacts.js.
 --
 -- The Chats tab shows job chats only; contact chats (task_type 'direct') are shown in the Contacts tab, with their
 -- last message and unread marker from this same result. Before, the app loaded the friend list (get_friends) on

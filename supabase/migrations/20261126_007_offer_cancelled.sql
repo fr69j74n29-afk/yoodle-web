@@ -1,5 +1,5 @@
 -- ════════════════════════════════════════════════════════════════════════════
--- Private job offers: a cancelled offer shows as cancelled for both people — 26 Nov 2026.
+-- Private job offers: a cancelled offer shows as cancelled for both people: 26 Nov 2026.
 --
 -- Before: cancelling an offer cleared private_for, so the contact lost access, and the cancelled job became
 -- readable by anyone (cancelled jobs are public like other non-offer jobs).
