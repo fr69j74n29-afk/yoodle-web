@@ -2,9 +2,25 @@
 // Part of the app's main code (split out of index.html, 25 Nov 2026). Classic script, same global scope as the
 // other js/ files: see js/README.md for the load order and how to add code.
 
-// Signed out (or account deleted): close the member-only gates too (Terms of Use, suspended), or "Not now. Sign out"
-// leaves the Terms card over the landing page (1 Dec 2026)
-function showAuthScreen(){for(const g of['terms-gate','suspended-gate']){const el=document.getElementById(g);if(el)el.style.display='none';}_notifs=[];renderNotifBadge();closeOv('nt-sheet');myViewStats=null;renderViewBadge();closeViewPanel();document.getElementById('view-auth').style.display='flex';document.getElementById('view-main').style.display='none';document.documentElement.classList.add('on-landing');}
+// Signed out (sign-out button, "Not now. Sign out", account deleted, session ended): close everything a member had
+// open, so nothing is left over the landing page (Settings after deleting, the Terms card; 2 Dec 2026). Each panel is
+// closed without its usual close function where that would load data (closeChat reloads Messages) or reopen another
+// sheet (closeOtherProfile).
+function closeAllMemberOverlays(){
+  try{if(document.getElementById('chat-modal')?.classList.contains('open')){
+    if(window.yoodiOnClose)yoodiOnClose();if(window.ctChatReset)ctChatReset();if(window.supportOnClose)supportOnClose();
+    activeChatConvId=null;
+  }}catch(e){}
+  try{_opParentModal=null;}catch(e){}
+  // Sheets and panels opened with openOv() / classList 'open' (Settings, chat, job, profiles, ratings, services, ...)
+  document.querySelectorAll('.modal-ov.open,.hs-ov.open,.op-ov.open,.del-ov.open,.live-ov.open,.ref-modal.open,.loc-suggestions.open')
+    .forEach(el=>el.classList.remove('open'));
+  // Full-screen gates shown with style.display
+  for(const g of['terms-gate','suspended-gate','home-gate']){const el=document.getElementById(g);if(el)el.style.display='none';}
+  // Prompts built on the fly (notifications, helper street, paused listing)
+  for(const id of['push-ask','hp-area-ask','hsvc-resume'])document.getElementById(id)?.remove();
+}
+function showAuthScreen(){closeAllMemberOverlays();_notifs=[];renderNotifBadge();closeOv('nt-sheet');myViewStats=null;renderViewBadge();closeViewPanel();document.getElementById('view-auth').style.display='flex';document.getElementById('view-main').style.display='none';document.documentElement.classList.add('on-landing');}
 
 let _appStartedFor=null;
 function _startApp(session){
