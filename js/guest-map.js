@@ -239,7 +239,7 @@ function appGuestStart(){
   window._appGuest=true;
   document.body.classList.add('app-guest');
   document.getElementById('view-auth').style.display='none';
-  document.documentElement.classList.remove('on-landing');
+  document.documentElement.classList.remove('on-landing','app-boot'); // app-boot: index.html, no landing-page flash at start
   const m=document.getElementById('view-main');m.style.display='flex';m.style.flexDirection='column';
   _agStarted=true;
   if(map){

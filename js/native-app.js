@@ -8,6 +8,11 @@
 //    below "latest" → a "New version available" banner the user can close (once per "latest" version).
 //    "store": { "ios": "https://apps.apple.com/app/id…", "android": "…" } is where the button goes. Set it before raising min.
 //    A "min" above "latest" is treated as a typo and ignored, so one wrong digit can't lock everyone out.
+//    below "min_build" (iOS, before launch: 2 Dec 2026) → the same full screen, but for TestFlight builds: every
+//                     TestFlight build is version 1.0, so "min" can't tell them apart. min_build is compared with the
+//                     build number (the iOS TestFlight run, e.g. "6.1", shown in App Store Connect → TestFlight) and the
+//                     button opens the TestFlight app ("store": {"testflight": …}, default itms-beta://) to tap Update.
+//                     Remove min_build once the app is in the App Store: store builds would be sent to TestFlight.
 //
 // 2. Self-hosted live updates: the free @capgo/capacitor-updater plugin in manual mode (capacitor.config.json autoUpdate
 //    "off"), no Capgo account. "bundle" (version / url / checksum / min_native) names the current web bundle, a GitHub
@@ -19,7 +24,7 @@
 //
 // Test phones: tap "App version" at the bottom of Settings 7 times to use /staging/app-version.json instead.
 // Plain script (the site has no bundler), so plugins come from window.Capacitor.Plugins, not imports.
-var AU = { on: false, plugin: null, busy: false, lastCheck: 0, blocked: false, taps: 0, tapTimer: null };
+var AU = { on: false, plugin: null, busy: false, lastCheck: 0, blocked: false, testflight: false, taps: 0, tapTimer: null };
 var AU_EVERY_MS = 10 * 60 * 1000; // resume checks: at most every 10 minutes (Supabase isn't involved, but keep it light)
 
 (function () {
@@ -72,6 +77,14 @@ async function auNativeVersion(cur) {
   return A ? (await A.getInfo()).version : '';
 }
 
+// Installed build number ("6.1", iOS CFBundleVersion), for min_build. '' if unknown: then min_build never blocks.
+async function auNativeBuild() {
+  try {
+    var A = window.Capacitor.Plugins && window.Capacitor.Plugins.App;
+    return A ? String((await A.getInfo()).build || '') : '';
+  } catch (e) { return ''; }
+}
+
 async function auCheck(force) {
   if (!AU.on || AU.busy) return;
   var now = Date.now();
@@ -85,7 +98,7 @@ async function auCheck(force) {
     var U = AU.plugin;
     var cur = U ? await U.current() : null; // { bundle: { id, version, ... }, native: "1.0" }
     var native = await auNativeVersion(cur);
-    if (native) auVersionGate(m, native);
+    if (native) auVersionGate(m, native, await auNativeBuild());
     if (U) await auLiveUpdate(U, m.bundle, cur, native);
   } catch (e) {
     console.warn('App version / live update check failed:', e);
@@ -117,10 +130,14 @@ async function auLiveUpdate(U, b, cur, native) {
 }
 
 // ---- App version check: "Update required" screen and "New version available" banner ----
-function auVersionGate(m, native) {
+function auVersionGate(m, native, build) {
   var min = m && m.min, latest = m && m.latest;
   if (min && latest && auCmp(min, latest) > 0) { console.warn('app-version.json: min ' + min + ' is above latest ' + latest + ', ignored'); min = ''; }
   var block = !!(min && auCmp(native, min) < 0);
+  // TestFlight builds (iOS only): an older build than min_build, and not already sent to the store by min
+  var ios = !(window.Capacitor.getPlatform && window.Capacitor.getPlatform() === 'android');
+  AU.testflight = !block && ios && !!(m && m.min_build && build && auCmp(build, m.min_build) < 0);
+  if (AU.testflight) block = true;
   AU.blocked = block;
   var ov = document.getElementById('au-required');
   if (block) auShowRequired(m);
@@ -139,7 +156,10 @@ function auStoreUrl(m) {
 }
 // itms-apps: / market: aren't web links, so Capacitor hands them to the phone, which opens the App Store / Play app
 // (core-config.js only sends http(s) links to the in-app browser sheet).
-function auOpenStore() { window.location.href = auStoreUrl(AU.manifest); }
+function auOpenStore() {
+  var s = (AU.manifest && AU.manifest.store) || {};
+  window.location.href = AU.testflight ? (s.testflight || 'itms-beta://') : auStoreUrl(AU.manifest);
+}
 function auEsc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 
 function auShowRequired(m) {
@@ -157,8 +177,10 @@ function auShowRequired(m) {
     '<img src="icon-192.png" alt="" style="width:84px;height:84px;border-radius:20px;margin-bottom:22px">' +
     '<div style="font-size:24px;font-weight:800;margin-bottom:10px">Update required</div>' +
     '<div style="font-size:15.5px;line-height:1.55;color:var(--text2);max-width:340px;margin-bottom:26px">' +
-      auEsc((m && m.message) || 'This version of Yoodle is no longer supported. Please update the app to keep using it.') + '</div>' +
-    '<button class="btn-primary" style="max-width:340px" onclick="auOpenStore()">Update Yoodle</button>';
+      auEsc(AU.testflight
+        ? ((m && m.testflight_message) || 'A newer test version of Yoodle is ready. Open TestFlight and tap Update next to Yoodle.')
+        : ((m && m.message) || 'This version of Yoodle is no longer supported. Please update the app to keep using it.')) + '</div>' +
+    '<button class="btn-primary" style="max-width:340px" onclick="auOpenStore()">' + (AU.testflight ? 'Open TestFlight' : 'Update Yoodle') + '</button>';
 }
 function auShowBanner(m) {
   AU.manifest = m;
