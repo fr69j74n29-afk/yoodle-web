@@ -54,11 +54,18 @@
 <!-- Fonts CSS without blocking the first paint (display=swap: fallback font first, then Nunito / Fredoka One) -->
 <link rel="preload" href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;600;700;800&display=swap" as="style" onload="this.onload=null;this.rel='stylesheet'">
 <noscript><link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet"></noscript>
+<!-- App start (2 Dec 2026): the website landing page is in the HTML and was showing for about a second before the app
+     chose the map landing (guest) or the member map. In the app (and the staging ?app=1 preview) keep it hidden until then:
+     appGuestStart() and showApp() remove app-boot; after 6 s it's removed anyway, so an error never leaves a blank screen. -->
+<style>html.app-boot #view-auth{visibility:hidden}</style>
+<script>(function(){try{var C=window.Capacitor,app=!!(C&&C.isNativePlatform&&C.isNativePlatform());
+  if(!app&&/^\/staging\//.test(location.pathname)){app=/[?&]app=1(&|$)/.test(location.search);try{app=app||sessionStorage.getItem('yoodle_app_preview')==='1';}catch(e){}}
+  if(app){var h=document.documentElement;h.classList.add('app-boot');setTimeout(function(){h.classList.remove('app-boot');},6000);}}catch(e){}})();</script>
 <!-- OneSignal web push: website only. The app uses the native OneSignal SDK (js/native-push.js); Capacitor sets window.Capacitor before this runs -->
 <script>if(!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform())){var _os=document.createElement('script');_os.src='https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js';_os.defer=true;document.head.appendChild(_os);}</script>
 <!-- Standard services (17 Nov 2026): own file, classic deferred script; bump ?v= on every change -->
 <script src="js/home-services.js?v=20261201d" defer></script>
-<script src="js/native-app.js?v=20261130a" defer></script>
+<script src="js/native-app.js?v=20261202b" defer></script>
 <script src="js/native-push.js?v=20261125a" defer></script>
 <!-- Yoodi Live (23 Nov 2026): Yoodi, Yoodle's assistant, floating on the map; own file, classic deferred script; bump ?v= on every change -->
 <script src="js/yoodi.js?v=20261201a" defer></script>
@@ -1885,12 +1892,12 @@ body.theme-sage-dark .safety-tip{--tip-bg:#2A2110;--tip-bd:#5A4520;--tip-tx:#F0C
 <script src="js/other-profile.js?v=20261201d"></script>
 <script src="js/navigation.js?v=20261201d"></script>
 <script src="js/landing.js?v=20261201d"></script>
-<script src="js/guest-map.js?v=20261201d"></script>
+<script src="js/guest-map.js?v=20261202b"></script>
 <script src="js/auth.js?v=20261201e"></script>
 <script src="js/settings.js?v=20261202a"></script>
 <script src="js/tutor-link.js?v=20261125a"></script>
 <script src="js/notifications.js?v=20261127y"></script>
-<script src="js/session.js?v=20261202a"></script>
+<script src="js/session.js?v=20261202b"></script>
 <script src="js/push-web.js?v=20261130a"></script>
 <script src="js/realtime.js?v=20261201d"></script>
 <script src="js/job-detail.js?v=20261201d"></script>
