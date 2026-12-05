@@ -58,8 +58,6 @@ body.theme-sage-dark #chat-modal.yoodi-chat #chat-av img,body.theme-sage-dark .y
 /* No iOS long-press image preview / drag on Yoodi's picture (Messages list, chat header, map button) */
 .yd-av img,#chat-modal.yoodi-chat #chat-av img,#yoodi-fab img{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-user-drag:none}
 #chat-modal.yoodi-chat #chat-other{cursor:default;pointer-events:none} /* no tap-through to Yoodi's profile */
-.yd-beta{margin-left:6px;font-size:13px;font-weight:600;color:var(--btn-a);letter-spacing:.2px}
-.yd-beta::before{content:"·";margin-right:6px;color:var(--muted);font-weight:800}
 #chat-modal .yd-foot{display:none}
 #chat-modal.yoodi-chat .yd-foot{display:block;padding:0 16px 12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px;color:var(--muted);font-weight:700;text-align:center;background:var(--surface);flex-shrink:0}
 .yd-status{display:inline-flex;align-items:center;gap:5px}
@@ -161,7 +159,7 @@ async function yoodiOpenChat(convId,taskId,opts){
   if(!modal.querySelector('.yd-foot'))
     modal.querySelector('.modal-sheet').insertAdjacentHTML('beforeend',
       `<div class="yd-foot">Yoodi is an AI and still learning. Feedback is always welcome!</div>`);
-  document.getElementById('chat-title').innerHTML='Yoodi<span class="yd-beta">beta</span>';
+  document.getElementById('chat-title').textContent='Yoodi'; // no "beta" label: App Review guideline 2.2 (5 Dec 2026); the footer says she's still learning
   document.getElementById('chat-av').innerHTML='<img src="yoodi.png?v=20261123" alt="">';
   document.getElementById('chat-actions').style.display='none';
   var inp=document.getElementById('chat-input');inp.placeholder='Message Yoodi…';inp.maxLength=1000;

@@ -90,3 +90,41 @@ test('bundles: a 1.0 phone downloads its 1.0 bundle, never the 1.1 one; the fall
   // Old format with only a 1.1 bundle: a 1.0 phone skips it (min_native), as before
   assert.deepEqual([...await run({ bundle: b('1.1.9', '1.1') }, '1.0')], []);
 });
+
+// Hidden staging switch (5 Dec 2026, App Review 2.3.1): 7 taps only work for admins and test accounts.
+function tapSetup({ admin = false, tester = false, signedIn = true } = {}) {
+  const yd = load(['native-app.js'], {
+    setup: (ctx) => {
+      ctx.Capacitor = { isNativePlatform: () => false, getPlatform: () => 'ios', Plugins: {} };
+      ctx.me = signedIn ? { id: 'u1', email: 'a@b.c' } : null;
+      ctx.myProfileId = 'u1';
+      ctx.sb = { from: (t) => ({ select: () => ({ eq: () => ({ maybeSingle: async () => (
+        t === 'admin_users' ? { data: admin ? { email: 'a@b.c' } : null, error: null }
+          : { data: { is_tester: tester }, error: null }) }) }) }) };
+    },
+  });
+  yd["AU.plugin = { current: async () => ({ native: '1.0', bundle: { id: 'builtin' } }) }"];
+  return yd;
+}
+async function tap7(yd) { for (let i = 0; i < 7; i++) await yd.appVerTap(); }
+
+test('staging switch: a normal member tapping 7 times changes nothing', async () => {
+  const yd = tapSetup();
+  await tap7(yd);
+  assert.equal(yd.auChannel(), 'production');
+  const out = tapSetup({ signedIn: false });
+  await tap7(out);
+  assert.equal(out.auChannel(), 'production');
+});
+
+test('staging switch: admins and test accounts can turn it on, and anyone can turn it off', async () => {
+  for (const who of [{ admin: true }, { tester: true }]) {
+    const yd = tapSetup(who);
+    await tap7(yd);
+    assert.equal(yd.auChannel(), 'staging', JSON.stringify(who));
+  }
+  const yd = tapSetup();
+  yd.localStorage.setItem('yoodle_update_channel', 'staging');
+  await tap7(yd);
+  assert.equal(yd.auChannel(), 'production');
+});

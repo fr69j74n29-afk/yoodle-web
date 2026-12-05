@@ -27,6 +27,9 @@
 //    way to fix a bug for them would be "Update required". Keep "bundle" while there's only one app version.
 //
 // Test phones: tap "App version" at the bottom of Settings 7 times to use /staging/app-version.json instead.
+// Only for admins (admin_users, as admin.html checks) and test accounts (profiles.is_tester), 5 Dec 2026: for anyone
+// else it does nothing, so App Store users have no hidden way to load other code (App Review guideline 2.3.1).
+// Switching back to normal updates always works.
 // Plain script (the site has no bundler), so plugins come from window.Capacitor.Plugins, not imports.
 var AU = { on: false, plugin: null, busy: false, lastCheck: 0, blocked: false, testflight: false, taps: 0, tapTimer: null };
 var AU_EVERY_MS = 10 * 60 * 1000; // resume checks: at most every 10 minutes (Supabase isn't involved, but keep it light)
@@ -225,7 +228,19 @@ async function auShowVersion() {
     el.style.display = '';
   } catch (e) {}
 }
-function appVerTap() {
+// Signed in as an admin or a test account? false on any error, so the switch stays off.
+async function auCanUseStaging() {
+  try {
+    if (typeof sb === 'undefined' || !sb || typeof me === 'undefined' || !me) return false;
+    var pid = (typeof myProfileId !== 'undefined' && myProfileId) || me.id;
+    var r = await Promise.all([
+      me.email ? sb.from('admin_users').select('email').eq('email', me.email).maybeSingle() : Promise.resolve({ data: null }),
+      sb.from('profiles').select('is_tester').eq('id', pid).maybeSingle()
+    ]);
+    return !!((!r[0].error && r[0].data) || (!r[1].error && r[1].data && r[1].data.is_tester));
+  } catch (e) { return false; }
+}
+async function appVerTap() {
   if (!AU.plugin) return;
   AU.taps++;
   clearTimeout(AU.tapTimer);
@@ -233,6 +248,7 @@ function appVerTap() {
   if (AU.taps < 7) return;
   AU.taps = 0;
   var to = auChannel() === 'staging' ? 'production' : 'staging';
+  if (to === 'staging' && !(await auCanUseStaging())) return; // not an admin or test account: nothing happens
   try { if (to === 'staging') localStorage.setItem('yoodle_update_channel', 'staging'); else localStorage.removeItem('yoodle_update_channel'); } catch (e) {}
   if (typeof toast === 'function') toast(to === 'staging' ? 'Staging updates on (test phones only)' : 'Back to normal updates');
   auShowVersion();
