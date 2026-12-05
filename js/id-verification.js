@@ -93,10 +93,14 @@ async function renderIdvBlock(){
     el.innerHTML=`<div class="pf-card" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 14px"><span class="idv-chip" style="margin-left:0">✓ ID verified</span><span style="font-size:13px;font-weight:700;color:var(--muted)">Checked by Stripe${d?' · '+esc(d):''}</span></div>`;
     return;
   }
+  // App: the ID and selfie check is finished on yoodle.ca only, so the app never collects ID or face data (Roman, decision 3, 4 Dec 2026)
+  if(IS_NATIVE&&(st==='paid'||st==='retry')){
+    const why=st==='retry'?`${esc(IDV_ERR[row?.last_error_code]||"Stripe couldn't finish the check.")} `:"You've paid. ";
+    el.innerHTML=_idvBox(st==='retry'?'⚠️':'🛡️','Finish your ID check on yoodle.ca',`${why}Sign in at yoodle.ca in your browser to do the ID and selfie check. ${_idvLeft(row)}.`,'');return;}
   if(st==='processing'){el.innerHTML=_idvBox('⏳','Checking your ID…','Stripe is checking your ID and selfie. Usually a few minutes.',_idvBtn('Refresh','refreshIdv()',true));return;}
   if(st==='paid'){el.innerHTML=_idvBox('🛡️','Continue your ID check',`You've paid. The ID and selfie check is next. ${_idvLeft(row)}.`,_idvBtn('Continue verification',"startIdvCheck('profile')"));return;}
   if(st==='retry'){el.innerHTML=_idvBox('⚠️',"Your ID check didn't go through",`${esc(IDV_ERR[row?.last_error_code]||"Stripe couldn't finish the check.")} ${_idvLeft(row)}. No extra charge.`,_idvBtn('Try again',"startIdvCheck('profile')"));return;}
-  // App: don't offer the $2.99 purchase (Apple rules; Roman's decision 22 Nov). Paid-on-the-website states above still show.
+  // App: don't offer the $2.99 purchase (Apple rules; Roman's decision 22 Nov).
   if(IS_NATIVE){el.innerHTML='';return;}
   const sub=(st==='used_up'?"Your 3 tries are used up. ":'')+'Neighbours see a <span class="idv-chip" style="margin-left:0">✓ ID verified</span> badge on your profile and in chats. Checked by Stripe. Takes about 2 minutes.';
   el.innerHTML=_idvBox('🛡️','Get ID verified',sub,_idvBtn('Get verified · $2.99 + tax',"openIdvConsent('profile')"));
@@ -115,7 +119,7 @@ async function updateForkIdvCard(){
     retry:['Try your ID check again',`${_idvLeft(row)} · no extra charge`,"startIdvCheck('plus')",false],
     processing:['Checking your ID…','Usually a few minutes',"nav('profile')",false]
   }[st];
-  if(!cfg||(IS_NATIVE&&(st==='new'||st==='used_up'))){el.innerHTML='';return;} // app: no purchase offer
+  if(!cfg||(IS_NATIVE&&st!=='processing')){el.innerHTML='';return;} // app: no purchase offer, and the ID check is finished on yoodle.ca (Profile says so)
   const[title,sub,fn,isNew]=cfg;
   el.innerHTML=`<button onclick="${fn}" style="position:relative;width:100%;min-height:95px;display:flex;align-items:center;gap:16px;padding:20px;margin-top:16px;border-radius:16px;border:1.5px solid var(--idv-line);background:var(--idv-soft);cursor:pointer;text-align:left;font-family:'Nunito',sans-serif">
     ${isNew?`<span style="position:absolute;top:-9px;right:14px;background:var(--idv);color:#fff;font-size:10.5px;font-weight:800;letter-spacing:.5px;padding:2px 8px;border-radius:100px">NEW</span>`:''}
@@ -160,7 +164,8 @@ async function _idvCall(fn){
 // App only: Stripe opens in the in-app browser sheet. A page navigation would be thrown out to Safari, and Stripe's
 // ?idv=paid|done return would then land on the website instead of the app. Stripe's return page loads inside the sheet;
 // when the user closes the sheet, check the result here and continue as handleIdvReturn() does on the website.
-// kind: 'pay' (Stripe Checkout) | 'check' (Stripe Identity)
+// kind: 'pay' (Stripe Checkout) | 'check' (Stripe Identity). Since 4 Dec 2026 the app reaches neither: no purchase (22 Nov) and
+// the ID check is finished on yoodle.ca only (Roman, decision 3). Kept as is in case either comes back.
 async function _idvOpenInSheet(url,kind){
   const B=window.Capacitor.Plugins.Browser;
   if(!B){window.location.href=url;return;}
@@ -198,6 +203,7 @@ async function startIdvPayment(){
 }
 let _idvStarting=false;
 async function startIdvCheck(src){
+  if(IS_NATIVE){nav('profile');return;} // app: ID check on yoodle.ca only (Roman, decision 3, 4 Dec 2026); Profile explains
   if(_idvStarting)return;
   _idvStarting=true;toast('Opening Stripe…');
   const logged=logIdvTap('start',src==='plus'||src==='profile'?src:null);   // src: 'plus' | 'profile' | none (auto-start after paying)
@@ -205,7 +211,6 @@ async function startIdvCheck(src){
   _idvStarting=false;
   if(b.url){
     await _idvLogged(logged);
-    if(IS_NATIVE)return _idvOpenInSheet(b.url,'check');
     window.location.href=b.url;return;   // Stripe Identity → back to ?idv=done (link is single-use, never stored)
   }
   toast('❌ '+(IDV_CALL_ERR[b.error]||IDV_CALL_ERR.server));
