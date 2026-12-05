@@ -67,8 +67,8 @@
 <script src="js/home-services.js?v=20261201d" defer></script>
 <script src="js/native-app.js?v=20261202b" defer></script>
 <script src="js/native-push.js?v=20261125a" defer></script>
-<!-- Yoodi Live (23 Nov 2026): Yoodi, Yoodle's assistant, floating on the map; own file, classic deferred script; bump ?v= on every change -->
-<script src="js/yoodi.js?v=20261201a" defer></script>
+<!-- Yoodi Live (23 Nov 2026): Yoodi, Yoodle's AI assistant, floating on the map; own file, classic deferred script; bump ?v= on every change -->
+<script src="js/yoodi.js?v=20261205a" defer></script>
 <!-- Contact support chat (26 Nov 2026): opened from Yoodi's "Contact support" button; own file, classic deferred script; bump ?v= on every change -->
 <script src="js/support-chat.js?v=20261129b" defer></script>
 <!-- Landing visitors → sign-in rate (26 Nov 2026): own file, classic deferred script; bump ?v= on every change -->
@@ -873,6 +873,8 @@ body.theme-sage-dark .map-legend{background:rgba(20,26,22,.93)}
 body.theme-sage-dark .map-idv-cta{background:rgba(20,26,22,.93)}
 /* iOS app: no paid ID verification offers (Apple in-app purchase rules; Roman, decisions note §4). Badges still show. */
 html.native-app .map-idv-cta{display:none}
+/* iOS app: no "Become a PRO" sign-up link; Pro plans are sold on pro.yoodle.ca (Apple 3.1.1; Roman, decision 1, 4 Dec 2026). Pro pins and listings still show. */
+html.native-app .fs-become{display:none}
 body.theme-sage-dark .map-idv-cta .mic-av,body.theme-sage-dark .map-idv-cta .idv-tick{border-color:#141A16}
 .map-legend div{display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:800;color:var(--muted);white-space:nowrap}
 .map-legend .ml-h{font-size:10.5px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:1px}
@@ -1255,7 +1257,7 @@ body.theme-sage-dark .safety-tip{--tip-bg:#2A2110;--tip-bd:#5A4520;--tip-tx:#F0C
         <div class="fb-d">Tell us what to improve. We read every message, but can't reply here.</div>
         <div class="fb-box">
           <textarea id="fb-text" maxlength="2000" rows="3" aria-label="Feedback or suggestion for the Yoodle team" oninput="fbInput()"
-            placeholder="One-way feedback and suggestions, e.g. it would be great to filter jobs by price. Need help? Chat with Yoodi, our assistant, on the Browse page."></textarea>
+            placeholder="One-way feedback and suggestions, e.g. it would be great to filter jobs by price. Need help? Chat with Yoodi, our AI assistant, on the Browse page."></textarea>
           <button id="fb-send" class="fb-send" type="button" onclick="fbSend()" aria-label="Send feedback" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4z"/></svg></button>
         </div>
         <div id="fb-ok" class="fb-ok">✅ Thanks! Your feedback helps us make Yoodle better.</div>
@@ -1877,7 +1879,7 @@ body.theme-sage-dark .safety-tip{--tip-bg:#2A2110;--tip-bd:#5A4520;--tip-tx:#F0C
 <script src="js/map.js?v=20261201d"></script>
 <script src="js/theme.js?v=20261201d"></script>
 <script src="js/contact.js?v=20261201b"></script>
-<script src="js/find-helper.js?v=20261201d"></script>
+<script src="js/find-helper.js?v=20261205a"></script>
 <script src="js/find-pro.js?v=20261201d"></script>
 <script src="js/location.js?v=20261201d"></script>
 <script src="js/map-pins.js?v=20261201d"></script>
@@ -1909,7 +1911,7 @@ body.theme-sage-dark .safety-tip{--tip-bg:#2A2110;--tip-bd:#5A4520;--tip-tx:#F0C
 <script src="js/messages.js?v=20261201b"></script>
 <script src="js/chat.js?v=20261201d"></script>
 <script src="js/reactions.js?v=20261125a"></script>
-<script src="js/id-verification.js?v=20261201d"></script>
+<script src="js/id-verification.js?v=20261205a"></script>
 <script src="js/ready-to-work.js?v=20261201d"></script>
 <script src="js/helper-profile.js?v=20261201d"></script>
 <script src="js/share.js?v=20261201d"></script>

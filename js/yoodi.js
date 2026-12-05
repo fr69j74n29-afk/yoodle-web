@@ -1,5 +1,5 @@
 // ══ YOODI LIVE (23 Nov 2026) ══
-// Yoodi, Yoodle's assistant, floats on the map. Members tap her to chat; the Ryzen Halo box answers
+// Yoodi, Yoodle's AI assistant (Roman, decision 4, 4 Dec 2026: the app says she's an AI), floats on the map. Members tap her to chat; the Ryzen Halo box answers
 // (yoodle-halo repo, yoodi.py) and her reply arrives as a normal chat message, with the usual push.
 // Concept and decisions: yoodle-docs app/2026-11-22-yoodi-live-concept.md and app/2026-11-23-yoodi-step6-staging.md.
 //
@@ -129,7 +129,7 @@ function _ydMountFab(){
   if(document.getElementById('yoodi-fab'))return;
   var host=document.querySelector('#app-map > div');if(!host)return;
   host.insertAdjacentHTML('beforeend',
-    `<button id="yoodi-fab" onclick="yoodiFabTap()" aria-label="Chat with Yoodi, Yoodle's assistant"><img src="yoodi.png?v=20261123" alt=""><span class="yd-dot"></span></button>`+
+    `<button id="yoodi-fab" onclick="yoodiFabTap()" aria-label="Chat with Yoodi, Yoodle's AI assistant"><img src="yoodi.png?v=20261123" alt=""><span class="yd-dot"></span></button>`+
     (window.supportOpen?`<button id="yd-support-fab" type="button" onclick="supportOpen()" aria-label="Contact support" title="Contact support">${window.SUPPORT_ICON||'💬'}</button>`:''));
 }
 function yoodiFabTap(){yoodiOpen();}
@@ -160,7 +160,7 @@ async function yoodiOpenChat(convId,taskId,opts){
   var modal=document.getElementById('chat-modal');modal.classList.add('yoodi-chat');
   if(!modal.querySelector('.yd-foot'))
     modal.querySelector('.modal-sheet').insertAdjacentHTML('beforeend',
-      `<div class="yd-foot">Yoodi is still learning. Feedback is always welcome!</div>`);
+      `<div class="yd-foot">Yoodi is an AI and still learning. Feedback is always welcome!</div>`);
   document.getElementById('chat-title').innerHTML='Yoodi<span class="yd-beta">beta</span>';
   document.getElementById('chat-av').innerHTML='<img src="yoodi.png?v=20261123" alt="">';
   document.getElementById('chat-actions').style.display='none';
@@ -193,7 +193,7 @@ function yoodiOnClose(){
 
 // ---------- messages ----------
 function _ydIntroHtml(withChips){
-  var intro=`<div style="display:flex;justify-content:flex-start;margin-bottom:10px"><div class="yd-b" style="max-width:80%;padding:10px 14px;border-radius:18px 18px 18px 4px;background:var(--surface2);color:var(--text);font-size:14px;font-weight:600;line-height:1.4">Hi! I'm Yoodi. I can turn a few words into a job post, check if a price is fair, or polish your helper profile.</div></div>`;
+  var intro=`<div style="display:flex;justify-content:flex-start;margin-bottom:10px"><div class="yd-b" style="max-width:80%;padding:10px 14px;border-radius:18px 18px 18px 4px;background:var(--surface2);color:var(--text);font-size:14px;font-weight:600;line-height:1.4">Hi! I'm Yoodi, Yoodle's AI assistant. I can turn a few words into a job post, check if a price is fair, or polish your helper profile.</div></div>`;
   return withChips?intro+_ydChipsHtml():intro;
 }
 function _ydChipsHtml(){
