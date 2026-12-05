@@ -40,7 +40,7 @@ function renderMapPins(){
     const _gShadow=_gNb.length?JOB_GLOW_SHADOW:'0 2px 8px rgba(0,0,0,.15)';
     const _gCls=_gNb.length?jobGlowClass(_gNb.some(jobIsNew)):'';
     const html=`<div class="${_gCls}" style="position:relative;width:38px;height:38px;border-radius:50%;background:${color};border:3px solid rgba(255,255,255,.25);display:flex;align-items:center;justify-content:center;font-size:16px;box-shadow:${_gShadow};cursor:pointer">${allAgency?'':'📋'}<span style="position:absolute;top:-6px;right:-6px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:#fff;color:#111;font:800 12px/20px 'Nunito',sans-serif;text-align:center;box-shadow:0 1px 4px rgba(0,0,0,.25)">${g.length}</span></div>`;
-    jobMarkers.push(_htmlMarker(html,38,38,fLat,fLng,{z:2,onClick:()=>openJobStack(g)}));
+    jobMarkers.push(_htmlMarker(html,38,38,fLat,fLng,{z:_gNb.length?2.2:2,onClick:()=>openJobStack(g)})); // any red neighbour job → 22, all blue → 20 (5 Dec 2026)
   });
   // Own jobs (myJobPins, 29 Oct 2026) use the same loop: white ring + "You" tag, no pulse, z:4, never dimmed.
   publicJobs.filter(j=>_jGroups[(+j.lat).toFixed(4)+','+(+j.lng).toFixed(4)].length===1).concat(myJobPins).concat(offerPins).forEach(job=>{
@@ -54,8 +54,8 @@ function renderMapPins(){
       html:`<div class="${_ag||_mine?'':jobGlowClass(jobIsNew(job))}" style="position:relative;width:38px;height:38px;border-radius:50%;background:${color};border:3px solid ${_mine?'#fff':'rgba(255,255,255,.25)'};display:flex;align-items:center;justify-content:center;font-size:16px;box-shadow:${_mine?`0 0 0 2px ${color},0 2px 8px rgba(0,0,0,.25)`:_ag?'0 2px 8px rgba(0,0,0,.15)':JOB_GLOW_SHADOW};cursor:pointer">${emoji}${_mine?`<span style="position:absolute;bottom:-10px;left:50%;transform:translateX(-50%);background:#1F3D2B;color:#fff;font-size:10px;font-weight:900;line-height:14px;padding:0 5px;border-radius:6px;font-family:'Nunito',sans-serif;white-space:nowrap">${_tag}</span>`:''}</div>`,
       iconSize:[38,38],iconAnchor:[19,19]
     });
-    // z:2 → job bubbles sit in front of ⚡ ready helpers (z:1.5) and regular helper pins (z:1); search-matched helpers (z:3) still on top
-    const marker=_htmlMarker(icon.html,38,38,fLat,fLng,{z:_mine?4:2,onClick:()=>{if(!_mine)logTap('job',job.id,'pin');openJob(job);}});
+    // Pin order (5 Dec 2026, Roman): red neighbour jobs z:2.2 in front of blue agency/imported z:2; ⚡ ready (2.8) and ✓ ID-verified (2.6) helpers sit in front of jobs, just behind paid PROs / search matches (3)
+    const marker=_htmlMarker(icon.html,38,38,fLat,fLng,{z:_mine?4:(_ag?2:2.2),onClick:()=>{if(!_mine)logTap('job',job.id,'pin');openJob(job);}});
     marker._mine=_mine;
     jobMarkers.push(marker);
   });
@@ -82,7 +82,7 @@ function renderMapPins(){
     const label=hsCat&&nMatch?`${nMatch}/${g.length}`:String(g.length);
     const you=hasMe?`<span style="position:absolute;bottom:-10px;left:50%;transform:translateX(-50%);background:#1F3D2B;color:#fff;font-size:10px;font-weight:900;line-height:14px;padding:0 5px;border-radius:6px">You</span>`:'';
     const html=`<div class="${g.some(h=>readyOf(h.id))?'rtw-pulse':''}" style="position:relative;width:38px;height:38px;border-radius:50%;background:#5C8A6A;border:3px solid ${hasMe?'#fff':'rgba(255,255,255,.6)'};box-shadow:${hasMe?'0 0 0 2px #2E7D52,':''}0 2px 8px rgba(0,0,0,.2);display:flex;align-items:center;justify-content:center;font-size:${label.length>2?12:15}px;font-weight:900;color:#fff;cursor:pointer;font-family:'Nunito',sans-serif">${label}${you}${g.some(h=>readyOf(h.id))?'<span class="rtw-bolt" title="Ready to work">⚡</span>':''}</div>`;
-    const marker=_htmlMarker(html,38,38,cLat,cLng,{z:hasMe?4:(nMatch?3:(g.some(h=>readyOf(h.id))?1.5:1)),onClick:()=>openHelperStack(g)});
+    const marker=_htmlMarker(html,38,38,cLat,cLng,{z:hasMe?4:(nMatch?3:(g.some(h=>readyOf(h.id))?2.8:(g.some(h=>isIdVerified(h.id))?2.6:1))),onClick:()=>openHelperStack(g)});
     if(hsCat){const d=marker.getElement().firstElementChild;if(d)d.classList.add(nMatch?'hs-pin-glow':'hs-pin-dim');}
     else if(psTrade){const d=marker.getElement().firstElementChild;if(d)d.classList.add('hs-pin-dim');}
     helperMarkers.push(marker);
@@ -94,7 +94,7 @@ function renderMapPins(){
       html:`<div class="${rtwPulse(h.id)}" style="position:relative;width:38px;height:38px;border-radius:50%;background:#5C8A6A;border:3px solid rgba(255,255,255,.6);display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:800;color:#fff;box-shadow:0 2px 8px rgba(0,0,0,.15);cursor:pointer;font-family:'Nunito',sans-serif">${isIdVerified(h.id)?'<span class="idv-tick">✓</span>':''}${rtwBolt(h.id)}</div>`,
       iconSize:[38,38],iconAnchor:[19,19]
     });
-    const marker=_htmlMarker(icon.html,38,38,fLat,fLng,{z:hsMatch(h)?3:(readyOf(h.id)?1.5:1),onClick:()=>{logTap('helper',h.id,'pin');openOtherProfile(h.id);}});
+    const marker=_htmlMarker(icon.html,38,38,fLat,fLng,{z:hsMatch(h)?3:(readyOf(h.id)?2.8:(isIdVerified(h.id)?2.6:1)),onClick:()=>{logTap('helper',h.id,'pin');openOtherProfile(h.id);}});
     // chosen category → matching helpers glow amber, others fade
     if(hsCat){const d=marker.getElement().firstElementChild;if(d)d.classList.add(hsMatch(h)?'hs-pin-glow':'hs-pin-dim');}
     else if(psTrade){const d=marker.getElement().firstElementChild;if(d)d.classList.add('hs-pin-dim');}
