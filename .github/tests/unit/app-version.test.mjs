@@ -59,3 +59,34 @@ test('Android ignores min_build (no TestFlight)', () => {
   yd.auVersionGate(manifest({ min_build: '7' }), '1.0', '6');
   assert.equal(yd.AU.blocked, false);
 });
+
+// One live update per app version (5 Dec 2026): after a native change (app 1.1), 1.0 phones must keep getting 1.0 bundles.
+const b = (version, min_native) => ({ version, url: `https://example.invalid/${version}.zip`, checksum: 'x', min_native });
+
+test('bundles: each phone picks the entry for its own app version, else "bundle"', () => {
+  const { yd } = setup();
+  const m = { bundle: b('1.1.9', '1.1'), bundles: { '1.0': b('1.0.8', '1.0'), '1.1': b('1.1.9', '1.1') } };
+  assert.equal(yd.auPickBundle(m, '1.0').version, '1.0.8');
+  assert.equal(yd.auPickBundle(m, '1.0.2').version, '1.0.8'); // 1.0.x uses the 1.0 entry
+  assert.equal(yd.auPickBundle(m, '1.1').version, '1.1.9');
+  assert.equal(yd.auPickBundle(m, '1.2').version, '1.1.9'); // no entry: falls back to "bundle"
+  assert.equal(yd.auPickBundle({ bundle: b('1.0.3', '1.0') }, '1.0').version, '1.0.3'); // today's format
+  assert.equal(yd.auPickBundle({ bundle: null }, '1.0'), null);
+  assert.equal(yd.auPickBundle({ bundle: b('1.0.3', '1.0'), bundles: 'oops' }, '1.0').version, '1.0.3');
+});
+
+test('bundles: a 1.0 phone downloads its 1.0 bundle, never the 1.1 one; the fallback is still guarded', async () => {
+  const run = async (m, native) => {
+    const { yd } = setup();
+    const got = [];
+    const U = { getNextBundle: async () => null, list: async () => ({ bundles: [] }),
+      download: async (o) => { got.push(o.version); return { id: 'id-' + o.version }; }, next: async () => {} };
+    await yd.auLiveUpdate(U, yd.auPickBundle(m, native), { bundle: { id: 'builtin', version: 'builtin' }, native }, native);
+    return got;
+  };
+  const both = { bundle: b('1.1.9', '1.1'), bundles: { '1.0': b('1.0.8', '1.0'), '1.1': b('1.1.9', '1.1') } };
+  assert.deepEqual([...await run(both, '1.0')], ['1.0.8']);
+  assert.deepEqual([...await run(both, '1.1')], ['1.1.9']);
+  // Old format with only a 1.1 bundle: a 1.0 phone skips it (min_native), as before
+  assert.deepEqual([...await run({ bundle: b('1.1.9', '1.1') }, '1.0')], []);
+});

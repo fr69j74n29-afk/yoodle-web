@@ -21,6 +21,10 @@
 //    The new bundle must call notifyAppReady() (below) within 10 s or the plugin rolls back to the previous one; that
 //    version is then remembered as failed and not downloaded again.
 //    Rollback for everyone: point app-version.json back at an older bundle; phones switch to whatever the file names.
+//    One bundle per app version (5 Dec 2026): "bundles": { "1.0": {…}, "1.1": {…} } (key = app version major.minor).
+//    A phone uses the entry for its own app version, else "bundle". Without this, the first native change after launch
+//    (new app version 1.1, bundles with min_native 1.1) would leave 1.0 phones with no live updates at all, and the only
+//    way to fix a bug for them would be "Update required". Keep "bundle" while there's only one app version.
 //
 // Test phones: tap "App version" at the bottom of Settings 7 times to use /staging/app-version.json instead.
 // Plain script (the site has no bundler), so plugins come from window.Capacitor.Plugins, not imports.
@@ -99,12 +103,21 @@ async function auCheck(force) {
     var cur = U ? await U.current() : null; // { bundle: { id, version, ... }, native: "1.0" }
     var native = await auNativeVersion(cur);
     if (native) auVersionGate(m, native, await auNativeBuild());
-    if (U) await auLiveUpdate(U, m.bundle, cur, native);
+    if (U) await auLiveUpdate(U, auPickBundle(m, native), cur, native);
   } catch (e) {
     console.warn('App version / live update check failed:', e);
   } finally {
     AU.busy = false;
   }
+}
+
+// The live update meant for this app version: "bundles"["1.0"] for app 1.0 (also 1.0.x), else "bundle".
+// Either way auLiveUpdate still checks min_native and never goes below the installed app version.
+function auPickBundle(m, native) {
+  var v = String(native || '').split('.');
+  var key = (parseInt(v[0], 10) || 0) + '.' + (parseInt(v[1], 10) || 0);
+  var own = m && m.bundles && typeof m.bundles === 'object' ? m.bundles[key] : null;
+  return own || (m && m.bundle);
 }
 
 async function auLiveUpdate(U, b, cur, native) {

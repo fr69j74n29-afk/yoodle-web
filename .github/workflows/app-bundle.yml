@@ -8,6 +8,8 @@
 # Promote (this is the release): paste the "bundle" JSON from the run summary into app-version.json in a small PR,
 #   staging branch first (test phones read https://yoodle.ca/staging/app-version.json), then main
 #   (everyone reads https://yoodle.ca/app-version.json). Production should only use bundles built from main.
+#   Once more than one app version is in use (e.g. 1.0 and 1.1), put each under "bundles" keyed by its app version
+#   instead, so older apps keep getting their own fixes: "bundles": { "1.0": { …1.0 bundle… }, "1.1": { …this one… } }.
 # Phones check on start and on resume (js/native-app.js), download the zip (the plugin verifies the sha256 checksum)
 # and switch to it the next time the app goes to the background. Roll back by pointing app-version.json at an older bundle.
 #
@@ -111,6 +113,8 @@ jobs:
             echo '```json'
             cat "$RUNNER_TEMP/bundle.json"
             echo '```'
+            echo
+            echo "If more than one app version is in use, put it under \`\"bundles\": { \"$NATIVE\": { … } }\` instead, next to the other versions' bundles (js/native-app.js picks each phone's own)."
           } > "$RUNNER_TEMP/notes.md"
           gh release create "bundle-$BUNDLE" "$RUNNER_TEMP/out/bundle.zip" \
             --target "$GITHUB_SHA" --title "App bundle $BUNDLE" --notes-file "$RUNNER_TEMP/notes.md" --latest=false
