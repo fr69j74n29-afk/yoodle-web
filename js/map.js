@@ -90,7 +90,7 @@ function _mapResize(){try{map.resize();}catch(e){}}
 function _mapSetView(lat,lng,z){try{map.jumpTo({center:[lng,lat],zoom:z});}catch(e){}}
 
 function initMap() {
-  // Restore last viewed position — instant, no network needed
+  // Restore last viewed position: instant, no network needed
   const _saved=JSON.parse(localStorage.getItem('yoodle_map')||'null');
   // No saved view → no location yet (no Toronto default). The map draws at a blank spot behind the
   // home-base screen and nothing loads until a location is set (GPS, saved helper location or home base).
@@ -100,7 +100,7 @@ function initMap() {
 
   if(_saved){userLat=_startLat; userLng=_startLng;}
 
-  // Restore cached GPS if fresh — avoids re-tap after reload/idle
+  // Restore cached GPS if fresh: avoids re-tap after reload/idle
   const _cachedGps=_restoreCachedGps();
   if(_cachedGps){
     gpsLat=_cachedGps.lat; gpsLng=_cachedGps.lng;
@@ -150,7 +150,7 @@ function initMap() {
   map.on('move',updateCircleOverlay);
   map.on('zoomend',()=>{_syncRadiusToMap();updateCircleOverlay();});
   map.on('moveend',()=>{
-    if(_needHome)return; // blank map behind the home-base screen — don't save it or load around it
+    if(_needHome||window._appGuest)return; // blank map behind the home-base screen, or the app guest mode (Step 6): don't save it or load around it
     const c=map.getCenter();
     userLat=c.lat; userLng=c.lng;
     localStorage.setItem('yoodle_map',JSON.stringify({lat:c.lat,lng:c.lng,zoom:map.getZoom()+ZOFF})); // Leaflet units
@@ -189,13 +189,13 @@ function initMap() {
 function updateRadiusCounts(){
   if(!userLat||!userLng)return;
   const pid=myProfileId||me?.id;
-  // filter jobs within radius — exclude own jobs
+  // filter jobs within radius: exclude own jobs
   ysBaseJobs=(allJobs||[]).filter(j=>{
     if(!j.lat||!j.lng)return false;
     if(pid&&j.poster_id===pid)return false;
     return haversineKm(userLat,userLng,j.lat,j.lng)<=RADIUS_KM;
   });
-  // filter helpers within radius — exclude self
+  // filter helpers within radius: exclude self
   ysBaseHelpers=(allHelpers||[]).filter(h=>{
     if(!h.last_lat||!h.last_lng)return false;
     if(pid&&h.id===pid)return false;

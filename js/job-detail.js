@@ -24,7 +24,7 @@ function listCard(j,profile){
   const color=isAgencyJob(j)?AGENCY_PIN:'#DC2626'; // same colours as the map pins: red neighbour job, blue agency job
   const name=profile?.name||'Someone';
   const rating=profile?.rating?`★ ${profile.rating}`:'New';
-  // show real distance only when GPS is known — map centre is not the user's position
+  // show real distance only when GPS is known: map centre is not the user's position
   let locLabel=null;
   if(gpsLat&&gpsLng&&j.lat&&j.lng){
     const d=haversineKm(gpsLat,gpsLng,j.lat,j.lng);
@@ -70,7 +70,7 @@ async function openJob(j){
     const pid=j.poster_id;
     const[{data:prof},{count:doneCount}]=await Promise.all([
       sb.from('profiles').select('name,rating,avatar_color').eq('id',pid).maybeSingle(),
-      sb.from('tasks').select('*',{count:'exact',head:true}).eq('poster_id',pid).eq('status','completed')
+      sb.from('tasks').select('id',{count:'exact',head:true}).eq('poster_id',pid).eq('status','completed')
     ]);
     const pname=prof?.name||'Someone';
     window._mPosterName=pname;
@@ -88,7 +88,7 @@ async function openJob(j){
   tapConfirmReset(btn);tapConfirmReset(unclaimBtn);
   if(!unclaimBtn._orig){unclaimBtn._orig=unclaimBtn.onclick;unclaimBtn._origHtml=unclaimBtn.innerHTML;} // offers reuse it as Decline
   unclaimBtn.onclick=unclaimBtn._orig;unclaimBtn.innerHTML=unclaimBtn._origHtml;
-  // "N people have applied" — counts everyone who ever applied (get_applied_count); hidden at 0 and on agency jobs
+  // "N people have applied": counts everyone who ever applied (get_applied_count); hidden at 0 and on agency jobs
   const appliedEl=document.getElementById('m-applied');appliedEl.style.display='none';
   if(sb&&!_agency&&j.id){
     sb.rpc('get_applied_count',{p_task_id:j.id}).then(({data})=>{
@@ -102,7 +102,7 @@ async function openJob(j){
 
   if(_agency&&isCommunityJob(j)){
     const _co=communityCompany(j);
-    _an.textContent=`From ${_co}'s careers page. You apply directly with the employer — Yoodle isn't part of the hiring.`;
+    _an.textContent=`From ${_co}'s careers page. You apply directly with the employer. Yoodle isn't part of the hiring.`;
     _an.style.display='block';
     if(j.status==='open'&&/^https:\/\//i.test(j.url||'')){
       btn.textContent=`View & apply at ${_co} ↗`;
@@ -112,7 +112,7 @@ async function openJob(j){
     }
   } else if(_agency){
     const _pn=window._mPosterName||'the agency';
-    _an.textContent=`Listed by ${_pn}. You apply directly with the agency on their website — Yoodle isn't part of the hiring.`;
+    _an.textContent=`Listed by ${_pn}. You apply directly with the agency on their website. Yoodle isn't part of the hiring.`;
     _an.style.display='block';
     const _short=_pn.split(' ')[0];
     if(j.status==='open'&&/^https:\/\//i.test(j.url||'')){
@@ -177,7 +177,7 @@ async function openJob(j){
             } else if(data&&data.status==='assigned'){
               btn.textContent='You are assigned!';btn.disabled=true;
             } else if(j.status==='paused'){
-              btn.textContent='Paused — not taking new interest';btn.disabled=true;
+              btn.textContent='Paused. Not taking new interest';btn.disabled=true;
             } else {
               btn.textContent="I'm Interested";btn.disabled=false;
               btn.onclick=()=>applyForJob(j.id,j.poster_id,j.title);
@@ -254,7 +254,7 @@ async function applyForJob(taskId,posterId,jobTitle){
   // The sheet may show an old copy (map loaded before the poster paused/closed the job) → check the job is still open
   const{data:cur}=await sb.from('tasks').select('status').eq('id',taskId).maybeSingle();
   if(!cur||cur.status!=='open'){
-    btn.textContent=cur?.status==='paused'?'Paused — not taking new interest':'No longer available';
+    btn.textContent=cur?.status==='paused'?'Paused. Not taking new interest':'No longer available';
     toast(cur?.status==='paused'?'⏸ This job is paused right now':'This job is no longer available');
     loadJobs();return;
   }
@@ -266,7 +266,7 @@ async function applyForJob(taskId,posterId,jobTitle){
   );
   if(error){btn.textContent="I'm Interested";btn.disabled=false;return toast('❌ '+error.message);}
 
-  // create conversation record — returns conversation_id
+  // create conversation record: returns conversation_id
   const{data:convId,error:convErr}=await sb.rpc('create_conversation',{
     p_task_id:taskId,p_poster_id:posterId,p_applicant_id:pid
   });
@@ -407,7 +407,7 @@ async function assignApplicant(taskId,appId,applicantId,applicantName){
     // find their conversation and send notification, then archive
     const{data:conv}=await sb.from('conversations').select('id').eq('task_id',taskId).eq('applicant_id',other.applicant_id).eq('status','active').maybeSingle();
     if(conv){
-      await sb.from('messages').insert({conversation_id:conv.id,task_id:taskId,sender_id:pid,receiver_id:other.applicant_id,body:`Thanks for your interest — someone else was selected for this job.`});
+      await sb.from('messages').insert({conversation_id:conv.id,task_id:taskId,sender_id:pid,receiver_id:other.applicant_id,body:`Thanks for your interest. Someone else was selected for this job.`});
     }
   }
   // archive losing conversations

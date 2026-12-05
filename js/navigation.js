@@ -10,10 +10,12 @@ function toggleBrowseMode(){
 }
 
 function nav(view) {
+  // App guest mode (Step 6): only the map; the + opens Post a job · Find me work · Sign in (js/guest-map.js)
+  if(window._appGuest){if(view==='post'&&window.guestOpenActions)guestOpenActions();return;}
   document.querySelectorAll('.app-view').forEach(v=>v.classList.remove('active'));
   document.querySelectorAll('.nav-i').forEach(n=>n.classList.remove('active'));
 
-  // Handle 'browse' — shows map or list based on browseMode
+  // Handle 'browse': shows map or list based on browseMode
   if(view==='browse'){
     document.getElementById('app-'+browseMode).classList.add('active');
     document.getElementById('ni-map').classList.add('active');
@@ -47,7 +49,7 @@ function nav(view) {
     if(gpsLat&&gpsLng)updateGpsDot();
     updateCircleOverlay();updateRadiusCounts();updateNotifNudge();
   },100);}
-  if(view==='myjobs'&&!tabFresh('myjobs')){loadMyJobs();loadPendingRatings();} // shown straight away; reload unless loaded in the last minute (js/core-state.js)
+  if(view==='myjobs'){if(!tabFresh('myjobs'))loadMyJobs();loadPendingRatings();} // list: reload unless loaded in the last minute (js/core-state.js); rating prompts: every visit
   if(view==='post'){updateForkHelperCard();updateForkIdvCard();}
   if(view==='postjob')resetPost();
   if(view==='messages'&&!tabFresh('messages')){loadMessages();} // loadMessages() sets the unread dot from the same data (idea board #9: no second get_conversations)

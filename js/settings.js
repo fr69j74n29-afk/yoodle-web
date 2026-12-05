@@ -19,11 +19,25 @@ async function confirmDeleteAccount(){
   const btn=document.getElementById('del-go');btn.disabled=true;btn.textContent='Deleting…';
   const{error}=await sb.rpc('delete_my_account');
   if(error){btn.disabled=false;btn.textContent='Delete forever';return toast('❌ '+error.message);}
-  // Account is gone — clear this device's Yoodle data (keep theme choice) and return to the landing
+  // Account is gone: clear this device's Yoodle data (keep theme choice) and return to the landing
   try{Object.keys(localStorage).filter(k=>k.startsWith('yoodle')&&k!=='yoodle-theme').forEach(k=>localStorage.removeItem(k));}catch(e){}
   closeDeleteAccount();btn.textContent='Delete forever';
+  closeAllMemberOverlays(); // Settings and anything else open: the account is gone (js/session.js)
   oneSignalLogout();
-  try{await sb.auth.signOut();}catch(e){}
-  me=null;myProfileId=null;_myNameCache=null;showAuthScreen();
+  // App (and staging ?app=1): signing out reloads into guest mode (js/guest-map.js), possibly while signOut() is still
+  // running, so leave the message for after the reload first.
+  const appGuest=typeof _appGuestCtx==='function'&&_appGuestCtx();
+  if(appGuest){try{sessionStorage.setItem('yoodle_reload_toast',JSON.stringify({msg:'Your account has been deleted',ts:Date.now()}));}catch(e){}}
+  // signOut() returns {error} (doesn't throw) and keeps the session if the logout call fails (network, 5xx), and
+  // signOut({scope:'local'}) still calls the server. If it fails, remove the stored session ourselves, so a deleted
+  // member is never left signed in on this device (the app's storage is native Preferences, js/auth.js).
+  let so;try{so=await sb.auth.signOut();}catch(e){so={error:e};}
+  if(so&&so.error){
+    try{const a=sb.auth,k=a.storageKey;if(a.storage&&k)for(const x of[k,k+'-code-verifier',k+'-user'])await a.storage.removeItem(x);}catch(e){}
+    try{await sb.auth.signOut({scope:'local'});}catch(e){} // fires the sign-out event where it can
+  }
+  me=null;myProfileId=null;_myNameCache=null;
+  if(appGuest){location.reload();return;} // start clean in guest mode (if the sign-out event hasn't reloaded already)
+  showAuthScreen();
   toast('Your account has been deleted');
 }

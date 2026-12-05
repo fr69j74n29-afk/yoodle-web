@@ -2,7 +2,25 @@
 // Part of the app's main code (split out of index.html, 25 Nov 2026). Classic script, same global scope as the
 // other js/ files: see js/README.md for the load order and how to add code.
 
-function showAuthScreen(){_notifs=[];renderNotifBadge();closeOv('nt-sheet');myViewStats=null;renderViewBadge();closeViewPanel();document.getElementById('view-auth').style.display='flex';document.getElementById('view-main').style.display='none';document.documentElement.classList.add('on-landing');}
+// Signed out (sign-out button, "Not now. Sign out", account deleted, session ended): close everything a member had
+// open, so nothing is left over the landing page (Settings after deleting, the Terms card; 2 Dec 2026). Each panel is
+// closed without its usual close function where that would load data (closeChat reloads Messages) or reopen another
+// sheet (closeOtherProfile).
+function closeAllMemberOverlays(){
+  try{if(document.getElementById('chat-modal')?.classList.contains('open')){
+    if(window.yoodiOnClose)yoodiOnClose();if(window.ctChatReset)ctChatReset();if(window.supportOnClose)supportOnClose();
+    activeChatConvId=null;
+  }}catch(e){}
+  try{_opParentModal=null;}catch(e){}
+  // Sheets and panels opened with openOv() / classList 'open' (Settings, chat, job, profiles, ratings, services, ...)
+  document.querySelectorAll('.modal-ov.open,.hs-ov.open,.op-ov.open,.del-ov.open,.live-ov.open,.ref-modal.open,.loc-suggestions.open')
+    .forEach(el=>el.classList.remove('open'));
+  // Full-screen gates shown with style.display
+  for(const g of['terms-gate','suspended-gate','home-gate']){const el=document.getElementById(g);if(el)el.style.display='none';}
+  // Prompts built on the fly (notifications, helper street, paused listing)
+  for(const id of['push-ask','hp-area-ask','hsvc-resume'])document.getElementById(id)?.remove();
+}
+function showAuthScreen(){closeAllMemberOverlays();_notifs=[];renderNotifBadge();closeOv('nt-sheet');myViewStats=null;renderViewBadge();closeViewPanel();document.getElementById('view-auth').style.display='flex';document.getElementById('view-main').style.display='none';document.documentElement.classList.add('on-landing');}
 
 let _appStartedFor=null;
 function _startApp(session){
@@ -12,18 +30,21 @@ function _startApp(session){
   showApp();
 }
 async function showApp(){
-  document.getElementById('view-auth').style.display='none';document.documentElement.classList.remove('on-landing');
+  if(window.appGuestEnd)appGuestEnd(); // leaving the app guest mode (Step 6, js/guest-map.js)
+  window._agHadMember=true; // signing out later reloads into guest mode (clears the member pins and data)
+  document.getElementById('view-auth').style.display='none';document.documentElement.classList.remove('on-landing','app-boot');
   const m=document.getElementById('view-main');m.style.display='flex';m.style.flexDirection='column';
-  // Container just became visible — Leaflet needs to recalc tile positions.
+  // Container just became visible: Leaflet needs to recalc tile positions.
   // The start-up loadJobs() below waits for this resize + radius sync, so it runs once with the right ring size.
   let _viewReadyRes; const _viewReady=new Promise(r=>_viewReadyRes=r);
   if(map){
-    const _hasSavedZoom=!!JSON.parse(localStorage.getItem('yoodle_map')||'null')?.zoom;
-    const _c0=map.getCenter(), _lat=userLat??_c0.lat, _lng=userLng??_c0.lng, _z=map.getZoom();
+    const _sv=JSON.parse(localStorage.getItem('yoodle_map')||'null'), _hasSavedZoom=!!_sv?.zoom;
+    // Saved zoom from storage, not the live map: after the app guest mode (Step 6) the map is still at the GTA guest zoom.
+    const _c0=map.getCenter(), _lat=userLat??_c0.lat, _lng=userLng??_c0.lng, _z=_hasSavedZoom?_sv.zoom-ZOFF:map.getZoom();
     setTimeout(()=>{
       try{
       _mapResize();
-      // First load (no saved zoom) — show the default radius (RADIUS_KM, 10 km)
+      // First load (no saved zoom): show the default radius (RADIUS_KM, 10 km)
       const z2=_hasSavedZoom?_z:kmToZoom(RADIUS_KM,_lat);
       _mapSetView(_lat,_lng,z2);
       _syncRadiusToMap(); // saved view: no zoomend fires, so match RADIUS_KM to the ring
@@ -34,7 +55,7 @@ async function showApp(){
   }else _viewReadyRes();
   setAvatar();
   if(window.dsCheck)dsCheck(); // YoodleTrust device signals (js/device-signals.js), fire-and-forget; before the suspension gate on purpose
-  if(await startupChecks())return; // suspended — stop here (profile, gates, demo, blocks in one round trip)
+  if(await startupChecks())return; // suspended: stop here (profile, gates, demo, blocks in one round trip)
   await Promise.race([_viewReady,new Promise(r=>setTimeout(r,1000))]); // map resized + ring synced (max 1 s)
   loadJobs(); // the one start-up load (before: a 2nd load also ran from the resize timer)
   loadViewStats(); // eye badge (helpers only)
@@ -42,7 +63,7 @@ async function showApp(){
   closeAuthSheet();
   restoreGuestDraft();
   if(window._openEmailSettings)nav('profile');
-  // Silent GPS refresh on login — only when permission was ALREADY granted and the
+  // Silent GPS refresh on login: only when permission was ALREADY granted and the
   // 30-min cache is stale. Fresh cache → no GPS at all (battery). Never prompts.
   // Permissions API may be absent on older iOS Safari (<16) → try/catch falls back
   // to today's tap-to-locate behaviour.
@@ -75,7 +96,7 @@ async function showApp(){
     let cid=window._pendingNotifConvId||null;
     window._pendingNotifTaskId=null;
     window._pendingNotifConvId=null;
-    // Deep link saved before sign-in (yoodle_chat_land) — used once, 7-day limit
+    // Deep link saved before sign-in (yoodle_chat_land): used once, 7-day limit
     try{
       const d=JSON.parse(localStorage.getItem('yoodle_chat_land')||'null');
       localStorage.removeItem('yoodle_chat_land');

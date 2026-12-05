@@ -1,5 +1,5 @@
 -- ════════════════════════════════════════════════════════════════════════════
--- Contacts: invite someone who isn't on Yoodle yet, by email — 26 Nov 2026. App code: js/contacts.js.
+-- Contacts: invite someone who isn't on Yoodle yet, by email: 26 Nov 2026. App code: js/contacts.js.
 --
 -- Flow: Contacts search → full email → "No Yoodle account uses that email" → Invite (confirm) →
 --   friend_invite() saves the invite and emails them (Resend; key from Vault 'resend_api_key', never in this repo).

@@ -66,7 +66,7 @@ async function openChat(taskId,title,otherName,posterId,otherId,otherRating,conv
   const isPoster=task.poster_id===pid;
   const isDoer=task.doer_id===pid;
   const isHO=isHelperContact(task);
-  // Safety card: every chat except Yoodle team threads (returned above). Add it in place — no second messages fetch.
+  // Safety card: every chat except Yoodle team threads (returned above). Add it in place: no second messages fetch.
   if(activeChatTaskId===taskId){activeChatSafetyTip=true;const cm=document.getElementById('chat-messages');if(cm&&!cm.querySelector('.safety-tip,.safety-mini'))cm.insertAdjacentHTML('afterbegin',safetyTipHtml());}
   if(window.ctChatTask&&activeChatTaskId===taskId)ctChatTask({...task,id:taskId},otherId); // Connect button (js/contacts.js)
 
@@ -212,7 +212,7 @@ async function closeConversation(convId,taskId,fromId,toId,body){
   await sb.from('conversations').update({status:'archived'}).eq('id',convId);
 }
 
-// My display name, fetched once per signed-in profile — saveBio() keeps it current
+// My display name, fetched once per signed-in profile: saveBio() keeps it current
 let _myNameCache=null;
 async function getMyName(){
   if(!sb||!me)return null;
@@ -228,7 +228,7 @@ async function sendSystemMessage(convId,taskId,senderId,receiverId,body){
   await sb.from('messages').insert({conversation_id:convId,task_id:taskId,sender_id:senderId,receiver_id:receiverId,body});
 }
 
-// Member hides a "Yoodle team" chat — closes the thread; a later team message opens a new one
+// Member hides a "Yoodle team" chat: closes the thread; a later team message opens a new one
 async function hideTeamThread(){
   if(!sb||!me||!activeChatConvId)return;
   const{error}=await sb.rpc('hide_team_thread',{p_conversation:activeChatConvId});
@@ -285,7 +285,7 @@ async function chatUnclaim(taskId){
   } else {
     await sb.from('applications').update({status:'withdrawn'}).eq('task_id',taskId).eq('applicant_id',pid);
   }
-  // send message then archive the conversation — look up if not already known
+  // send message then archive the conversation: look up if not already known
   let convId=activeChatConvId;
   if(!convId){
     const applicantId=isPoster?taskData.doer_id:pid;
@@ -319,7 +319,7 @@ async function chatComplete(taskId,doerId){
     document.querySelectorAll('button').forEach(b=>{if(b.textContent.includes('Complete'))b.disabled=false;});
     return toast('❌ '+error.message);
   }
-  // look up the active conversation — use activeChatConvId if available, else query
+  // look up the active conversation: use activeChatConvId if available, else query
   let convId=activeChatConvId;
   if(!convId&&taskData.doer_id){
     const{data:conv}=await sb.from('conversations').select('id').eq('task_id',taskId).eq('applicant_id',taskData.doer_id).eq('status','active').maybeSingle();

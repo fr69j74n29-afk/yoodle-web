@@ -1,5 +1,5 @@
 -- ════════════════════════════════════════════════════════════════════════════
--- Yoodi kill switch — 27 Nov 2026 (Rhea). Admin console: "Kill switches" (admin.html). App: js/yoodi.js.
+-- Yoodi kill switch: 27 Nov 2026 (Rhea). Admin console: "Kill switches" (admin.html). App: js/yoodi.js.
 --
 -- feature_flags 'yoodi' (on by default). Turned off in the admin console, Yoodi is out of view and out of use
 -- everywhere, including app builds that don't know about the switch:

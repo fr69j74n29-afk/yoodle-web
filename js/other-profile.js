@@ -18,13 +18,16 @@ async function openOtherProfile(userId, mode){ // mode 'pro' = Pro card only (pr
   modal.classList.add('open');
 
   const [profRes,lastActiveRes,proRes]=await Promise.all([
-    sb.from('profiles').select('id,name,bio,rating,task_count,avatar_color,helper_categories,helper_bio,helper_rate,helper_rate_type,visible_on_map,helper_address').eq('id',userId).maybeSingle(),
+    sb.from('profiles').select('id,name,bio,rating,task_count,avatar_color,helper_categories,helper_bio,helper_rate,helper_rate_type,visible_on_map').eq('id',userId).maybeSingle()
+      .then(async r=>{ // another member's helper address: the area only, for the share text (location privacy, 1 Dec 2026)
+        if(r.data&&r.data.visible_on_map){try{const{data:l}=await sb.rpc('helper_public_location',{p_id:userId});r.data.helper_address=(l&&l[0]&&l[0].area)||null;}catch(e){}}
+        return r;}),
     sb.rpc('get_last_active',{p_user:userId}),
     sb.rpc('get_public_pros',{p_profile:userId}).maybeSingle()   // approved pros only (database-enforced)
   ]);
 
   const prof=profRes.data;
-  // Last active: coarse bucket only — today / week / month / older; blank if unknown or RPC missing
+  // Last active: coarse bucket only: today / week / month / older; blank if unknown or RPC missing
   const _la=lastActiveRes&&!lastActiveRes.error?lastActiveRes.data:null;
   const _laTxt={today:'Active today',week:'Active this week',month:'Active this month',older:'Last active over a month ago'}[_la]||'';
   const lastActiveHtml=(_laTxt&&userId!==(myProfileId||me?.id))?`<div class="op-active${_la==='today'?' on':''}"><span class="dot"></span>${_laTxt}</div>`:'';
@@ -32,13 +35,13 @@ async function openOtherProfile(userId, mode){ // mode 'pro' = Pro card only (pr
 
     const initial=((prof.name||'?')[0]).toUpperCase();
     window._opName=prof.name||'this person';
-    // Share button (header): only for active helpers — their public page yoodle.ca/helpers/{id} needs visible_on_map
+    // Share button (header): only for active helpers: their public page yoodle.ca/helpers/{id} needs visible_on_map
     if(prof.visible_on_map&&userId!==(myProfileId||me?.id)&&!iBlockedIds.has(userId)){
       window._opShare={id:userId,address:prof.helper_address,categories:prof.helper_categories};
       if(opShareBtn)opShareBtn.style.display='flex';
     }
 
-  // Pro listing block (pro.yoodle.ca) — shown when the person has a live Pro listing
+  // Pro listing block (pro.yoodle.ca): shown when the person has a live Pro listing
   const _pro=proRes&&!proRes.error?proRes.data:null;
   const _proLive=_pro&&_pro.visible&&_pro.status==='approved'&&_pro.expires_at&&new Date(_pro.expires_at)>new Date();
   const proHtml=_proLive?(()=>{
@@ -60,7 +63,7 @@ async function openOtherProfile(userId, mode){ // mode 'pro' = Pro card only (pr
     </div>`;
   })():'';
   const proMode=mode==='pro'&&_proLive;
-  // Share (header button) on the Pro card — also on your own Pro card so pros can promote themselves.
+  // Share (header button) on the Pro card: also on your own Pro card so pros can promote themselves.
   // No public /pros page yet, so the link opens the Pro card in the app: yoodle.ca/?helper={id}&s=pro
   if(proMode&&!iBlockedIds.has(userId)){
     const _sa=_pro.address?helperShareArea(_pro.address):'';   // same rule as helper shares: neighbourhood, never the street
@@ -86,7 +89,7 @@ async function openOtherProfile(userId, mode){ // mode 'pro' = Pro card only (pr
     </div>
     <!-- 21 Nov 2026: fixed-price services right under the name (was at the bottom of the helper block); js/home-services.js relabels .op-rate "Other jobs: …" when there are services -->
     ${prof.visible_on_map&&window.hsvcProfileSlot?hsvcProfileSlot(userId,true):''}
-    ${_proLive?`<button onclick="openOtherProfile('${userId}','pro')" style="width:100%;margin-top:12px;padding:12px 14px;border-radius:var(--radius);background:transparent;border:1.5px solid ${PRO_PIN};color:${PRO_PIN};font-family:'Nunito',sans-serif;font-size:14px;font-weight:800;cursor:pointer;text-align:left">🔧 Also a Yoodle Pro — ${esc(proTradesText(_pro.trades))} ›</button>`:''}
+    ${_proLive?`<button onclick="openOtherProfile('${userId}','pro')" style="width:100%;margin-top:12px;padding:12px 14px;border-radius:var(--radius);background:transparent;border:1.5px solid ${PRO_PIN};color:${PRO_PIN};font-family:'Nunito',sans-serif;font-size:14px;font-weight:800;cursor:pointer;text-align:left">🔧 Also a Yoodle Pro. ${esc(proTradesText(_pro.trades))} ›</button>`:''}
     ${(prof.bio||!prof.visible_on_map)?`<div class="op-bio">
       <div class="op-bio-lbl">About</div>
       ${prof.bio?`<div class="op-bio-text">${esc(prof.bio)}</div>`:`<div class="op-bio-empty">No bio yet.</div>`}
@@ -106,7 +109,7 @@ async function openOtherProfile(userId, mode){ // mode 'pro' = Pro card only (pr
       </div>`;
     })():''}
 `;
-  // Pro card: keep only the name/last-active/report-block header + the Pro block —
+  // Pro card: keep only the name/last-active/report-block header + the Pro block -
   // no poster/helper stats, About or helper listing (those belong to the person's yoodle.ca profile).
   if(proMode){
     const hero=content.querySelector('.op-hero');

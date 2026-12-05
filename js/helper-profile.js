@@ -13,15 +13,13 @@ async function updateForkHelperCard(){
   const el=document.getElementById('fork-helper-card');
   if(!el)return;
 
-  // Not signed in — show default tappable card
+  // Not signed in: show default tappable card
   if(!sb||!me){
     el.innerHTML=forkHelperCardNew();
     return;
   }
 
-  const{data:prof}=await sb.from('profiles')
-    .select('visible_on_map,helper_address,helper_categories,helper_expires_at')
-    .eq('id',myProfileId||me.id).maybeSingle();
+  const{data:prof}=await myProfile('visible_on_map,helper_address,helper_categories,helper_expires_at'); // js/core-state.js
 
   if(!prof||(!prof.helper_address&&!(prof.helper_categories||[]).length)){
     // Never set up
@@ -41,7 +39,7 @@ async function updateForkHelperCard(){
         </div>
       </div>`;
   } else {
-    // Paused or expired — offer renew right here
+    // Paused or expired: offer renew right here
     const expired=prof.helper_expires_at&&new Date(prof.helper_expires_at)<new Date();
     const statusLabel=expired?'Your Helper Listing has expired':'Your Helper Listing is paused';
     el.innerHTML=`
@@ -213,7 +211,7 @@ async function openHelperScreen(){
   // fetch categories from DB
   const{data:cats,error:catErr}=await sb.from('helper_categories').select('*').eq('active',true).order('sort_order');
   if(catErr){
-    if(container)container.innerHTML=`<span style="font-size:13.5px;color:#DC5046">Could not load categories — check RLS policy on helper_categories table.</span>`;
+    if(container)container.innerHTML=`<span style="font-size:13.5px;color:#DC5046">Could not load categories. Check RLS policy on helper_categories table.</span>`;
   } else if(cats&&container){
     container.innerHTML=cats.map(c=>`
       <button id="hpcat-${c.id}" onclick="toggleHPCategory('${c.name}',${c.id})"
@@ -223,9 +221,7 @@ async function openHelperScreen(){
   }
 
   // pre-populate from saved profile
-  const{data:prof}=await sb.from('profiles')
-    .select('helper_address,helper_lat,helper_lng,helper_bio,helper_rate,helper_rate_type,helper_categories,visible_on_map')
-    .eq('id',myProfileId||me.id).maybeSingle();
+  const{data:prof}=await myProfile('helper_address,helper_lat,helper_lng,helper_bio,helper_rate,helper_rate_type,helper_categories,visible_on_map'); // js/core-state.js
 
   if(prof?.helper_address){
     document.getElementById('hp-loc').value=prof.helper_address;
@@ -296,7 +292,7 @@ function onHPRateInput(){
 }
 
 const hpAddr=makeAddrSearch({sugId:'hp-loc-suggestions',statusId:'hp-loc-status',pickFn:'selectHPSuggestion',
-  noResults:'No addresses found — try different search',
+  noResults:'No addresses found. Try different search',
   format:item=>{const a=item.address||{};
     const main=a.house_number?`${a.house_number} ${a.road||''}`.trim():(a.road||a.neighbourhood||a.suburb||item.display_name.split(',')[0]);
     return{main:main.trim(),sub:[a.suburb||a.neighbourhood,a.city||a.town||a.village,a.state_code||a.state].filter(Boolean).join(', ')};}});
@@ -327,8 +323,8 @@ function selectHPSuggestion(i){
 // coordinates rounded to 3 decimals (~100 m) so the saved point isn't the helper's front door.
 async function hpDetectLocation(){
   const inp=document.getElementById('hp-loc');const st=document.getElementById('hp-loc-status');
-  if(isDemoAccount){demoLocationNote();inp.value='Downtown Toronto, ON';hpLat=DEMO_CENTER.lat;hpLng=DEMO_CENTER.lng;hpLocVague=false;hpLocVagueAck=false;st.textContent='📍 Demo account — downtown Toronto';st.className='loc-status manual';return;}
-  // Safety check: GPS can be off (laptops, weak signal) — hold the result until the helper confirms it
+  if(isDemoAccount){demoLocationNote();inp.value='Downtown Toronto, ON';hpLat=DEMO_CENTER.lat;hpLng=DEMO_CENTER.lng;hpLocVague=false;hpLocVagueAck=false;st.textContent='📍 Demo account. Downtown Toronto';st.className='loc-status manual';return;}
+  // Safety check: GPS can be off (laptops, weak signal): hold the result until the helper confirms it
   gpsStreetLookup('hp-gps-btn','hp-loc-status',p=>{
     inp.value=p.display;hpLat=null;hpLng=null;
     hpGpsPending=p;
@@ -344,7 +340,7 @@ async function hpDetectLocation(){
 function gpsStreetLookup(btnId,statusId,onFound){
   const btn=document.getElementById(btnId);const st=document.getElementById(statusId);
   const reset=()=>{btn.disabled=false;btn.innerHTML=ICO.nav+'GPS';};
-  if(!navigator.geolocation){st.textContent='GPS not available — type your street name';st.className='loc-status manual';return;}
+  if(!navigator.geolocation){st.textContent='GPS not available. Type your street name';st.className='loc-status manual';return;}
   btn.disabled=true;btn.textContent='Locating…';st.textContent='Getting your location…';st.className='loc-status loading';
   navigator.geolocation.getCurrentPosition(
     async pos=>{
@@ -359,10 +355,10 @@ function gpsStreetLookup(btnId,statusId,onFound){
         const display=addrDisplay([road,area,city,prov]);
         if(!display)throw new Error('no address');
         onFound({lat,lng,exactLat,exactLng,display,vague:!(road||area),city:city||area||''});
-      }catch(e){st.textContent='Could not detect your street — type it and pick from the suggestions';st.className='loc-status manual';}
+      }catch(e){st.textContent='Could not detect your street. Type it and pick from the suggestions';st.className='loc-status manual';}
       reset();
     },
-    ()=>{st.textContent='Location denied — type your street name and pick from the suggestions';st.className='loc-status manual';reset();},
+    ()=>{st.textContent='Location denied. Type your street name and pick from the suggestions';st.className='loc-status manual';reset();},
     {timeout:10000,enableHighAccuracy:true}
   );
 }
@@ -375,7 +371,7 @@ function hpGpsConfirm(ok){
   if(ok){
     hpLat=p.lat;hpLng=p.lng;hpLocVague=p.vague;hpLocVagueAck=false;
     const st=document.getElementById('hp-loc-status');
-    st.textContent=`📍 ${p.display} — your exact address is never shown`;st.className='loc-status verified';
+    st.textContent=`📍 ${p.display}. Your exact address is never shown`;st.className='loc-status verified';
   }else{
     hpStartAddArea(p.city||'your city');
   }
@@ -397,7 +393,7 @@ async function saveHelperProfile(){
   // First-time setup = no helper address and no categories before this save (edits/renewals skip the share screen)
   let firstTime=false;
   try{
-    const{data:prev}=await sb.from('profiles').select('helper_address,helper_categories').eq('id',myProfileId||me.id).maybeSingle();
+    const{data:prev}=await myProfile('helper_address,helper_categories');
     firstTime=!prev?.helper_address&&!(prev?.helper_categories||[]).length;
   }catch(e){}
   const{error}=await sb.from('profiles').update({
@@ -438,7 +434,7 @@ async function pauseHelper(){
   const{error}=await sb.from('profiles').update({visible_on_map:false}).eq('id',myProfileId||me.id);
   btn.disabled=false;
   if(error)return toast('❌ '+error.message);
-  toast('⏸️ Listing paused — you can resume anytime');
+  toast('⏸️ Listing paused. You can resume anytime');
   loadJobs();
   nav('profile');
 }

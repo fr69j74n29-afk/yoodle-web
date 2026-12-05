@@ -1,4 +1,4 @@
-// Yoodle admin — offline region lookup: lat/lng → country (+ Canadian province).
+// Yoodle admin: offline region lookup: lat/lng → country (+ Canadian province).
 // Boundary data: Natural Earth (public domain) via npm sane-topojson@4.0.0
 // (Canadian provinces + US states, 50m) and world-atlas@2.0.2 (countries, 50m),
 // simplified and delta-encoded (provinces/US ×1000, world ×100). No network calls.
@@ -57,7 +57,7 @@
     }
     return best;
   }
-  // Returns { country, province } — province is a 2-letter code for Canada, else null.
+  // Returns { country, province }: province is a 2-letter code for Canada, else null.
   // Missing coordinates → { country: null, province: null }.
   function regionOf(lat, lng) {
     lat = lat == null ? NaN : Number(lat); lng = lng == null ? NaN : Number(lng);

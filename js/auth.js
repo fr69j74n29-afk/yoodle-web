@@ -24,7 +24,7 @@ async function _nativeSocialSignIn(S,provider){
   }catch(e){
     console.warn('nonce',e);
     if(provider==='google')return 'fallback';
-    toast('❌ Sign in with Apple didn\'t work — use Google or email');return 'done';
+    toast('❌ Sign in with Apple didn\'t work. Use Google or email');return 'done';
   }
   let res;
   try{
@@ -36,18 +36,25 @@ async function _nativeSocialSignIn(S,provider){
     if(/cancel|error 1001/i.test(m))return 'done'; // closed the Google sheet / Apple panel
     console.warn('native sign-in ('+provider+'):',m);
     if(provider==='google')return 'fallback';
-    toast('❌ Sign in with Apple didn\'t work — try again, or use Google or email');return 'done';
+    toast('❌ Sign in with Apple didn\'t work. Try again, or use Google or email');return 'done';
   }
   const r=(res&&res.result)||{};
-  if(!r.idToken){if(provider==='google')return 'fallback';toast('❌ Sign in with Apple didn\'t work — try again');return 'done';}
+  if(!r.idToken){if(provider==='google')return 'fallback';toast('❌ Sign in with Apple didn\'t work. Try again');return 'done';}
   const{data,error}=await sb.auth.signInWithIdToken({provider,token:r.idToken,nonce:raw});
   if(error){toast('❌ '+error.message);return 'done';}
   // Apple shares the name only with the app (not in the token), and only on the first sign-in (the plugin keeps it for
   // later ones). Save it as Google's full_name is, and waited for, so the app shows it from the start (25 Nov 2026 review).
   // The profile row is made by the database at sign-up; its name is replaced only when it's empty or still the
   // email-style fallback (the part before @, e.g. an Apple "Hide My Email" relay), so a chosen name is never overwritten.
-  const pf=r.profile||{},full=[pf.givenName,pf.familyName].filter(Boolean).join(' ').trim();
   const u=data&&data.user;
+  // Apple's one-time code (the plugin returns it as accessToken.token on iOS): the apple-token Edge Function swaps it for
+  // a refresh token, so deleting the account can also remove Yoodle from the member's Apple ID (Apple requires it,
+  // 1 Dec 2026; supabase/migrations/20261201_004_apple_tokens.sql). Not waited for; sign-in never depends on it.
+  const appleCode=provider==='apple'&&(r.authorizationCode||(r.accessToken&&r.accessToken.token));
+  if(appleCode&&u){
+    try{sb.functions.invoke('apple-token',{body:{action:'store',code:appleCode}}).then(x=>{if(x&&x.error)console.warn('apple-token:',x.error.message||x.error);}).catch(()=>{});}catch(e){}
+  }
+  const pf=r.profile||{},full=[pf.givenName,pf.familyName].filter(Boolean).join(' ').trim();
   if(provider==='apple'&&full&&u){
     try{if(!u.user_metadata||!u.user_metadata.full_name)await sb.auth.updateUser({data:{full_name:full}});}catch(e){}
     const pre=String(u.email||'').split('@')[0];
@@ -130,7 +137,7 @@ async function sendMagicLink() {
   const btn=document.getElementById('magic-btn');
   if(sb){
     btn.disabled=true;btn.textContent='Sending…';
-    // Same email contains a 6-digit code AND a link — code works inside the home-screen app / iOS app
+    // Same email contains a 6-digit code AND a link: code works inside the home-screen app / iOS app
     // App: the email's link opens the app through the deep link (works when tapped on the same phone); the 6-digit code works everywhere
     const{error}=await sb.auth.signInWithOtp({email,options:{emailRedirectTo:IS_NATIVE?NATIVE_AUTH_RETURN:AUTH_RETURN}});
     btn.textContent='Email me a code';
@@ -151,7 +158,7 @@ async function verifyEmailCode(){
   const btn=document.getElementById('otp-btn');btn.disabled=true;btn.textContent='Checking…';
   const{error}=await sb.auth.verifyOtp({email,token,type:'email'});
   btn.disabled=false;btn.textContent='Sign in';
-  if(error)return toast(/expired|invalid/i.test(error.message)?'❌ That code is wrong or expired — request a new one':'❌ '+error.message);
+  if(error)return toast(/expired|invalid/i.test(error.message)?'❌ That code is wrong or expired. Request a new one':'❌ '+error.message);
   // success: onAuthStateChange → showApp() takes over (draft / helper intent restored there)
 }
 

@@ -7,7 +7,7 @@
 // Catalog is data-driven: add/remove a category in Supabase, no code change.
 // Rules (Roman, 17 Nov 2026): helper profile needed first; street-level helper address required (city-only → locked);
 // services show only while the helper listing is active; empty price = option not offered;
-// quote_only options (e.g. "Other — custom quote") have no price.
+// quote_only options (e.g. "Other: custom quote") have no price.
 // Loaded as a classic deferred script (NOT a module): index.html calls these by name through guarded
 // hooks (if(window.hsvcX)…), and this file reads index.html globals (sb, me, myProfileId, hpIsVagueText,
 // esc, toast, nav) at call time. If this file fails to load, the app works as before without services.
@@ -97,7 +97,7 @@ function hsvcSummary(rows){
     hsvcOptsFor(c.key).forEach(function(o){
       var rs=mine.filter(function(r){return r.option_key===o.key;});
       if(!rs.length)return;
-      if(o.quote_only){lines.push([o.label.replace(/\s*[—-]\s*custom quote$/i,''),'Custom quote']);return;}
+      if(o.quote_only){lines.push([o.label.replace(/\s*[\u2014\u2013-]\s*custom quote$/i,''),'Custom quote']);return;}
       var txt=(c.price_types||[]).map(function(t){var r=rs.find(function(x){return x.price_type===t&&x.price!=null&&+x.price>0;});return r?hsvcMoney(r.price)+HSVC_PT[t][1]:null;}).filter(Boolean).join(' · ');
       if(txt)lines.push([o.label,txt]);
     });
@@ -141,7 +141,7 @@ async function hsvcFill(){
   });
 }
 
-// ── Profile card: "Fixed prices" box right under the helper's name (moved up 21 Nov 2026 — was buried at the bottom).
+// ── Profile card: "Fixed prices" box right under the helper's name (moved up 21 Nov 2026: was buried at the bottom).
 // One row per service; the first row is open (prices visible without a tap). If the viewer came from the
 // Filter → 💲 Fixed-price services pick, that service goes first. Once services show, the helper's general
 // rate line (.op-rate in index.html) is relabelled "Other jobs: …" so the two prices don't look like they conflict.
@@ -245,7 +245,7 @@ async function hsvcOpenSettings(){
   var res=await Promise.all([
     hsvcCatalog(),
     sb.from('helper_service_offers').select('service_key,option_key,price_type,price,active').eq('profile_id',pid),
-    sb.from('profiles').select('helper_address,visible_on_map').eq('id',pid).maybeSingle()
+    myProfile('helper_address,visible_on_map',pid) // js/core-state.js
   ]);
   var cats=res[0],own=res[1],prof=res[2]&&res[2].data;
   if(own.error||!cats.length){hsvcGate('Could not load services right now. Please try again in a minute.');return;}
@@ -266,11 +266,11 @@ async function hsvcOpenSettings(){
       var opts=hsvcOptsFor(c.key);
       var head='<div></div>'+types.map(function(t){return '<div class="hsvc-gh">'+(HSVC_PT[t]||[t])[0]+'</div>';}).join('');
       var body=opts.map(function(o){
-        if(o.quote_only)return '<div class="hsvc-ol">'+esc(o.label.replace(/\s*[—-]\s*custom quote$/i,''))+'</div><div class="hsvc-q" style="grid-column:span '+types.length+'">Custom quote — homeowner messages you</div>';
+        if(o.quote_only)return '<div class="hsvc-ol">'+esc(o.label.replace(/\s*[\u2014\u2013-]\s*custom quote$/i,''))+'</div><div class="hsvc-q" style="grid-column:span '+types.length+'">Custom quote. Homeowner messages you</div>';
         return '<div class="hsvc-ol">'+esc(o.label)+'</div>'+types.map(function(t){
           var r=rows.find(function(x){return x.option_key===o.key&&x.price_type===t;});
           var v=r&&r.price!=null&&+r.price>0?(+r.price):''; // $0 = not offered → show empty
-          return '<div class="hsvc-pi"><span>$</span><input inputmode="decimal" maxlength="7" data-s="'+c.key+'" data-o="'+o.key+'" data-t="'+t+'" value="'+v+'" placeholder="—" oninput="hsvcSub(\''+c.key+'\')"></div>';
+          return '<div class="hsvc-pi"><span>$</span><input inputmode="decimal" maxlength="7" data-s="'+c.key+'" data-o="'+o.key+'" data-t="'+t+'" value="'+v+'" placeholder="-" oninput="hsvcSub(\''+c.key+'\')"></div>';
         }).join('');
       }).join('');
       return '<div class="hsvc-card'+(on?' on':'')+'" data-svc="'+c.key+'">'+
@@ -377,7 +377,7 @@ async function hsvcSave(){
 // ── FILTER: "💲 Fixed-price services" (21 Nov 2026) ──
 // 3rd choice in the Filter popup (#hs-ov, index.html), shown ONLY when at least one helper within the map radius
 // (ysBaseHelpers) offers an in-season service (Roman, 21 Nov 2026). Its submenu lists those services with counts
-// (services nobody nearby offers are left out). Picking one sets hsCat='svc:<service_key>' — same rules as a skill
+// (services nobody nearby offers are left out). Picking one sets hsCat='svc:<service_key>': same rules as a skill
 // pick: one filter at a time, matching helpers glow / others fade, list Helpers tab filtered, ✕ clears.
 // Tracking: log_search('svc:<key>') for picks; helper taps carry filter 'svc:<key>' (log_tap).
 // index.html hooks (all guarded): ysRender() → hsvcFilterRefresh(); fsStep('svc') → hsvcFilterGrid();
@@ -386,14 +386,14 @@ async function hsvcSave(){
 var HSVC_F={timer:null};
 function hsvcIsKey(k){return typeof k==='string'&&k.indexOf('svc:')===0;}
 function hsvcFilterCat(k){var key=String(k).slice(4);return HSVC.cat.find(function(c){return c.key===key;});}
-// short name for the filter ("Snow removal — driveway" → "Snow removal") so it fits the tiles and the Filter button
-function hsvcShort(n){return String(n||'').replace(/\s+[—–-]\s.*$/,'');}
+// short name for the filter ("Snow removal: driveway" → "Snow removal") so it fits the tiles and the Filter button
+function hsvcShort(n){return String(n||'').replace(/\s+[\u2014\u2013-]\s.*$/,'');}
 function hsvcFilterName(k){var c=hsvcFilterCat(k);return c?hsvcShort(c.name):'Fixed-price services';}
 function hsvcFilterIcon(k){var c=hsvcFilterCat(k);return c?(c.emoji||'🏠'):'💲';}
 function hsvcOffers(h,key){var rows=h&&HSVC.cache.get(h.id);return !!rows&&hsvcSummary(rows).some(function(s){return s.key===key;});}
 function hsvcFilterMatch(h,k){return hsvcOffers(h,String(k).slice(4));}
 function hsvcBase(){return (typeof ysBaseHelpers!=='undefined'&&ysBaseHelpers)||[];}
-// {service_key: number of nearby helpers offering it} — in-season, active services with a real price or custom quote
+// {service_key: number of nearby helpers offering it}: in-season, active services with a real price or custom quote
 function hsvcFilterCounts(){
   var c={};
   hsvcBase().forEach(function(h){
@@ -445,10 +445,15 @@ function hsvcSuggestSend(){
   var t=(i&&i.value||'').replace(/\s+/g,' ').trim();
   if(!t){if(i)i.focus();return;}
   if(typeof sb==='undefined'||!sb||typeof me==='undefined'||!me){toast('Please sign in to send a suggestion.');return;}
-  sb.from('service_suggestions').insert({text:t.slice(0,80)})
-    .then(function(r){if(r&&r.error)console.warn('[hsvc] suggest',r.error.message);},function(e){console.warn('[hsvc] suggest',e&&e.message||e);});
-  toast('✨ Thanks! We got your suggestion.');
-  fsStep('svc');
+  var b=document.getElementById('fs-sugg-go');if(b){if(b.disabled)return;b.disabled=true;} // no double send (Enter + button)
+  // Thanks only once it's saved; on failure the text stays so the member can try again
+  var fail=function(m){if(b)b.disabled=false;console.warn('[hsvc] suggest',m);toast('❌ Couldn’t send your suggestion. Please try again.');};
+  sb.from('service_suggestions').insert({text:t.slice(0,80)}).then(function(r){
+    if(r&&r.error)return fail(r.error.message);
+    if(b)b.disabled=false;if(i)i.value='';
+    toast('✨ Thanks! We got your suggestion.');
+    fsStep('svc');
+  },function(e){fail(e&&e.message||e);});
 }
 function hsvcFilterGrid(){
   var el=document.getElementById('fs-svc-grid');if(!el)return;
@@ -477,7 +482,7 @@ async function hsvcFilterSync(){
   }
 }
 (function(){var s=document.getElementById('hsvc-css');if(s)s.textContent+='\n.fs-choice.svc{border-color:rgba(46,125,82,.55)}'+
-  // bright "$" badge (the 💲 emoji rendered thin and faded next to the colour emojis — Roman, 21 Nov 2026)
+  // bright "$" badge (the 💲 emoji rendered thin and faded next to the colour emojis: Roman, 21 Nov 2026)
   // services submenu: one service per line (Roman, 21 Nov 2026)
   '\n#fs-svc-grid{grid-template-columns:1fr}#fs-svc-grid .hs-cat{padding:13px 14px}#fs-svc-grid .hs-cat .e{font-size:22px}'+
   // suggest a service (27 Nov 2026): green link like the "$" choice; input 16px so iPhone Safari doesn't zoom

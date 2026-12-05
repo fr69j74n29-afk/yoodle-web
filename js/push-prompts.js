@@ -20,7 +20,7 @@ function updateNotifNudge(){
   if(IS_NATIVE){ // app: native permission (js/native-push.js)
     const p=npPermission();
     nudge.style.display=p==='default'||p==='denied'?'flex':'none';
-    if(nudgeText)nudgeText.textContent=p==='denied'?'Notifications are off — tap to fix':'Tap to enable notifications';
+    if(nudgeText)nudgeText.textContent=p==='denied'?'Notifications are off. Tap to fix':'Tap to enable notifications';
     return;
   }
   const granted=window.Notification?.permission==='granted';
@@ -30,7 +30,7 @@ function updateNotifNudge(){
   } else {
     nudge.style.display='flex';
     if(iosNotReady) nudgeText.textContent='Add to Home Screen for notifications';
-    else if(window.Notification?.permission==='denied') nudgeText.textContent='Notifications blocked — tap to fix';
+    else if(window.Notification?.permission==='denied') nudgeText.textContent='Notifications blocked. Tap to fix';
     else nudgeText.textContent='Tap to enable notifications';
   }
 }
@@ -44,7 +44,7 @@ async function requestNotifPermission(){
     if(p==='denied'){npRequest(true);return;}
     const ok=await npRequest(false);
     if(ok)toast('✅ Notifications enabled!');
-    else if(npPermission()==='denied'){toast('Notifications are off — see Profile to turn them on');nav('profile');}
+    else if(npPermission()==='denied'){toast('Notifications are off. See Profile to turn them on');nav('profile');}
     return;
   }
   if(isIos()&&!isInStandaloneMode()){nav('profile');return;}
@@ -63,7 +63,7 @@ async function requestNotifPermission(){
       updateNotifNudge();
     }
   }catch(e){
-    toast('❌ Could not enable — try from Profile');
+    toast('❌ Could not enable. Try from Profile');
     nav('profile');
   }
 }

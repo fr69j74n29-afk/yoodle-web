@@ -24,14 +24,16 @@ function ysEmoji(cat){const c=ysCats.find(x=>ysKey(x.name)===ysKey(cat));return 
 function ysLabel(cat){const c=ysCats.find(x=>ysKey(x.name)===ysKey(cat));return c?c.name:cat;}
 function ysAttr(k){return esc(k).replace(/'/g,"\\'");}
 // highlight only, no filtering: counts, list and pins keep everyone
-// Filter button (15 Nov 2026): hsCat can also be 'ready:today' / 'ready:tomorrow' (⚡ Ready to work) — one pick at a time
+// Filter button (15 Nov 2026): hsCat can also be 'ready:today' / 'ready:tomorrow' (⚡ Ready to work): one pick at a time
 const FS_READY={'ready:today':{emoji:'⚡',label:'Can start today'},'ready:tomorrow':{emoji:'⚡',label:'Can start tomorrow'}};
 function fsReadyOk(h,k){const r=h&&readyIds.get(h.id);return !!r&&(k==='ready:today'?r.today:r.tomorrow);}
 function hsName(k){if(window.hsvcIsKey&&hsvcIsKey(k))return hsvcFilterName(k);return FS_READY[k]?FS_READY[k].label:ysLabel(k);}
 function hsIcon(k){if(window.hsvcIsKey&&hsvcIsKey(k))return hsvcFilterIcon(k);return FS_READY[k]?FS_READY[k].emoji:ysEmoji(k);}
 function hsMatch(h){if(!hsCat)return false;if(window.hsvcIsKey&&hsvcIsKey(hsCat))return hsvcFilterMatch(h,hsCat);if(FS_READY[hsCat])return fsReadyOk(h,hsCat);return ysHelperCats(h).includes(hsCat);}
 
-async function ysInit(){
+// Category list from Supabase (readable signed out). Also used alone by the app guest mode (js/guest-map.js),
+// which doesn't need the member renders below (Post a Job picker, fixed-price services in the Filter).
+async function ysLoadCats(){
   try{
     if(sb){
       const{data}=await sb.from('helper_categories').select('name,emoji,sort_order').eq('active',true).order('sort_order');
@@ -41,21 +43,24 @@ async function ysInit(){
       }
     }
   }catch(e){}
+}
+async function ysInit(){
+  await ysLoadCats();
   ysRenderPostCats();ysRender();
 }
 
-// called from updateRadiusCounts() — keep popup counts fresh while it's open
-// 21 Nov 2026: also refreshes the "💲 Fixed-price services" choice (js/home-services.js) — shown only when a nearby helper offers one
+// called from updateRadiusCounts(): keep popup counts fresh while it's open
+// 21 Nov 2026: also refreshes the "💲 Fixed-price services" choice (js/home-services.js): shown only when a nearby helper offers one
 function ysRender(){if(window.hsvcFilterRefresh)hsvcFilterRefresh();if(document.getElementById('hs-ov')?.classList.contains('open'))hsRenderGrid();}
 
 function hsRenderGrid(){
   const el=document.getElementById('hs-grid');if(!el)return;
   const counts={};ysCats.forEach(c=>counts[ysKey(c.name)]=0);
-  ysBaseHelpers.forEach(h=>new Set(ysHelperCats(h)).forEach(k=>{if(k in counts)counts[k]++;}));
+  (window._appGuest?guestHelperRows():ysBaseHelpers).forEach(h=>new Set(ysHelperCats(h)).forEach(k=>{if(k in counts)counts[k]++;})); // app guest mode: counts from the guest map
   const sub=document.getElementById('hs-sub');
   if(sub)sub.textContent=userLat&&userLng?`${ysBaseHelpers.length} ${ysBaseHelpers.length===1?'helper':'helpers'} within ${RADIUS_KM} km`:'Share your location to see helpers nearby';
   const rd=document.getElementById('hs-ready');
-  // standby buttons: no counts (small numbers made it look like only 1–2 people are available — Roman, 15 Nov 2026)
+  // standby buttons: no counts (small numbers made it look like only 1–2 people are available: Roman, 15 Nov 2026)
   if(rd)rd.innerHTML=Object.keys(FS_READY).map(k=>
     `<button class="hs-cat${hsCat===k?' on':''}" onclick="hsPick('${k}')"><span class="e">⚡</span><span class="t">${k==='ready:today'?'Start today':'Start tomorrow'}</span></button>`).join('');
   el.innerHTML=ysCats.map(c=>{
@@ -73,6 +78,7 @@ function fsStep(s){
   if(s==='become'){const g=document.getElementById('fs-go');if(g){g.disabled=false;g.textContent='Continue';}}
 }
 function hsOpen(step){
+  if(window._appGuest)step='help'; // app guest mode (Step 6): helper services only
   // from the list, stay in the list; from anywhere else, go to the map
   if(!document.getElementById('app-map').classList.contains('active')&&!_hsInList())nav('map');
   fsStep(step||'start');openOv('hs-ov');
@@ -96,14 +102,16 @@ function hsPick(k){
     btn.classList.add('on');btn.classList.remove('pro-on');lbl.textContent=`${hsIcon(hsCat)} ${hsName(hsCat)}`;btn.title=hsName(hsCat);x.style.display='inline-flex';
     if(_hsInList()){if(listTab!=='helpers')switchListTab('helpers');}
     else if(!document.getElementById('app-map').classList.contains('active'))nav('map');
-    const n=ysBaseHelpers.filter(hsMatch).length;
+    const n=(window._appGuest?guestHelperRows():ysBaseHelpers).filter(hsMatch).length;
     logSearch(hsCat,n);
     if(FS_READY[hsCat]){const d=hsCat==='ready:today'?'today':'tomorrow';
-      toast(n?`⚡ ${n} ${n===1?'helper':'helpers'} nearby can start ${d}`:`No standby helpers for ${d} within ${RADIUS_KM} km yet — try zooming out`);}
-    else toast(n?`✨ ${n} ${hsName(hsCat)} ${n===1?'helper':'helpers'} nearby`:`No ${hsName(hsCat)} helpers within ${RADIUS_KM} km yet — try zooming out`);
+      toast(n?`⚡ ${n} ${n===1?'helper':'helpers'} nearby can start ${d}`:`No standby helpers for ${d} within ${RADIUS_KM} km yet. Try zooming out`);}
+    else if(window._appGuest)toast(n?`✨ ${n} ${hsName(hsCat)} ${n===1?'helper':'helpers'} in Toronto & GTA`:`No ${hsName(hsCat)} helpers in Toronto & GTA yet`);
+    else toast(n?`✨ ${n} ${hsName(hsCat)} ${n===1?'helper':'helpers'} nearby`:`No ${hsName(hsCat)} helpers within ${RADIUS_KM} km yet. Try zooming out`);
   }else if(!psTrade){
     btn.classList.remove('on','pro-on');lbl.textContent='Filter';btn.title='';x.style.display='none';
   }
   renderMapPins();
   renderListTabContent(); // list Helpers tab follows the Find-a-helper filter
+  if(window._appGuest&&window.guestApplyFilter)guestApplyFilter(); // app guest mode: glow / fade the guest pins
 }

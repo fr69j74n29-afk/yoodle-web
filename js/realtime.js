@@ -4,7 +4,7 @@
 
 let realtimeChannel=null;
 
-// ── UNREAD BADGE — single source of truth from DB ──
+// ── UNREAD BADGE: single source of truth from DB ──
 let _msgUnread=false; // last known unread-messages state; the dot also shows for unread notifications
 function _setMessageBadge(hasUnread){
   _msgUnread=!!hasUnread;
@@ -19,12 +19,12 @@ function _setMessageBadge(hasUnread){
     existing.remove();
   }
 }
-// Always query DB — realtime and poller both call this
+// Always query DB: realtime and poller both call this
 async function refreshUnreadCount(){
   if(!sb||!me)return;
   const pid=myProfileId||me.id;
   const{data}=await sb.rpc('get_conversations',{user_id:pid});
-  const hasAny=(data||[]).some(c=>c.has_unread);
+  const hasAny=convReachable(data).some(c=>c.has_unread); // only chats the member can open (js/core-state.js), or the dot could never clear
   _setMessageBadge(hasAny);
   if(data&&tabConvSig(data)!==tabCache.messages.sig)tabDirty('messages'); // Messages list is out of date: reload on the next visit
 }
@@ -102,7 +102,7 @@ function subscribeToMessages(){
   }).on('postgres_changes',{event:'INSERT',schema:'public',table:'notifications',filter:'profile_id=eq.'+(myProfileId||me.id)},payload=>{
     _onNewNotification(payload.new||{}); // live notifications (migration 20261127_003)
   }).subscribe(status=>{
-    if(ch!==realtimeChannel)return; // old channel closing after a resubscribe — ignore
+    if(ch!==realtimeChannel)return; // old channel closing after a resubscribe: ignore
     if(status==='SUBSCRIBED'){_rtRetry=0;return;}
     if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'||status==='CLOSED')_scheduleRtResubscribe();
   });
