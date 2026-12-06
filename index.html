@@ -375,7 +375,8 @@ body.theme-sage-dark .theme-btn .ic-moon{display:none}
 .nt-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .nt-close{width:34px;height:34px;border-radius:50%;border:none;background:var(--surface2);color:var(--muted);font-size:15px;cursor:pointer;flex-shrink:0}
 .nt-row{display:flex;align-items:flex-start;gap:6px;width:100%;border-bottom:1px solid var(--border)}
-.nt-main{display:flex;gap:12px;flex:1;min-width:0;padding:12px 4px;border:none;background:none;color:var(--text);text-align:left;font-family:'Nunito',sans-serif;cursor:pointer}
+.nt-col{flex:1;min-width:0} /* 6 Dec 2026: text button + .nt-foot (link, time) under it */
+.nt-main{display:flex;gap:12px;width:100%;min-width:0;padding:12px 4px 0;border:none;background:none;color:var(--text);text-align:left;font-family:'Nunito',sans-serif;cursor:pointer}
 .nt-acts{display:flex;gap:2px;padding-top:8px;flex-shrink:0}
 .nt-act{width:36px;height:36px;border-radius:50%;border:none;background:none;font-size:16px;cursor:pointer;opacity:.45;filter:grayscale(1)}
 .nt-act.on{opacity:1;filter:none;background:var(--surface2)}
@@ -384,7 +385,8 @@ body.theme-sage-dark .theme-btn .ic-moon{display:none}
 .nt-row .nt-txt{min-width:0;flex:1}
 .nt-row b{display:block;font-size:14.5px;font-weight:800}
 .nt-row .nt-txt>span{display:block;font-size:13.5px;color:var(--muted);font-weight:600;line-height:1.4;margin-top:2px}
-.nt-row .nt-txt>span.nt-link{color:var(--lime);font-weight:800}
+.nt-foot{padding:0 4px 12px 42px} /* lines up with the text: 4px padding + 26px emoji + 12px gap */
+.nt-foot .nt-link{display:inline-block;margin-top:4px;font-size:13.5px;color:var(--lime);font-weight:800;text-decoration:none;word-break:break-word} /* its own tap target: opens the site (6 Dec 2026) */
 .nt-row small{display:block;font-size:12px;color:var(--muted);font-weight:700;margin-top:3px}
 .nt-row.unread b::after{content:'';display:inline-block;width:7px;height:7px;border-radius:50%;background:#DC2626;margin-left:6px;vertical-align:middle}
 .pf-ic{width:42px;height:42px;border-radius:12px;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:20px;background:var(--surface2)}
@@ -1879,11 +1881,11 @@ body.theme-sage-dark .safety-tip{--tip-bg:#2A2110;--tip-bd:#5A4520;--tip-tx:#F0C
      see js/README.md. Bump a file's ?v= when you change it. -->
 <script src="js/core-config.js?v=20261130a"></script>
 <script src="js/core-state.js?v=20261201d"></script>
-<script src="js/core-ui.js?v=20261201d"></script>
+<script src="js/core-ui.js?v=20261206a"></script>
 <script src="js/core-address.js?v=20261201d"></script>
 <script src="js/map.js?v=20261205a"></script>
 <script src="js/theme.js?v=20261205a"></script>
-<script src="js/contact.js?v=20261201b"></script>
+<script src="js/contact.js?v=20261206a"></script>
 <script src="js/find-helper.js?v=20261205a"></script>
 <script src="js/find-pro.js?v=20261201d"></script>
 <script src="js/location.js?v=20261201d"></script>
@@ -1903,7 +1905,7 @@ body.theme-sage-dark .safety-tip{--tip-bg:#2A2110;--tip-bd:#5A4520;--tip-tx:#F0C
 <script src="js/auth.js?v=20261201e"></script>
 <script src="js/settings.js?v=20261202a"></script>
 <script src="js/tutor-link.js?v=20261125a"></script>
-<script src="js/notifications.js?v=20261127y"></script>
+<script src="js/notifications.js?v=20261206a"></script>
 <script src="js/session.js?v=20261202b"></script>
 <script src="js/push-web.js?v=20261130a"></script>
 <script src="js/realtime.js?v=20261201d"></script>
@@ -1914,7 +1916,7 @@ body.theme-sage-dark .safety-tip{--tip-bg:#2A2110;--tip-bd:#5A4520;--tip-tx:#F0C
 <script src="js/job-edit.js?v=20261201d"></script>
 <script src="js/profile.js?v=20261201b"></script>
 <script src="js/messages.js?v=20261201b"></script>
-<script src="js/chat.js?v=20261201d"></script>
+<script src="js/chat.js?v=20261206a"></script>
 <script src="js/reactions.js?v=20261125a"></script>
 <script src="js/id-verification.js?v=20261205a"></script>
 <script src="js/ready-to-work.js?v=20261201d"></script>

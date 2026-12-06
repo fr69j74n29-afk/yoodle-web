@@ -57,6 +57,8 @@ async function submitContactHelper(){
   const msg=document.getElementById('contact-msg').value.trim();
   if(!msg)return toast('Please write a message');
   const btn=document.querySelector('#contact-modal .btn-primary');
+  // Outside links are refused when the message is sent (guard_message, 6 Dec 2026): check first, so no request is created without its message
+  if(hasOutsideLink(msg))return toast('❌ Messages can only include links to yoodle.ca.');
   btn.disabled=true;btn.textContent='Sending…';
   const pid=myProfileId||me.id;
 
@@ -102,7 +104,7 @@ async function submitContactHelper(){
   if(convErr)console.warn('Conv error:',convErr.message);
 
   // send first message
-  await sb.from('messages').insert({
+  const{error:msgErr}=await sb.from('messages').insert({
     conversation_id:convId,
     task_id:task.id,
     sender_id:pid,
@@ -112,6 +114,7 @@ async function submitContactHelper(){
 
   closeOv('contact-modal');
   btn.disabled=false;btn.textContent='Send Message';
+  if(msgErr){toast('❌ '+msgErr.message);loadMessages();loadMyJobs();return;} // the chat exists but the message wasn't sent: don't say it was
   toast('✅ Message sent to '+contactHelperName+'!');
   loadMessages();loadMyJobs();
 }

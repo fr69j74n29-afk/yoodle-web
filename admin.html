@@ -1162,8 +1162,8 @@ body::before {
       <input class="ac-inp" id="nf-title" type="text" maxlength="120" oninput="nfCount()">
       <label class="ac-lbl" for="nf-body">Body (optional) <span id="nf-body-n"></span></label>
       <textarea class="admin-msg-textarea" id="nf-body" maxlength="400" style="min-height:80px;margin-bottom:14px" oninput="nfCount()"></textarea>
-      <label class="ac-lbl" for="nf-link">Link (optional, https://yoodle.ca or a yoodle.ca subdomain)</label>
-      <input class="ac-inp" id="nf-link" type="url" autocomplete="off" placeholder="https://yoodle.ca/...">
+      <label class="ac-lbl" for="nf-link">Link (optional, any website: shown as a button under the text, e.g. a Facebook post)</label>
+      <input class="ac-inp" id="nf-link" type="url" autocomplete="off" placeholder="https://...">
       <label class="ac-lbl" for="nf-link-label">Button label (required with a link)</label>
       <input class="ac-inp" id="nf-link-label" type="text" maxlength="40" autocomplete="off">
       <button class="btn-send-admin-msg" id="nf-send" onclick="sendNotification()">Send notification</button>
@@ -3148,7 +3148,7 @@ async function sendSupportReply() {
 
 // ── SEND NOTIFICATION (admin_send_notification, 17 Nov 2026) ──
 // In-app only: rows land in public.notifications and show in the app's bell. No push is sent.
-const NF_LINK_RE = /^https:\/\/([a-z0-9-]+\.)*yoodle\.ca(\/|$)/;   // same rule as the table's check constraint
+const NF_LINK_RE = /^https?:\/\/\S+$/i;   // any http(s) site (6 Dec 2026); same rule as the table's check constraint
 
 function nfAudience() {
   const a = document.getElementById('nf-audience').value;
@@ -3170,7 +3170,7 @@ async function sendNotification() {
   if (p.p_audience === 'user' && !p.p_email) return adminToast('⚠️ Enter the member\'s email');
   if (!p.p_kind) return adminToast('⚠️ Kind is required');
   if (!p.p_title) return adminToast('⚠️ Title is required');
-  if (p.p_link && !NF_LINK_RE.test(p.p_link)) return adminToast('⚠️ Link must be an https://yoodle.ca address');
+  if (p.p_link && !NF_LINK_RE.test(p.p_link)) return adminToast('⚠️ Link must start with https:// (or http://)');
   if (!!p.p_link !== !!p.p_link_label) return adminToast('⚠️ Give both a link and a button label, or neither');
 
   const btn = document.getElementById('nf-send');
