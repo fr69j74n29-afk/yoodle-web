@@ -91,6 +91,7 @@ async function showApp(){
   logActive();
   loadPoints();
   loadNotifications(); // bell count in the top bar
+  if(window._openBell){window._openBell=false;openNotifications();} // tapped an admin notification push (?nt=1, js/main.js)
   setTimeout(async()=>{
     let tid=window._pendingNotifTaskId||null;
     let cid=window._pendingNotifConvId||null;

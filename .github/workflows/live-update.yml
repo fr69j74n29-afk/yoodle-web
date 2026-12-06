@@ -1,0 +1,164 @@
+# App live update in one place (6 Dec 2026, Rhea): Actions → "App live update" → Run workflow → pick a step.
+#
+#   1. Test     Builds the app's web code (main by default) into a live update (GitHub Release bundle-<version>, built by
+#               app-bundle.yml) and points staging's app-version.json at it, then redeploys the site.
+#               Test phones (Settings → tap "App version" 7 times) get it on the next open / resume (checks at most every
+#               10 min) and switch to it the next time the app goes to the background: close and reopen the app.
+#   2. Release  Sends the update that's on test phones to everyone: copies staging's "bundle" into main's app-version.json
+#               and redeploys. Refuses updates built from a commit that isn't on main.
+#   Roll back   Points everyone (main and staging) at an earlier update ("Roll back to": e.g. 1.0.3), or at "none" =
+#               the code built into the installed app.
+#
+# Website pushes never change the app: only this (or editing app-version.json by hand) does. The app checks
+# https://yoodle.ca/app-version.json (everyone) or /staging/app-version.json (test phones); see js/native-app.js.
+# The commits here are made by github-actions[bot] straight to staging / main (only app-version.json changes), so there's
+# no PR to merge: running the step is the approval. Pushes made by Actions don't start "Deploy site" on their own, so
+# each step starts it (Actions → Deploy site; it runs the checks, then publishes both main and staging, ~5 min).
+# Careful: after "1. Test", staging's app-version.json names the new update. A normal staging → main release PR carries
+# that file too, so merging one before "2. Release" or "Roll back" also releases the update to everyone.
+# Only "bundle" is changed. If app-version.json uses "bundles" (more than one app version in use), edit it by hand.
+name: App live update
+
+on:
+  workflow_dispatch:
+    inputs:
+      step:
+        description: 'What to do'
+        type: choice
+        options:
+          - '1. Test: build and send to test phones'
+          - '2. Release: send the tested update to everyone'
+          - 'Roll back'
+      build_from:
+        description: '1. Test only: branch to build (Release needs it to be on main)'
+        type: choice
+        options: [main, staging]
+        default: main
+      rollback_to:
+        description: 'Roll back only: update version (e.g. 1.0.3) or "none" for the code built into the app'
+        type: string
+        default: ''
+
+permissions:
+  contents: write # releases, app-version.json commits
+  actions: write  # start "Deploy site"
+
+concurrency:
+  group: live-update
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: startsWith(inputs.step, '1.')
+    uses: ./.github/workflows/app-bundle.yml
+    with:
+      ref: ${{ inputs.build_from }}
+
+  test:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7 # this workflow's own scripts (the branch it was run from)
+        with:
+          path: tools
+      - uses: actions/checkout@v7
+        with:
+          ref: staging
+          path: site
+      - name: Point staging's app-version.json at the new update
+        working-directory: site
+        env:
+          BUNDLE_JSON: ${{ needs.build.outputs.bundle_json }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          ../tools/.github/scripts/set-app-bundle.sh "$BUNDLE_JSON"
+          v=$(node -p 'JSON.parse(process.env.BUNDLE_JSON).version')
+          ../tools/.github/scripts/commit-and-deploy.sh staging "App live update $v → test phones (staging)"
+          {
+            echo "### Update $v is going to test phones"
+            echo "Built from \`${{ inputs.build_from }}\`. The site redeploys in ~5 min (Actions → Deploy site); after that, test phones"
+            echo "(Settings → tap \"App version\" 7 times) get it on the next open, and switch to it after going to the background: close and reopen the app."
+            echo
+            echo "Checked it? Run this workflow again with **2. Release**. Not good? Run **Roll back** (main's current update, or none)."
+            echo
+            echo "Until then, merging a staging → main release PR would also release it to everyone (app-version.json comes along)."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  release:
+    if: startsWith(inputs.step, '2.')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7 # this workflow's own scripts (the branch it was run from)
+        with:
+          path: tools
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          path: site
+          fetch-depth: 0
+      - name: Copy staging's update to main's app-version.json
+        working-directory: site
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git fetch -q origin staging
+          b=$(git show origin/staging:app-version.json | node -e 'let d="";process.stdin.on("data",c=>d+=c).on("end",()=>{const j=JSON.parse(d);process.stdout.write(j.bundle?JSON.stringify(j.bundle):"")})')
+          if [ -z "$b" ]; then echo "Staging's app-version.json has no update (\"bundle\": null). Run 1. Test first." | tee -a "$GITHUB_STEP_SUMMARY"; exit 1; fi
+          v=$(B="$b" node -p 'JSON.parse(process.env.B).version')
+          cur=$(node -p 'const j=require("./app-version.json");j.bundle?j.bundle.version:""')
+          if [ "$cur" = "$v" ]; then echo "Everyone already has update $v." | tee -a "$GITHUB_STEP_SUMMARY"; exit 0; fi
+          # Production only gets updates built from main
+          sha=$(gh release view "bundle-$v" --json targetCommitish -q .targetCommitish)
+          if ! git merge-base --is-ancestor "$sha" origin/main; then
+            echo "Update $v was built from ${sha:0:7}, which isn't on main yet. Merge staging into main first, then run 1. Test (main) and 2. Release." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          ../tools/.github/scripts/set-app-bundle.sh "$b"
+          ../tools/.github/scripts/commit-and-deploy.sh main "App live update $v → everyone"
+          {
+            echo "### Update $v is going to everyone"
+            echo "The site redeploys in ~5 min (Actions → Deploy site). Phones get it on their next open / resume and switch after going to the background."
+            echo "Downloads: the release page of bundle-$v shows the count."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  rollback:
+    if: inputs.step == 'Roll back'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7 # this workflow's own scripts (the branch it was run from)
+        with:
+          path: tools
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          path: site
+      - name: Point main and staging at the earlier update
+        working-directory: site
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TO: ${{ inputs.rollback_to }}
+        run: |
+          set -euo pipefail
+          if [ "$TO" = "none" ]; then
+            b=null
+          elif [[ "$TO" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            # Rebuild the "bundle" object from the release: the checksum is the zip's sha256 (as app-bundle.yml makes it)
+            gh release download "bundle-$TO" --pattern bundle.zip --dir "$RUNNER_TEMP" \
+              || { echo "No release bundle-$TO." | tee -a "$GITHUB_STEP_SUMMARY"; exit 1; }
+            sum=$(sha256sum "$RUNNER_TEMP/bundle.zip" | cut -d' ' -f1)
+            b="{\"version\":\"$TO\",\"url\":\"https://github.com/$GITHUB_REPOSITORY/releases/download/bundle-$TO/bundle.zip\",\"checksum\":\"$sum\",\"min_native\":\"${TO%.*}\"}"
+          else
+            echo "\"Roll back to\" must be an update version like 1.0.3, or none." | tee -a "$GITHUB_STEP_SUMMARY"; exit 1
+          fi
+          for br in main staging; do
+            git fetch -q origin "$br" && git checkout -q -B "$br" "origin/$br"
+            ../tools/.github/scripts/set-app-bundle.sh "$b"
+            ../tools/.github/scripts/commit-and-deploy.sh "$br" "App live update: roll back to $TO" nodeploy
+          done
+          gh workflow run deploy.yml --ref main
+          echo "### Rolled back to $TO (main and staging). The site redeploys in ~5 min; phones switch after their next check." >> "$GITHUB_STEP_SUMMARY"

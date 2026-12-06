@@ -2,10 +2,12 @@
 # Builds the app's web files (index.html, js/, pages, images), zips them and publishes the zip as a GitHub Release
 # "bundle-<version>" on this repo. Nothing reaches phones until app-version.json points at it (promotion, below).
 #
-# Run by hand only: push a tag named live-<anything> on a commit of main or staging (mobile-app was merged into staging on 30 Nov 2026):
+# Usually run through .github/workflows/live-update.yml (Actions → App live update → Run workflow), which builds with this
+# file and then points app-version.json at the result (test phones first, then everyone). 6 Dec 2026.
+# Still works on its own: push a tag named live-<anything> on a commit of main or staging:
 #   git tag live-1 origin/staging && git push origin live-1
 #
-# Promote (this is the release): paste the "bundle" JSON from the run summary into app-version.json in a small PR,
+# Promote by hand (what live-update.yml does for you): paste the "bundle" JSON from the run summary into app-version.json,
 #   staging branch first (test phones read https://yoodle.ca/staging/app-version.json), then main
 #   (everyone reads https://yoodle.ca/app-version.json). Production should only use bundles built from main.
 #   Once more than one app version is in use (e.g. 1.0 and 1.1), put each under "bundles" keyed by its app version
@@ -13,8 +15,9 @@
 # Phones check on start and on resume (js/native-app.js), download the zip (the plugin verifies the sha256 checksum)
 # and switch to it the next time the app goes to the background. Roll back by pointing app-version.json at an older bundle.
 #
-# Bundle version: <app version major.minor>.<run number>, e.g. 1.0.3, so it goes up with every run and is never below
-# the app version (js/native-app.js skips bundles below the installed app version).
+# Bundle version: <app version major.minor>.<n>, e.g. 1.0.3: n = the highest existing bundle-<app version>.n release + 1
+# (6 Dec 2026; was the run number, which differs between this file run on its own and from live-update.yml), so it goes
+# up with every build and is never below the app version (js/native-app.js skips bundles below the installed app version).
 # Native check: fails if the native plugins differ from mobile/native-release.json (the app build these bundles are for).
 #   A live update can't deliver native code; see mobile/scripts/native-fingerprint.mjs.
 # The repo is public, so logs and releases are public. The bundle is the same code as the public website. No secrets used.
@@ -23,25 +26,44 @@ name: App live update bundle
 on:
   push:
     tags: ['live-*']
+  workflow_call: # from live-update.yml
+    inputs:
+      ref:
+        description: 'Branch to build (main or staging)'
+        type: string
+        required: true
+    outputs:
+      bundle_json:
+        description: 'The "bundle" object for app-version.json (version, url, checksum, min_native)'
+        value: ${{ jobs.bundle.outputs.bundle_json }}
 
 permissions:
   contents: write # create the release
-
-concurrency:
-  group: app-bundle
-  cancel-in-progress: false
 
 jobs:
   bundle:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    concurrency:
+      group: app-bundle
+      cancel-in-progress: false
+    outputs:
+      bundle_json: ${{ steps.publish.outputs.bundle_json }}
     defaults:
       run:
         working-directory: mobile
     steps:
       - uses: actions/checkout@v7
         with:
+          ref: ${{ inputs.ref || github.sha }}
           fetch-depth: 0
+
+      # The commit being built: the tag's commit, or the tip of the branch live-update.yml asked for
+      - name: Commit
+        working-directory: .
+        run: |
+          echo "SHA=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
+          echo "SRC=${{ inputs.ref || github.ref_name }}" >> "$GITHUB_ENV"
 
       # Only commits that are on a deploy branch become bundles
       - name: Check the commit is on main or staging
@@ -50,10 +72,10 @@ jobs:
           on=""
           for b in main staging; do
             git fetch -q origin "$b" 2>/dev/null || continue
-            git merge-base --is-ancestor "$GITHUB_SHA" "origin/$b" && on="$on $b"
+            git merge-base --is-ancestor "$SHA" "origin/$b" && on="$on $b"
           done
           if [ -z "$on" ]; then
-            echo "Commit ${GITHUB_SHA:0:7} is not on main or staging; not building." | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "Commit ${SHA:0:7} is not on main or staging; not building." | tee -a "$GITHUB_STEP_SUMMARY"
             exit 1
           fi
           echo "ON_BRANCHES=${on# }" >> "$GITHUB_ENV"
@@ -66,14 +88,23 @@ jobs:
         run: npm ci
 
       - name: Native compatibility check
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           if ! native=$(node scripts/native-fingerprint.mjs check 2>check.err); then
             { echo "### Not built: native code changed"; echo '```'; cat check.err; echo '```'; } | tee -a "$GITHUB_STEP_SUMMARY"
             exit 1
           fi
+          # Highest existing bundle-<native>.<n> release (e.g. bundle-1.0.12 → 12; none yet → 0). Plain text match, no regex.
+          last=0
+          for t in $(gh release list --repo "$GITHUB_REPOSITORY" --limit 500 --json tagName -q '.[].tagName'); do
+            n="${t#"bundle-$native."}"
+            if [ "$n" != "$t" ] && [[ "$n" =~ ^[0-9]+$ ]] && [ "$n" -gt "$last" ]; then last=$n; fi
+          done
+          bundle="$native.$(( last + 1 ))"
           echo "NATIVE=$native" >> "$GITHUB_ENV"
-          echo "BUNDLE=$native.$GITHUB_RUN_NUMBER" >> "$GITHUB_ENV"
-          echo "App version $native -> bundle $native.$GITHUB_RUN_NUMBER"
+          echo "BUNDLE=$bundle" >> "$GITHUB_ENV"
+          echo "App version $native -> bundle $bundle"
 
       - name: Build the web bundle (mobile/www)
         run: npm run build:www
@@ -92,6 +123,7 @@ jobs:
           echo "CHECKSUM=$sum" >> "$GITHUB_ENV"
 
       - name: Publish the GitHub Release
+        id: publish
         working-directory: .
         env:
           GH_TOKEN: ${{ github.token }}
@@ -106,7 +138,7 @@ jobs:
           }
           EOF
           {
-            echo "Live update bundle **$BUNDLE** from \`$GITHUB_REF_NAME\` @ \`${GITHUB_SHA:0:7}\` (on: $ON_BRANCHES). For app $NATIVE and later."
+            echo "Live update bundle **$BUNDLE** from \`$SRC\` @ \`${SHA:0:7}\` (on: $ON_BRANCHES). For app $NATIVE and later."
             echo
             echo "Not on phones yet. To release it, put this in \`app-version.json\` (staging branch first, then main):"
             echo
@@ -117,8 +149,9 @@ jobs:
             echo "If more than one app version is in use, put it under \`\"bundles\": { \"$NATIVE\": { … } }\` instead, next to the other versions' bundles (js/native-app.js picks each phone's own)."
           } > "$RUNNER_TEMP/notes.md"
           gh release create "bundle-$BUNDLE" "$RUNNER_TEMP/out/bundle.zip" \
-            --target "$GITHUB_SHA" --title "App bundle $BUNDLE" --notes-file "$RUNNER_TEMP/notes.md" --latest=false
+            --target "$SHA" --title "App bundle $BUNDLE" --notes-file "$RUNNER_TEMP/notes.md" --latest=false
           { echo "### Live update bundle published"; cat "$RUNNER_TEMP/notes.md"; } >> "$GITHUB_STEP_SUMMARY"
+          echo "bundle_json={\"version\":\"$BUNDLE\",\"url\":\"$url\",\"checksum\":\"$CHECKSUM\",\"min_native\":\"$NATIVE\"}" >> "$GITHUB_OUTPUT"
 
       # Rough adoption numbers: each phone downloads a bundle once (counts download starts, including retries)
       - name: Downloads of recent bundles

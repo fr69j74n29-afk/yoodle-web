@@ -1137,7 +1137,7 @@ body::before {
     <div class="section-title lazy-h" onclick="toggleLazy('support')">CONTACT SUPPORT <span id="sup-count" class="sup-badge" style="display:none"></span> <span class="lazy-hint" id="lazy-hint-support">▸ TAP TO LOAD</span></div>
     <div id="lazy-support" style="display:none"><div id="sup-wrap" class="breakdown-card" style="padding:8px 20px;margin-bottom:28px"></div></div>
 
-    <!-- SEND NOTIFICATION (17 Nov 2026): admin_send_notification(); shows in the app's notifications bell (in-app only, no push) -->
+    <!-- SEND NOTIFICATION (17 Nov 2026): admin_send_notification(); shows in the app's notifications bell. 6 Dec 2026: optionally also a phone push (migration 20261206_002) -->
     <div class="section-title lazy-h" onclick="toggleLazy('notify')">SEND NOTIFICATION <span class="lazy-hint" id="lazy-hint-notify">▸ TAP TO SHOW</span></div>
     <div id="lazy-notify" style="display:none">
     <div class="breakdown-card" style="margin-bottom:28px">
@@ -1166,6 +1166,10 @@ body::before {
       <input class="ac-inp" id="nf-link" type="url" autocomplete="off" placeholder="https://...">
       <label class="ac-lbl" for="nf-link-label">Button label (required with a link)</label>
       <input class="ac-inp" id="nf-link-label" type="text" maxlength="40" autocomplete="off">
+      <label style="display:flex;align-items:flex-start;gap:10px;margin:0 0 16px;font-size:13.5px;font-weight:700;line-height:1.45;cursor:pointer">
+        <input type="checkbox" id="nf-push" checked style="width:18px;height:18px;margin-top:1px;flex-shrink:0">
+        <span>Also send as a phone push<br><span style="font-size:12px;color:var(--muted);font-weight:600">Pops up on phones and computers where they allowed Yoodle notifications. Tapping it opens Yoodle with the bell open; the link stays in the bell.</span></span>
+      </label>
       <button class="btn-send-admin-msg" id="nf-send" onclick="sendNotification()">Send notification</button>
     </div>
     </div>
@@ -3169,7 +3173,8 @@ async function sendNotification() {
   const p = {
     p_audience: v('nf-audience'), p_kind: v('nf-kind'), p_title: v('nf-title'),
     p_body: v('nf-body') || null, p_link: v('nf-link') || null, p_link_label: v('nf-link-label') || null,
-    p_email: v('nf-email') || null, p_category: v('nf-category') || null
+    p_email: v('nf-email') || null, p_category: v('nf-category') || null,
+    p_push: document.getElementById('nf-push').checked
   };
   if (p.p_audience === 'user' && !p.p_email) return adminToast('⚠️ Enter the member\'s email');
   if (!p.p_kind) return adminToast('⚠️ Kind is required');
@@ -3189,7 +3194,7 @@ async function sendNotification() {
       : p.p_audience === 'helpers' ? (p.p_category ? 'Helpers in ' + esc(p.p_category) : 'All helpers') : 'Everyone';
     const ok = await adminConfirm({
       title: `Send to ${n} ${n === 1 ? 'person' : 'people'}?`, target: '🔔 ' + who,
-      body: `<b>${esc(p.p_title)}</b>${p.p_body ? '<br>' + esc(p.p_body) : ''}${p.p_link ? `<br><span style="color:var(--muted)">${esc(p.p_link_label)} → ${esc(p.p_link)}</span>` : ''}<br><br>It appears in their notifications bell. Sent notifications can't be recalled from here.`,
+      body: `<b>${esc(p.p_title)}</b>${p.p_body ? '<br>' + esc(p.p_body) : ''}${p.p_link ? `<br><span style="color:var(--muted)">${esc(p.p_link_label)} → ${esc(p.p_link)}</span>` : ''}<br><br>It appears in their notifications bell${p.p_push ? ' <b>and pops up as a phone push</b> (where they allowed notifications)' : ' only (no phone push)'}. Sent notifications can't be recalled from here.`,
       word: 'SEND', button: 'Send notification', danger: p.p_audience !== 'user'
     });
     if (!ok) return;
@@ -3197,7 +3202,7 @@ async function sendNotification() {
     btn.textContent = 'Sending…';
     const { data: sent, error } = await sb.rpc('admin_send_notification', { ...p, p_dry_run: false });
     if (error) throw error;
-    adminToast(`✅ Sent to ${sent} ${sent === 1 ? 'person' : 'people'}`);
+    adminToast(`✅ Sent to ${sent} ${sent === 1 ? 'person' : 'people'}${p.p_push ? ' (bell + push)' : ' (bell only)'}`);
     ['nf-title', 'nf-body', 'nf-link', 'nf-link-label'].forEach(id => document.getElementById(id).value = '');
     nfCount();
   } catch (err) {
