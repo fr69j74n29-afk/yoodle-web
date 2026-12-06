@@ -35,13 +35,13 @@ jobs:
     if: ${{ !inputs.skip_checks }}
     uses: ./.github/workflows/checks.yml
 
-  deploy:
+  # Build and deploy are separate jobs (GitHub's standard Pages setup, 6 Dec 2026). They were one job, and deploy-pages
+  # asked for the files about a second after upload-pages-artifact finished, before GitHub listed them:
+  # "No artifacts named github-pages were found" on most runs that day. The second job starts after the upload is done.
+  build:
     needs: checks
     if: ${{ !cancelled() && (needs.checks.result == 'success' || (needs.checks.result == 'skipped' && inputs.skip_checks)) }}
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -88,5 +88,23 @@ jobs:
         with:
           path: _site
 
+  deploy:
+    needs: build
+    if: ${{ !cancelled() && needs.build.result == 'success' }}
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url || steps.deployment_retry.outputs.page_url }}
+    steps:
+      # GitHub Pages also refused deploys that day with "Deployment failed, try again later": one more try after 30 s.
       - id: deployment
+        uses: actions/deploy-pages@v5
+        continue-on-error: true
+
+      - name: Wait before trying again
+        if: steps.deployment.outcome == 'failure'
+        run: sleep 30
+
+      - id: deployment_retry
+        if: steps.deployment.outcome == 'failure'
         uses: actions/deploy-pages@v5
