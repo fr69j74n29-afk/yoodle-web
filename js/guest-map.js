@@ -202,8 +202,11 @@ function guestPreviewInit(){
     _gmPreviewMap.addControl(new maplibregl.AttributionControl({compact:true,customAttribution:'<a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a>'}),'bottom-right');
     if(desktop)_gmPreviewMap.addControl(new maplibregl.NavigationControl({showCompass:false}),'top-right');
     _gmPreviewMap.on('click',()=>{guestCloseTiles();document.getElementById('ga-map-actions')?.classList.remove('open');}); // tap the map (not a pin) → close tiles / sheet
-    // Fold the map credit into the (i) button on load (it would cover the bottom line otherwise).
-    _gmPreviewMap.on('load',()=>{const a=box.querySelector('.maplibregl-ctrl-attrib');if(a){a.classList.remove('maplibregl-compact-show');a.removeAttribute('open');}box.classList.add('gm-ready');});
+    // Fold the map credit into the (i) button on load (it would cover the bottom line otherwise), then show it (hidden until then: index.html).
+    // Also after 4 s: 'load' waits for every tile, so one stuck tile would leave the map with no credit (OSM requires it) (6 Dec 2026).
+    const showCredit=()=>{const a=box.querySelector('.maplibregl-ctrl-attrib');if(a){a.classList.remove('maplibregl-compact-show');a.removeAttribute('open');}box.classList.add('gm-ready');};
+    _gmPreviewMap.on('load',showCredit);
+    setTimeout(showCredit,4000);
     guestMapLoad().then(rows=>{
       document.querySelectorAll('#ga-map [data-gt]').forEach(el=>{el.textContent=gT(el.dataset.gt,el.textContent);});
       guestDrawPins(_gmPreviewMap,rows);
