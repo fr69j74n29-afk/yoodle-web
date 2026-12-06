@@ -35,6 +35,9 @@ function nav(view) {
 
   // Filter button: Browse (map and list) only (Rhea, 27 Nov 2026)
   document.getElementById('hs-btn')?.classList.toggle('nav-hide',!(view==='browse'||view==='map'||view==='list'));
+  // Changing tabs closes the Filter and eye-counter popups: they cover every view, not just the map (6 Dec 2026)
+  if(typeof hsClose==='function')hsClose();
+  if(typeof closeViewPanel==='function')closeViewPanel();
 
   // close any open modals when navigating
   document.querySelectorAll('.modal-ov.open').forEach(m=>m.classList.remove('open'));
