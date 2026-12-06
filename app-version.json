@@ -7,5 +7,10 @@
     "ios": "https://apps.apple.com/app/id6838532207",
     "android": "https://play.google.com/store/apps/details?id=ca.yoodle.app"
   },
-  "bundle": null
+  "bundle": {
+    "version": "1.0.1",
+    "url": "https://github.com/fr69j74n29-afk/yoodle-web/releases/download/bundle-1.0.1/bundle.zip",
+    "checksum": "a483bb9cceba11fd418f9070ee9684355dfd82291e82037547f0b0c7016206ba",
+    "min_native": "1.0"
+  }
 }
