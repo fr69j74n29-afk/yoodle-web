@@ -986,6 +986,12 @@ body::before {
   pointer-events: none;
 }
 .admin-toast.show { transform: translateX(-50%) translateY(0); }
+/* Send notification: problems shown under the button, problem field outlined (6 Dec 2026: the toast at the bottom was missed) */
+.nf-err { display: none; margin-top: 12px; padding: 10px 14px; border-radius: 10px; background: rgba(236,72,153,.1);
+  border: 1px solid rgba(236,72,153,.45); color: var(--pink); font-size: 13.5px; font-weight: 800; line-height: 1.45; }
+.nf-err.show { display: block; }
+.nf-err.ok { background: rgba(34,197,94,.1); border-color: rgba(34,197,94,.45); color: #4ADE80; } /* "✅ Sent to …" */
+.ac-inp.nf-bad { border-color: var(--pink) !important; box-shadow: 0 0 0 3px rgba(236,72,153,.18); }
 </style>
 </head>
 <body>
@@ -1155,10 +1161,10 @@ body::before {
         <label class="ac-lbl" for="nf-category">Helper category (blank = all helpers)</label>
         <input class="ac-inp" id="nf-category" type="text" autocomplete="off" placeholder="e.g. Tutoring. Exact name, case matters">
       </div>
-      <label class="ac-lbl" for="nf-kind">Kind</label>
+      <label class="ac-lbl" for="nf-kind">Kind (required)</label>
       <input class="ac-inp" id="nf-kind" type="text" autocomplete="off" maxlength="40" placeholder="e.g. announcement or invite:winter_promo">
       <div style="font-size:12px;color:var(--muted);margin:-8px 0 14px;line-height:1.5">A kind starting with <b>invite:</b> reaches each person only once, so sending it again only reaches people who don't have it yet.</div>
-      <label class="ac-lbl" for="nf-title">Title <span id="nf-title-n"></span></label>
+      <label class="ac-lbl" for="nf-title">Title (required) <span id="nf-title-n"></span></label>
       <input class="ac-inp" id="nf-title" type="text" maxlength="120" oninput="nfCount()">
       <label class="ac-lbl" for="nf-body">Body (optional) <span id="nf-body-n"></span></label>
       <textarea class="admin-msg-textarea" id="nf-body" maxlength="400" style="min-height:80px;margin-bottom:14px" oninput="nfCount()"></textarea>
@@ -1171,6 +1177,7 @@ body::before {
         <span>Also send as a phone push<br><span style="font-size:12px;color:var(--muted);font-weight:600">Pops up on phones and computers where they allowed Yoodle notifications. Tapping it opens Yoodle with the bell open; the link stays in the bell.</span></span>
       </label>
       <button class="btn-send-admin-msg" id="nf-send" onclick="sendNotification()">Send notification</button>
+      <div class="nf-err" id="nf-err" role="alert" aria-live="assertive"></div>
     </div>
     </div>
 
@@ -3164,7 +3171,19 @@ function nfCount() {
   document.getElementById('nf-body-n').textContent = `(${document.getElementById('nf-body').value.length}/400)`;
 }
 
+// Problem with the form: say it under the Send button (stays until the next try) and outline + focus the field.
+function nfErr(msg, fieldId) {
+  document.querySelectorAll('.nf-bad').forEach(el => el.classList.remove('nf-bad'));
+  const box = document.getElementById('nf-err');
+  box.textContent = msg || ''; box.classList.toggle('show', !!msg); box.classList.remove('ok');
+  const f = fieldId && document.getElementById(fieldId);
+  if (f) {
+    f.classList.add('nf-bad'); f.focus({ preventScroll: true }); f.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    f.addEventListener('input', () => f.classList.remove('nf-bad'), { once: true });
+  }
+}
 async function sendNotification() {
+  nfErr(null);
   const v = id => document.getElementById(id).value.trim();
   const p = {
     p_audience: v('nf-audience'), p_kind: v('nf-kind'), p_title: v('nf-title'),
@@ -3172,11 +3191,12 @@ async function sendNotification() {
     p_email: v('nf-email') || null, p_category: v('nf-category') || null,
     p_push: document.getElementById('nf-push').checked
   };
-  if (p.p_audience === 'user' && !p.p_email) return adminToast('⚠️ Enter the member\'s email');
-  if (!p.p_kind) return adminToast('⚠️ Kind is required');
-  if (!p.p_title) return adminToast('⚠️ Title is required');
-  if (p.p_link && !NF_LINK_RE.test(p.p_link)) return adminToast('⚠️ Link must start with https:// (or http://)');
-  if (!!p.p_link !== !!p.p_link_label) return adminToast('⚠️ Give both a link and a button label, or neither');
+  if (p.p_audience === 'user' && !p.p_email) return nfErr('⚠️ Enter the member\'s email.', 'nf-email');
+  if (!p.p_kind) return nfErr('⚠️ Fill in Kind (e.g. announcement). It groups notifications; "invite:…" kinds reach each person once.', 'nf-kind');
+  if (!p.p_title) return nfErr('⚠️ Fill in the Title: it\'s the bold first line (and the push heading).', 'nf-title');
+  if (p.p_link && !NF_LINK_RE.test(p.p_link)) return nfErr('⚠️ The link must start with https:// (or http://).', 'nf-link');
+  if (p.p_link && !p.p_link_label) return nfErr('⚠️ Add a Button label for the link (e.g. "Read more").', 'nf-link-label');
+  if (!p.p_link && p.p_link_label) return nfErr('⚠️ Add the Link, or clear the Button label.', 'nf-link');
 
   const btn = document.getElementById('nf-send');
   btn.disabled = true; btn.textContent = 'Checking…';
@@ -3184,7 +3204,7 @@ async function sendNotification() {
     // Dry run first: how many people would get it (also checks the email exists).
     const { data: n, error: dryErr } = await sb.rpc('admin_send_notification', { ...p, p_dry_run: true });
     if (dryErr) throw dryErr;
-    if (!n) { adminToast('ℹ️ Nobody to send to (no match, or everyone already has this invite)'); return; }
+    if (!n) { nfErr('ℹ️ Nobody to send to (no match, or everyone already has this invite).'); return; }
 
     const who = p.p_audience === 'user' ? esc(p.p_email)
       : p.p_audience === 'helpers' ? (p.p_category ? 'Helpers in ' + esc(p.p_category) : 'All helpers') : 'Everyone';
@@ -3198,12 +3218,13 @@ async function sendNotification() {
     btn.textContent = 'Sending…';
     const { data: sent, error } = await sb.rpc('admin_send_notification', { ...p, p_dry_run: false });
     if (error) throw error;
-    adminToast(`✅ Sent to ${sent} ${sent === 1 ? 'person' : 'people'}${p.p_push ? ' (bell + push)' : ' (bell only)'}`);
+    const done = `✅ Sent to ${sent} ${sent === 1 ? 'person' : 'people'}${p.p_push ? ' (bell + push)' : ' (bell only)'}`;
+    adminToast(done); nfErr(done); document.getElementById('nf-err').classList.add('ok');
     ['nf-title', 'nf-body', 'nf-link', 'nf-link-label'].forEach(id => document.getElementById(id).value = '');
     nfCount();
   } catch (err) {
     console.error('Send notification error:', err);
-    adminToast('❌ ' + (err.message || 'Failed to send'));
+    nfErr('❌ ' + (err.message || 'Failed to send'), /No member with the email/.test(err.message || '') ? 'nf-email' : null);
   } finally {
     btn.disabled = false; btn.textContent = 'Send notification';
   }
