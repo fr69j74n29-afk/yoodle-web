@@ -2445,8 +2445,12 @@ async function loadReferrerStats(days) {
   const table = ([key, label, viewsLabel]) => {
     const list = (data || []).filter(r => r.source === key);
     const total = list.reduce((t, r) => t + Number(r.visitors || 0), 0);
-    const top = list.slice(0, 10);
-    const rest = list.slice(10);
+    // 6 Dec 2026 (Roman): sites under 1% share are grouped into "Other" (plus anything past the top 10).
+    // A single sub-1% site is shown on its own rather than as "Other (1 sites)".
+    const small = r => total && Number(r.visitors || 0) / total < 0.01;
+    let top = list.filter(r => !small(r)).slice(0, 10);
+    let rest = list.filter(r => !top.includes(r));
+    if (rest.length === 1) { top = top.concat(rest); rest = []; }
     const pct = v => total ? Math.round(v / total * 100) + '%' : '-';
     const row = (site, r) => `<tr><td>${esc(site)}</td><td class="num">${Number(r.visitors || 0)}</td><td class="num">${pct(Number(r.visitors || 0))}</td><td class="num">${Number(r.views || 0)}</td><td class="num">${Number(r.signed_in || 0)}</td><td class="num helpers">${Number(r.new_accounts || 0)}</td></tr>`;
     let body = top.map(r => row(r.site, r)).join('');
@@ -2459,7 +2463,7 @@ async function loadReferrerStats(days) {
                    : `<div style="padding:6px 0 10px;color:var(--muted);font-size:13px">No visits in this period.</div>`);
   };
   el.innerHTML = `<div style="padding:8px 0 4px">${btn(7)}${btn(30)}${btn(90)}</div>` + groups.map(table).join('') +
-  `<div style="padding:10px 0 6px;font-size:12px;color:var(--muted)">Referring site = the site the visitor came from (site only, never the full link). Facebook/Google app and link hosts (l., lm., m., www.) are folded together. "utm: …" = no referrer but the link carried a utm_source tag. "(direct / none)" = typed in, bookmark, app or a site that hides its referrer (many apps and texts do). accounts.google.com is usually the Google sign-in coming back, not a real source. Share = this site's visitors ÷ all visitors to that page type. Sign-ins / New sign-ups = linked within 7 days (needs the landing-page tracking live on the site). Same filters as the cards above (crawlers, own page, admins and tester skipped). Tracking started 26 Nov 2026 (job pages 27 Nov 2026).</div>`;
+  `<div style="padding:10px 0 6px;font-size:12px;color:var(--muted)">Referring site = the site the visitor came from (site only, never the full link). Facebook/Google app and link hosts (l., lm., m., www.) are folded together. "utm: …" = no referrer but the link carried a utm_source tag. "(direct / none)" = typed in, bookmark, app or a site that hides its referrer (many apps and texts do). accounts.google.com is usually the Google sign-in coming back, not a real source. Share = this site's visitors ÷ all visitors to that page type. Sites under 1% share are grouped into "Other". Sign-ins / New sign-ups = linked within 7 days (needs the landing-page tracking live on the site). Same filters as the cards above (crawlers, own page, admins and tester skipped). Tracking started 26 Nov 2026 (job pages 27 Nov 2026).</div>`;
 }
 
 // ── HELPER PAGE SHARING (admin-only RPC over share_events) ──
