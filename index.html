@@ -54,6 +54,7 @@
 <!-- Fonts CSS without blocking the first paint (display=swap: fallback font first, then Nunito / Fredoka One) -->
 <link rel="preload" href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;600;700;800&display=swap" as="style" onload="this.onload=null;this.rel='stylesheet'">
 <noscript><link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet"></noscript>
+<noscript><style>#ga-map{display:none!important}</style></noscript> <!-- no JavaScript: no map, so no empty map box on the landing page -->
 <!-- App start (2 Dec 2026): the website landing page is in the HTML and was showing for about a second before the app
      chose the map landing (guest) or the member map. In the app (and the staging ?app=1 preview) keep it hidden until then:
      appGuestStart() and showApp() remove app-boot; after 6 s it's removed anyway, so an error never leaves a blank screen. -->
@@ -219,7 +220,8 @@ body.theme-sage-dark .btn-apple{background:#fff;color:#000}
 .ga-step b{display:block;font-size:14px;font-weight:800}
 .ga-step span{font-size:12.5px;color:var(--muted);font-weight:600;line-height:1.45}
 .ga-alt{margin-top:18px;text-align:center;font-size:14px;font-weight:700;color:var(--muted)}
-.ga-alt a{color:var(--purple);font-weight:800;cursor:pointer;text-decoration:none}
+.ga-alt a,.ga-alt .ga-linkbtn{color:var(--purple);font-weight:800;cursor:pointer;text-decoration:none}
+.ga-linkbtn{background:none;border:0;padding:0;margin:0;font:inherit;line-height:inherit} /* link-looking buttons: Sign in / Edit were <a> with no href (PageSpeed "links are not crawlable", 6 Dec 2026) */
 #view-auth .auth-legal{margin-top:22px}
 #ga-landing{padding-top:18px}
 /* Guest map preview (iOS/landing redesign step 4, 27 Nov 2026): short Toronto map on the signed-out landing page */
@@ -258,6 +260,7 @@ html.on-landing,html.on-landing body{background:#EEF2EC} /* landing screen up: l
 }
 #view-auth{overflow-x:hidden;overflow-x:clip} /* the decorative glow (::after, right:-80px) made the page 80px wider than phones → sideways shift */
 .ga-map-actions{display:none}
+#ga-map:not(.gm-ready) .maplibregl-ctrl-attrib{visibility:hidden} /* map credit: shown once the map has loaded and the credit is folded into (i) (6 Dec 2026, layout shift) */
 #ga-map .maplibregl-control-container>div{z-index:30} /* zoom +/- and map credit above the pins (pins 10-20), under the tiles panel (40) and sheet (50) */
 @media(min-width:900px){
   #view-auth .ga-wrap{max-width:1180px}
@@ -309,7 +312,7 @@ html.on-landing,html.on-landing body{background:#EEF2EC} /* landing screen up: l
 .ga-draft{background:var(--bg);border-radius:14px;padding:12px 14px;margin-bottom:16px;display:flex;justify-content:space-between;align-items:center;gap:10px}
 .ga-draft b{font-size:14px;font-weight:800;display:block;word-break:break-word}
 .ga-draft span{font-size:13.5px;color:var(--muted);font-weight:700}
-.ga-draft a{font-size:14px;font-weight:800;color:var(--purple);cursor:pointer;flex-shrink:0}
+.ga-draft a,.ga-draft .ga-linkbtn{font-size:14px;font-weight:800;color:var(--purple);cursor:pointer;flex-shrink:0}
 .ga-sheet .btn-google{border:1.5px solid var(--border);background:#fff;color:#1a1a1a}
 .ga-sheet .btn-apple{border:1.5px solid var(--border)} /* same outline as the Google button (24 Nov 2026) */
 .ga-sheet .auth-divider{margin:4px 0}
@@ -372,7 +375,8 @@ body.theme-sage-dark .theme-btn .ic-moon{display:none}
 .nt-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .nt-close{width:34px;height:34px;border-radius:50%;border:none;background:var(--surface2);color:var(--muted);font-size:15px;cursor:pointer;flex-shrink:0}
 .nt-row{display:flex;align-items:flex-start;gap:6px;width:100%;border-bottom:1px solid var(--border)}
-.nt-main{display:flex;gap:12px;flex:1;min-width:0;padding:12px 4px;border:none;background:none;color:var(--text);text-align:left;font-family:'Nunito',sans-serif;cursor:pointer}
+.nt-col{flex:1;min-width:0} /* 6 Dec 2026: text button + .nt-foot (link, time) under it */
+.nt-main{display:flex;gap:12px;width:100%;min-width:0;padding:12px 4px 0;border:none;background:none;color:var(--text);text-align:left;font-family:'Nunito',sans-serif;cursor:pointer}
 .nt-acts{display:flex;gap:2px;padding-top:8px;flex-shrink:0}
 .nt-act{width:36px;height:36px;border-radius:50%;border:none;background:none;font-size:16px;cursor:pointer;opacity:.45;filter:grayscale(1)}
 .nt-act.on{opacity:1;filter:none;background:var(--surface2)}
@@ -381,7 +385,8 @@ body.theme-sage-dark .theme-btn .ic-moon{display:none}
 .nt-row .nt-txt{min-width:0;flex:1}
 .nt-row b{display:block;font-size:14.5px;font-weight:800}
 .nt-row .nt-txt>span{display:block;font-size:13.5px;color:var(--muted);font-weight:600;line-height:1.4;margin-top:2px}
-.nt-row .nt-txt>span.nt-link{color:var(--lime);font-weight:800}
+.nt-foot{padding:0 4px 12px 42px} /* lines up with the text: 4px padding + 26px emoji + 12px gap */
+.nt-foot .nt-link{display:inline-block;margin-top:4px;font-size:13.5px;color:var(--lime);font-weight:800;text-decoration:none;word-break:break-word} /* its own tap target: opens the site (6 Dec 2026) */
 .nt-row small{display:block;font-size:12px;color:var(--muted);font-weight:700;margin-top:3px}
 .nt-row.unread b::after{content:'';display:inline-block;width:7px;height:7px;border-radius:50%;background:#DC2626;margin-left:6px;vertical-align:middle}
 .pf-ic{width:42px;height:42px;border-radius:12px;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:20px;background:var(--surface2)}
@@ -925,8 +930,10 @@ body.theme-sage-dark .safety-tip{--tip-bg:#2A2110;--tip-bd:#5A4520;--tip-tx:#F0C
 
     <!-- LANDING -->
     <div class="ga-page" id="ga-landing">
-      <!-- Guest map preview (step 4): filled by js/guest-map.js guestPreviewInit(); stays hidden if the map can't start -->
-      <div class="ga-map" id="ga-map" hidden>
+      <!-- Guest map preview (step 4): filled by js/guest-map.js guestPreviewInit(). Shown from the first paint at its CSS size
+           (400 px phone / 620 px desktop) so nothing below it jumps when the map starts (PageSpeed CLS, 6 Dec 2026);
+           guestPreviewInit() hides it only if MapLibre is missing or the map can't start (no WebGL). No JavaScript: hidden (noscript below). -->
+      <div class="ga-map" id="ga-map">
         <div id="ga-map-canvas"></div>
         <div class="ga-tiles-dim" id="ga-tiles-dim" onclick="guestCloseTiles()"></div>
         <div class="ga-tiles" id="ga-tiles" role="dialog" aria-modal="true" aria-labelledby="ga-tiles-t"><div class="ga-tiles-hd"><div class="ga-tiles-t" id="ga-tiles-t"></div><button type="button" class="ga-tiles-x" aria-label="Close" onclick="guestCloseTiles()">×</button></div><div class="ga-tiles-list" id="ga-tiles-list"></div></div>
@@ -947,7 +954,7 @@ body.theme-sage-dark .safety-tip{--tip-bg:#2A2110;--tip-bd:#5A4520;--tip-tx:#F0C
         <div><div class="ga-choice-t">Find me work</div><div class="ga-choice-d">I want to offer a skill or service</div></div>
       </button>
 
-      <div class="ga-alt">Already on Yoodle? <a onclick="openAuthSheet('signin')">Sign in</a></div>
+      <div class="ga-alt">Already on Yoodle? <button type="button" class="ga-linkbtn" onclick="openAuthSheet('signin')">Sign in</button></div>
       <!-- What Yoodle is: plain text for visitors and for Google's sign-in (OAuth) branding review -->
       <section class="ga-about" aria-labelledby="ga-about-h">
         <h2 id="ga-about-h">What is Yoodle?</h2>
@@ -982,7 +989,7 @@ body.theme-sage-dark .safety-tip{--tip-bg:#2A2110;--tip-bd:#5A4520;--tip-tx:#F0C
     <div class="ga-sheet-p" id="ga-sheet-p">Sign in to Yoodle. No passwords needed.</div>
     <div class="ga-draft" id="ga-draft" style="display:none">
       <div><b id="ga-draft-t"></b><span id="ga-draft-m"></span></div>
-      <a onclick="closeAuthSheet();openGuestPost()">Edit</a>
+      <button type="button" class="ga-linkbtn" onclick="closeAuthSheet();openGuestPost()">Edit</button>
     </div>
     <div class="auth-btns">
       <!-- iOS app only (shown by openAuthSheet when the native sign-in plugin is there). Apple requires it next to Google (guideline 4.8). -->
@@ -1874,11 +1881,11 @@ body.theme-sage-dark .safety-tip{--tip-bg:#2A2110;--tip-bd:#5A4520;--tip-tx:#F0C
      see js/README.md. Bump a file's ?v= when you change it. -->
 <script src="js/core-config.js?v=20261130a"></script>
 <script src="js/core-state.js?v=20261201d"></script>
-<script src="js/core-ui.js?v=20261201d"></script>
+<script src="js/core-ui.js?v=20261206a"></script>
 <script src="js/core-address.js?v=20261201d"></script>
 <script src="js/map.js?v=20261205a"></script>
 <script src="js/theme.js?v=20261205a"></script>
-<script src="js/contact.js?v=20261201b"></script>
+<script src="js/contact.js?v=20261206a"></script>
 <script src="js/find-helper.js?v=20261205a"></script>
 <script src="js/find-pro.js?v=20261201d"></script>
 <script src="js/location.js?v=20261201d"></script>
@@ -1892,13 +1899,13 @@ body.theme-sage-dark .safety-tip{--tip-bg:#2A2110;--tip-bd:#5A4520;--tip-tx:#F0C
 <script src="js/home-base.js?v=20261201d"></script>
 <script src="js/report-block.js?v=20261201d"></script>
 <script src="js/other-profile.js?v=20261201d"></script>
-<script src="js/navigation.js?v=20261201d"></script>
+<script src="js/navigation.js?v=20261206a"></script>
 <script src="js/landing.js?v=20261201d"></script>
-<script src="js/guest-map.js?v=20261202b"></script>
+<script src="js/guest-map.js?v=20261206b"></script>
 <script src="js/auth.js?v=20261201e"></script>
 <script src="js/settings.js?v=20261202a"></script>
 <script src="js/tutor-link.js?v=20261125a"></script>
-<script src="js/notifications.js?v=20261127y"></script>
+<script src="js/notifications.js?v=20261206a"></script>
 <script src="js/session.js?v=20261202b"></script>
 <script src="js/push-web.js?v=20261130a"></script>
 <script src="js/realtime.js?v=20261201d"></script>
@@ -1909,7 +1916,7 @@ body.theme-sage-dark .safety-tip{--tip-bg:#2A2110;--tip-bd:#5A4520;--tip-tx:#F0C
 <script src="js/job-edit.js?v=20261201d"></script>
 <script src="js/profile.js?v=20261201b"></script>
 <script src="js/messages.js?v=20261201b"></script>
-<script src="js/chat.js?v=20261201d"></script>
+<script src="js/chat.js?v=20261206a"></script>
 <script src="js/reactions.js?v=20261125a"></script>
 <script src="js/id-verification.js?v=20261205a"></script>
 <script src="js/ready-to-work.js?v=20261201d"></script>

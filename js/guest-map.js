@@ -175,15 +175,20 @@ function _gmActionsHtml(title,inMap){
 // Never leaves the GTA. Opens zoomed in a little (Roman, 28 Nov: desktop 10.3, phone 9.4) and can be moved straight away:
 // desktop: drag with the mouse, + / − buttons, the mouse wheel scrolls the page;
 // phone: one finger scrolls the page, two fingers move / pinch-zoom the map (MapLibre cooperativeGestures: shows "Use two fingers to move the map").
-// Started after the landing text is on screen. Runs once.
-let _gmPreviewMap=null;
+// Runs once. The box is on screen from the first paint (index.html), so starting the map later moves nothing.
+// Started on the visitor's first touch / scroll / key / mouse move, or 3 s after the page has loaded, whichever comes first
+// (6 Dec 2026, PageSpeed: MapLibre start-up was ~1 s of blocking time during page load).
+let _gmPreviewMap=null, _gmPreviewArmed=false;
 function guestPreviewInit(){
   const box=document.getElementById('ga-map'), canvas=document.getElementById('ga-map-canvas');
-  if(_gmPreviewMap||!box||!canvas||typeof maplibregl==='undefined')return;
+  if(_gmPreviewMap||_gmPreviewArmed||!box||!canvas)return; // called on load and on sign-out: arm the start once
+  _gmPreviewArmed=true;
+  if(typeof maplibregl==='undefined'){box.hidden=true;return;} // MapLibre didn't load (unpkg down / blocked): no empty box
   const start=()=>{
     if(_gmPreviewMap)return;
-    box.hidden=false;
+    off();
     const desktop=window.matchMedia('(min-width:900px)').matches;
+    try{
     _gmPreviewMap=new maplibregl.Map({
       container:'ga-map-canvas',
       style:(typeof OFM_STYLE!=='undefined'&&OFM_STYLE['sage-light'])||'https://tiles.openfreemap.org/styles/positron', // always light (Roman, 27 Nov): matches the light landing page
@@ -192,18 +197,27 @@ function guestPreviewInit(){
       dragPan:true, cooperativeGestures:!desktop, dragRotate:false, pitchWithRotate:false, touchPitch:false, scrollZoom:false, keyboard:false,
       attributionControl:false
     });
+    }catch(e){_gmPreviewMap=null;box.hidden=true;return;} // the map can't start (e.g. no WebGL): hide the box, as before
     _gmPreviewMap.touchZoomRotate.disableRotation();
     _gmPreviewMap.addControl(new maplibregl.AttributionControl({compact:true,customAttribution:'<a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a>'}),'bottom-right');
     if(desktop)_gmPreviewMap.addControl(new maplibregl.NavigationControl({showCompass:false}),'top-right');
     _gmPreviewMap.on('click',()=>{guestCloseTiles();document.getElementById('ga-map-actions')?.classList.remove('open');}); // tap the map (not a pin) → close tiles / sheet
-    // Fold the map credit into the (i) button on load (it would cover the bottom line otherwise).
-    _gmPreviewMap.on('load',()=>{const a=box.querySelector('.maplibregl-ctrl-attrib');if(a){a.classList.remove('maplibregl-compact-show');a.removeAttribute('open');}});
+    // Fold the map credit into the (i) button on load (it would cover the bottom line otherwise), then show it (hidden until then: index.html).
+    // Also after 4 s: 'load' waits for every tile, so one stuck tile would leave the map with no credit (OSM requires it) (6 Dec 2026).
+    const showCredit=()=>{const a=box.querySelector('.maplibregl-ctrl-attrib');if(a){a.classList.remove('maplibregl-compact-show');a.removeAttribute('open');}box.classList.add('gm-ready');};
+    _gmPreviewMap.on('load',showCredit);
+    setTimeout(showCredit,4000);
     guestMapLoad().then(rows=>{
       document.querySelectorAll('#ga-map [data-gt]').forEach(el=>{el.textContent=gT(el.dataset.gt,el.textContent);});
       guestDrawPins(_gmPreviewMap,rows);
     });
   };
-  (window.requestIdleCallback||((f)=>setTimeout(f,300)))(start,{timeout:1500});
+  const EVTS=['pointerdown','pointermove','touchstart','keydown','wheel','scroll'];
+  let timer=null;
+  const off=()=>{EVTS.forEach(ev=>window.removeEventListener(ev,start,true));clearTimeout(timer);};
+  EVTS.forEach(ev=>window.addEventListener(ev,start,{capture:true,passive:true}));
+  const later=()=>{timer=setTimeout(start,3000);};
+  if(document.readyState==='complete')later();else window.addEventListener('load',later,{once:true});
 }
 
 // ── Step 6: iOS app guest mode (30 Nov 2026, Roman) ──

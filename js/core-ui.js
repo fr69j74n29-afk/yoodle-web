@@ -16,6 +16,13 @@ function emptyState(ico,t,d){return`<div class="empty"><div class="empty-ico">${
 function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
 // For a value inside a quoted JS string in an inline handler: onclick="f('${escJs(name)}')". esc() alone isn't enough there (O'Brien ends the string).
 function escJs(s){return esc(String(s).replace(/\\/g,'\\\\').replace(/'/g,"\\'").replace(/\r?\n/g,'\\n'));}
+// Member chat (6 Dec 2026): only yoodle.ca links are tappable; other links stay plain text.
+// New messages with outside links are refused when sent (guard_message); this covers older ones.
+// Same rule as public.has_outside_link() (migration 20261206_001): punctuation right after a link is ignored.
+function isYoodleUrl(u){u=u.replace(/[.,;:!?)\]}'"]+$/,'');try{const h=new URL(/^www\./i.test(u)?'https://'+u:u).hostname.toLowerCase();return h==='yoodle.ca'||h.endsWith('.yoodle.ca');}catch(e){return false;}}
+function linkifyYoodle(s){return linkify(s).replace(/<a href="([^"]*)"[^>]*>([\s\S]*?)<\/a>/g,(a,href,txt)=>isYoodleUrl(href.replace(/&amp;/g,'&'))?a:txt);}
+// Plain (unescaped) text: does it have a link (http://, https://, www.) to anywhere but yoodle.ca?
+function hasOutsideLink(s){return(String(s||'').match(/(https?:\/\/|www\.)[^\s<>"]*/gi)||[]).some(u=>!isYoodleUrl(u));}
 function linkify(s){return s.replace(/(https?:\/\/[^\s<&]+(?:&amp;[^\s<&]+)*|www\.[^\s<&]+(?:&amp;[^\s<&]+)*)/gi,function(url){const href=url.startsWith('www.')?'https://'+url:url;return'<a href="'+href+'" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline;word-break:break-all">'+url+'</a>';});}
 // Avatar standard: black fill, white border, white initial: everywhere except map pins.
 // Signature unchanged for call-site compatibility; color/border params are intentionally ignored.
