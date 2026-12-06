@@ -14,6 +14,16 @@ function setTheme(name,keep=true){
     if(el)el.classList.toggle('active',t===name);
   });
   _refreshBaseStyle();
+  _syncStatusBar(name);
+}
+// App only (5 Dec 2026): iOS draws the clock and battery in the PHONE's light/dark colour, not Yoodle's, so a phone in
+// dark mode with Yoodle in light (or the reverse) showed them invisible. @capacitor/status-bar sets them to match.
+// 'DARK' = light text for a dark background. Builds before the plugin (TestFlight 9 and older) don't have it: no-op.
+function _syncStatusBar(name){
+  try{
+    const SB=typeof IS_NATIVE!=='undefined'&&IS_NATIVE&&window.Capacitor.Plugins&&window.Capacitor.Plugins.StatusBar;
+    if(SB)SB.setStyle({style:name==='sage-dark'?'DARK':'LIGHT'}).catch(()=>{});
+  }catch(e){}
 }
 function toggleTheme(){
   setTheme(document.body.classList.contains('theme-sage-dark')?'sage-light':'sage-dark');

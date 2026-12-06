@@ -59,3 +59,72 @@ test('Android ignores min_build (no TestFlight)', () => {
   yd.auVersionGate(manifest({ min_build: '7' }), '1.0', '6');
   assert.equal(yd.AU.blocked, false);
 });
+
+// One live update per app version (5 Dec 2026): after a native change (app 1.1), 1.0 phones must keep getting 1.0 bundles.
+const b = (version, min_native) => ({ version, url: `https://example.invalid/${version}.zip`, checksum: 'x', min_native });
+
+test('bundles: each phone picks the entry for its own app version, else "bundle"', () => {
+  const { yd } = setup();
+  const m = { bundle: b('1.1.9', '1.1'), bundles: { '1.0': b('1.0.8', '1.0'), '1.1': b('1.1.9', '1.1') } };
+  assert.equal(yd.auPickBundle(m, '1.0').version, '1.0.8');
+  assert.equal(yd.auPickBundle(m, '1.0.2').version, '1.0.8'); // 1.0.x uses the 1.0 entry
+  assert.equal(yd.auPickBundle(m, '1.1').version, '1.1.9');
+  assert.equal(yd.auPickBundle(m, '1.2').version, '1.1.9'); // no entry: falls back to "bundle"
+  assert.equal(yd.auPickBundle({ bundle: b('1.0.3', '1.0') }, '1.0').version, '1.0.3'); // today's format
+  assert.equal(yd.auPickBundle({ bundle: null }, '1.0'), null);
+  assert.equal(yd.auPickBundle({ bundle: b('1.0.3', '1.0'), bundles: 'oops' }, '1.0').version, '1.0.3');
+});
+
+test('bundles: a 1.0 phone downloads its 1.0 bundle, never the 1.1 one; the fallback is still guarded', async () => {
+  const run = async (m, native) => {
+    const { yd } = setup();
+    const got = [];
+    const U = { getNextBundle: async () => null, list: async () => ({ bundles: [] }),
+      download: async (o) => { got.push(o.version); return { id: 'id-' + o.version }; }, next: async () => {} };
+    await yd.auLiveUpdate(U, yd.auPickBundle(m, native), { bundle: { id: 'builtin', version: 'builtin' }, native }, native);
+    return got;
+  };
+  const both = { bundle: b('1.1.9', '1.1'), bundles: { '1.0': b('1.0.8', '1.0'), '1.1': b('1.1.9', '1.1') } };
+  assert.deepEqual([...await run(both, '1.0')], ['1.0.8']);
+  assert.deepEqual([...await run(both, '1.1')], ['1.1.9']);
+  // Old format with only a 1.1 bundle: a 1.0 phone skips it (min_native), as before
+  assert.deepEqual([...await run({ bundle: b('1.1.9', '1.1') }, '1.0')], []);
+});
+
+// Hidden staging switch (5 Dec 2026, App Review 2.3.1): 7 taps only work for admins and test accounts.
+function tapSetup({ admin = false, tester = false, signedIn = true } = {}) {
+  const yd = load(['native-app.js'], {
+    setup: (ctx) => {
+      ctx.Capacitor = { isNativePlatform: () => false, getPlatform: () => 'ios', Plugins: {} };
+      ctx.me = signedIn ? { id: 'u1', email: 'a@b.c' } : null;
+      ctx.myProfileId = 'u1';
+      ctx.sb = { from: (t) => ({ select: () => ({ eq: () => ({ maybeSingle: async () => (
+        t === 'admin_users' ? { data: admin ? { email: 'a@b.c' } : null, error: null }
+          : { data: { is_tester: tester }, error: null }) }) }) }) };
+    },
+  });
+  yd["AU.plugin = { current: async () => ({ native: '1.0', bundle: { id: 'builtin' } }) }"];
+  return yd;
+}
+async function tap7(yd) { for (let i = 0; i < 7; i++) await yd.appVerTap(); }
+
+test('staging switch: a normal member tapping 7 times changes nothing', async () => {
+  const yd = tapSetup();
+  await tap7(yd);
+  assert.equal(yd.auChannel(), 'production');
+  const out = tapSetup({ signedIn: false });
+  await tap7(out);
+  assert.equal(out.auChannel(), 'production');
+});
+
+test('staging switch: admins and test accounts can turn it on, and anyone can turn it off', async () => {
+  for (const who of [{ admin: true }, { tester: true }]) {
+    const yd = tapSetup(who);
+    await tap7(yd);
+    assert.equal(yd.auChannel(), 'staging', JSON.stringify(who));
+  }
+  const yd = tapSetup();
+  yd.localStorage.setItem('yoodle_update_channel', 'staging');
+  await tap7(yd);
+  assert.equal(yd.auChannel(), 'production');
+});

@@ -21,8 +21,15 @@
 //    The new bundle must call notifyAppReady() (below) within 10 s or the plugin rolls back to the previous one; that
 //    version is then remembered as failed and not downloaded again.
 //    Rollback for everyone: point app-version.json back at an older bundle; phones switch to whatever the file names.
+//    One bundle per app version (5 Dec 2026): "bundles": { "1.0": {…}, "1.1": {…} } (key = app version major.minor).
+//    A phone uses the entry for its own app version, else "bundle". Without this, the first native change after launch
+//    (new app version 1.1, bundles with min_native 1.1) would leave 1.0 phones with no live updates at all, and the only
+//    way to fix a bug for them would be "Update required". Keep "bundle" while there's only one app version.
 //
 // Test phones: tap "App version" at the bottom of Settings 7 times to use /staging/app-version.json instead.
+// Only for admins (admin_users, as admin.html checks) and test accounts (profiles.is_tester), 5 Dec 2026: for anyone
+// else it does nothing, so App Store users have no hidden way to load other code (App Review guideline 2.3.1).
+// Switching back to normal updates always works.
 // Plain script (the site has no bundler), so plugins come from window.Capacitor.Plugins, not imports.
 var AU = { on: false, plugin: null, busy: false, lastCheck: 0, blocked: false, testflight: false, taps: 0, tapTimer: null };
 var AU_EVERY_MS = 10 * 60 * 1000; // resume checks: at most every 10 minutes (Supabase isn't involved, but keep it light)
@@ -99,12 +106,21 @@ async function auCheck(force) {
     var cur = U ? await U.current() : null; // { bundle: { id, version, ... }, native: "1.0" }
     var native = await auNativeVersion(cur);
     if (native) auVersionGate(m, native, await auNativeBuild());
-    if (U) await auLiveUpdate(U, m.bundle, cur, native);
+    if (U) await auLiveUpdate(U, auPickBundle(m, native), cur, native);
   } catch (e) {
     console.warn('App version / live update check failed:', e);
   } finally {
     AU.busy = false;
   }
+}
+
+// The live update meant for this app version: "bundles"["1.0"] for app 1.0 (also 1.0.x), else "bundle".
+// Either way auLiveUpdate still checks min_native and never goes below the installed app version.
+function auPickBundle(m, native) {
+  var v = String(native || '').split('.');
+  var key = (parseInt(v[0], 10) || 0) + '.' + (parseInt(v[1], 10) || 0);
+  var own = m && m.bundles && typeof m.bundles === 'object' ? m.bundles[key] : null;
+  return own || (m && m.bundle);
 }
 
 async function auLiveUpdate(U, b, cur, native) {
@@ -212,7 +228,19 @@ async function auShowVersion() {
     el.style.display = '';
   } catch (e) {}
 }
-function appVerTap() {
+// Signed in as an admin or a test account? false on any error, so the switch stays off.
+async function auCanUseStaging() {
+  try {
+    if (typeof sb === 'undefined' || !sb || typeof me === 'undefined' || !me) return false;
+    var pid = (typeof myProfileId !== 'undefined' && myProfileId) || me.id;
+    var r = await Promise.all([
+      me.email ? sb.from('admin_users').select('email').eq('email', me.email).maybeSingle() : Promise.resolve({ data: null }),
+      sb.from('profiles').select('is_tester').eq('id', pid).maybeSingle()
+    ]);
+    return !!((!r[0].error && r[0].data) || (!r[1].error && r[1].data && r[1].data.is_tester));
+  } catch (e) { return false; }
+}
+async function appVerTap() {
   if (!AU.plugin) return;
   AU.taps++;
   clearTimeout(AU.tapTimer);
@@ -220,6 +248,7 @@ function appVerTap() {
   if (AU.taps < 7) return;
   AU.taps = 0;
   var to = auChannel() === 'staging' ? 'production' : 'staging';
+  if (to === 'staging' && !(await auCanUseStaging())) return; // not an admin or test account: nothing happens
   try { if (to === 'staging') localStorage.setItem('yoodle_update_channel', 'staging'); else localStorage.removeItem('yoodle_update_channel'); } catch (e) {}
   if (typeof toast === 'function') toast(to === 'staging' ? 'Staging updates on (test phones only)' : 'Back to normal updates');
   auShowVersion();

@@ -79,7 +79,10 @@ function _htmlMarker(html,w,h,lat,lng,opts){
   const el=document.createElement('div');
   el.className=opts.className||'';
   el.style.width=w+'px';el.style.height=h+'px';
-  if(opts.z)el.style.zIndex=Math.round(opts.z*10); // ×10 so half-steps fit between levels (5 Nov 2026: ready helpers z 1.5 → 15)
+  // Same level (e.g. two ✓ ID-verified helpers): the pin higher on the map (further north) sits in front,
+  // so its badge isn't hidden by the pin below (5 Dec 2026, Roman). Level ×10 stays as before; latitude adds
+  // 0–9,999,999 inside the level (~2 m steps), so a level never overtakes the next one. Max ~5.1e8 < 2^31.
+  if(opts.z)el.style.zIndex=Math.round(opts.z*10)*10000000+Math.round((lat+90)*55555); // was Math.round(opts.z*10) (5 Nov 2026: ready helpers z 1.5 → 15)
   el.innerHTML=html;
   if(opts.onClick)el.addEventListener('click',e=>{e.stopPropagation();opts.onClick();});
   const m=new maplibregl.Marker({element:el,anchor:opts.anchor||'center',offset:opts.offset||[0,0]}).setLngLat([lng,lat]).addTo(map);
