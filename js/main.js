@@ -16,6 +16,8 @@ window.addEventListener('DOMContentLoaded', () => {
   const _idvRet = _notifParams.get('idv');
   if(_idvRet==='paid'||_idvRet==='cancel'||_idvRet==='done') window._idvReturn = _idvRet;
   if(_openEmail) window._openEmailSettings = true;
+  // Admin notification push (6 Dec 2026): ?nt=1 → open the notifications bell once signed in (js/session.js)
+  if(_notifParams.get('nt')==='1') window._openBell = true;
   // Evening push "Ready to work tomorrow?": ?ready=today|tomorrow: handled in handleReadyLanding() once signed in
   const _readyLand = _notifParams.get('ready');
   if(_readyLand==='today'||_readyLand==='tomorrow') window._readyLand = _readyLand;
