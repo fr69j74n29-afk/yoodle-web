@@ -93,7 +93,7 @@
 html{height:100%;overscroll-behavior:none}
 body{
   font-family:'Nunito',sans-serif;background:var(--bg);color:var(--text);
-  max-width:480px;margin:0 auto;
+  max-width:480px;margin:0 auto; /* phone column on phones and tablets; computers get the full window (wide-screen layout at the end of this <style>) */
   height:100%;height:100dvh;
   display:flex;flex-direction:column;
   overflow:hidden;position:relative;
@@ -906,6 +906,30 @@ body.theme-sage-dark .safety-tip{--tip-bg:#2A2110;--tip-bd:#5A4520;--tip-tx:#F0C
 .safety-tip .st-foot{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:4px}
 .safety-tip .st-rep{background:none;border:none;padding:4px 0;color:inherit;font-family:'Nunito',sans-serif;font-weight:800;font-size:13px;text-decoration:underline;cursor:pointer}
 .safety-tip .st-got{background:transparent;border:1.5px solid var(--tip-bd);color:var(--tip-tx);border-radius:100px;padding:5px 12px;font-family:'Nunito',sans-serif;font-weight:800;font-size:12.5px;cursor:pointer}
+
+/* ── WIDE SCREENS (10 Dec 2026): on computers the signed-in app fills the window instead of a 480px phone column ──
+   Computers only (mouse or trackpad: hover + fine pointer). Phones, iPads and the iOS app (touch screens) keep the
+   phone column above, whatever their width. A computer window shrunk to 480px or less gets the phone layout. On computers the top bar stays across the top, the nav across
+   the bottom, and the map fills everything between them. Other pages: content centred. 900px and up: lists
+   show as a grid, sheets open as centred dialogs.
+   Scroll areas stay full width (scrollbar at the window edge); only their content is centred, by padding. */
+@media(min-width:481px) and (hover:hover) and (pointer:fine){
+  body{max-width:none;box-shadow:none}
+  .post-scroll,.myjobs-inner,.profile-scroll{padding-left:max(20px,calc((100% - 720px) / 2));padding-right:max(20px,calc((100% - 720px) / 2))}
+  #app-list>div:first-child,#list-tab-content{padding-left:max(16px,calc((100% - 1120px) / 2))!important;padding-right:max(16px,calc((100% - 1120px) / 2))!important}
+  .bottom-nav{justify-content:center}
+  .nav-i{flex:0 1 140px} /* icons grouped in the middle, not spread to the window edges */
+  .nav-i:hover{color:var(--text)}
+}
+@media(min-width:900px) and (hover:hover) and (pointer:fine){
+  /* Browse list: cards side by side */
+  #list-tab-content>div:not(.empty){display:grid!important;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px!important;align-items:start}
+  /* bottom sheets → centred dialogs */
+  .modal-ov,.op-ov,.ref-modal,.del-ov,#terms-gate,#home-gate{align-items:center!important;padding:24px}
+  .modal-sheet,.op-sheet,.ref-sheet,.del-sheet{border-radius:28px;max-width:520px;padding-bottom:24px}
+  .op-sheet,.modal-sheet[style*="padding:0"]{padding-bottom:0}
+  .modal-handle{display:none}
+}
 </style>
 </head>
 <body>
