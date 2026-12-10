@@ -93,7 +93,7 @@
 html{height:100%;overscroll-behavior:none}
 body{
   font-family:'Nunito',sans-serif;background:var(--bg);color:var(--text);
-  margin:0; /* full window width on every screen (10 Dec 2026; was a 480px phone column): wide-screen layout at the end of this <style> */
+  max-width:480px;margin:0 auto; /* phone column on phones and tablets; computers get the full window (wide-screen layout at the end of this <style>) */
   height:100%;height:100dvh;
   display:flex;flex-direction:column;
   overflow:hidden;position:relative;
@@ -726,6 +726,9 @@ body.theme-sage-dark .rtw-seg button.on{color:#F5B82E}
 .op-bio-empty{font-size:14px;color:var(--muted);font-style:italic;font-weight:600}
 
 @media(min-width:481px){
+  body{box-shadow:0 0 0 1px var(--border)}
+  html{background:#050505}
+
   /* Constrain auth buttons on desktop so they don't stretch full viewport */
   .auth-btns{max-width:380px}
   .magic-wrap{max-width:380px}
@@ -904,17 +907,20 @@ body.theme-sage-dark .safety-tip{--tip-bg:#2A2110;--tip-bd:#5A4520;--tip-tx:#F0C
 .safety-tip .st-rep{background:none;border:none;padding:4px 0;color:inherit;font-family:'Nunito',sans-serif;font-weight:800;font-size:13px;text-decoration:underline;cursor:pointer}
 .safety-tip .st-got{background:transparent;border:1.5px solid var(--tip-bd);color:var(--tip-tx);border-radius:100px;padding:5px 12px;font-family:'Nunito',sans-serif;font-weight:800;font-size:12.5px;cursor:pointer}
 
-/* ── WIDE SCREENS (10 Dec 2026): the signed-in app fills the window instead of a 480px phone column ──
-   Phones (480px and under) are unchanged. Tablets: same layout, content centred. 900px and up: the
+/* ── WIDE SCREENS (10 Dec 2026): on computers the signed-in app fills the window instead of a 480px phone column ──
+   Computers only (mouse or trackpad: hover + fine pointer). Phones, iPads and the iOS app (touch screens) keep the
+   phone column above, whatever their width. A computer window shrunk to 480px or less gets the phone layout.
+   481-899px: same layout, content centred. 900px and up: the
    bottom nav becomes a left side rail, lists show as a grid, sheets open as centred dialogs.
    Scroll areas stay full width (scrollbar at the window edge); only their content is centred, by padding. */
-@media(min-width:481px){
+@media(min-width:481px) and (hover:hover) and (pointer:fine){
+  body{max-width:none;box-shadow:none}
   .post-scroll,.myjobs-inner,.profile-scroll{padding-left:max(20px,calc((100% - 720px) / 2));padding-right:max(20px,calc((100% - 720px) / 2))}
   #app-list>div:first-child,#list-tab-content{padding-left:max(16px,calc((100% - 1120px) / 2))!important;padding-right:max(16px,calc((100% - 1120px) / 2))!important}
   .bottom-nav{justify-content:center}
   .nav-i{flex:0 1 120px}
 }
-@media(min-width:900px){
+@media(min-width:900px) and (hover:hover) and (pointer:fine){
   /* side rail; app guest mode (iOS app, signed out) keeps its single + button at the bottom */
   body:not(.app-guest) #view-main{padding-left:96px}
   body:not(.app-guest) .top-bar{margin-left:-96px;position:relative;z-index:210} /* full width over the rail's top */
