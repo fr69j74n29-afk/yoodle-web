@@ -1446,7 +1446,7 @@ let _geoScript = null;
 function loadGeoScript() {   // admin-geo.js on demand (Regions only)
   if (window.YoodleGeo) return Promise.resolve();
   if (!_geoScript) _geoScript = new Promise((res, rej) => {
-    const sc = document.createElement('script'); sc.src = 'admin-geo.js?v=2026-12-11';   // bump ?v= whenever admin-geo.js changes
+    const sc = document.createElement('script'); sc.src = 'admin-geo.js?v=2026-12-11b';   // bump ?v= whenever admin-geo.js changes
     sc.onload = () => res(); sc.onerror = () => { _geoScript = null; rej(new Error('admin-geo.js not loaded')); };
     document.head.appendChild(sc);
   });
