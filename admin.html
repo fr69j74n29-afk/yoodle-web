@@ -1193,6 +1193,10 @@ body::before {
         <h3>Canada by Province</h3>
         <div id="region-provinces"></div>
       </div>
+      <div class="breakdown-card">
+        <h3>United States by State</h3>
+        <div id="region-states"></div>
+      </div>
     </div>
     </div>
 
@@ -1442,7 +1446,7 @@ let _geoScript = null;
 function loadGeoScript() {   // admin-geo.js on demand (Regions only)
   if (window.YoodleGeo) return Promise.resolve();
   if (!_geoScript) _geoScript = new Promise((res, rej) => {
-    const sc = document.createElement('script'); sc.src = 'admin-geo.js?v=2026-10-29';   // bump ?v= whenever admin-geo.js changes
+    const sc = document.createElement('script'); sc.src = 'admin-geo.js?v=2026-12-11';   // bump ?v= whenever admin-geo.js changes
     sc.onload = () => res(); sc.onerror = () => { _geoScript = null; rej(new Error('admin-geo.js not loaded')); };
     document.head.appendChild(sc);
   });
@@ -1713,9 +1717,10 @@ function renderGrowthChart(profiles) {
 async function loadRegions() {
   const cEl = document.getElementById('region-countries');
   const pEl = document.getElementById('region-provinces');
-  if (!cEl || !pEl) return;
+  const sEl = document.getElementById('region-states');   // US states (11 Dec 2026)
+  if (!cEl || !pEl || !sEl) return;
   const spinner = '<div style="text-align:center;padding:16px;color:var(--muted)"><div class="loader-ring" style="margin:0 auto"></div></div>';
-  cEl.innerHTML = pEl.innerHTML = spinner;
+  cEl.innerHTML = pEl.innerHTML = sEl.innerHTML = spinner;
 
   try {
     await loadGeoScript();
@@ -1750,8 +1755,8 @@ async function loadRegions() {
     const taskLoc = {};   // poster_id → latest job coords
     (tasks || []).forEach(t => { if (t.poster_id && !taskLoc[t.poster_id]) taskLoc[t.poster_id] = [t.lat, t.lng]; });
 
-    const countries = {}, provinces = {};
-    let unknown = { m: 0, h: 0 }, canUnknownProv = { m: 0, h: 0 };
+    const countries = {}, provinces = {}, states = {};
+    let unknown = { m: 0, h: 0 }, canUnknownProv = { m: 0, h: 0 }, usUnknownState = { m: 0, h: 0 };
     (profiles || []).forEach(p => {
       const loc = p.helper_lat != null && p.helper_lng != null ? [p.helper_lat, p.helper_lng]
                 : p.last_lat != null && p.last_lng != null ? [p.last_lat, p.last_lng]
@@ -1763,6 +1768,9 @@ async function loadRegions() {
       c.m++; if (isHelper) c.h++;
       if (r.country === 'Canada') {
         const bucket = r.province ? (provinces[r.province] || (provinces[r.province] = { m: 0, h: 0 })) : canUnknownProv;
+        bucket.m++; if (isHelper) bucket.h++;
+      } else if (r.country === 'United States') {
+        const bucket = r.province ? (states[r.province] || (states[r.province] = { m: 0, h: 0 })) : usUnknownState;
         bucket.m++; if (isHelper) bucket.h++;
       }
     });
@@ -1783,10 +1791,13 @@ async function loadRegions() {
     pEl.innerHTML = rows(
       Object.entries(provinces).map(([code, v]) => [YoodleGeo.PROV_NAMES[code] || code, v]),
       { label: 'Canada, province unclear', v: canUnknownProv });
+    sEl.innerHTML = rows(
+      Object.entries(states).map(([code, v]) => [(YoodleGeo.STATE_NAMES || {})[code] || code, v]),
+      { label: 'United States, state unclear', v: usUnknownState });
   } catch (err) {
     console.error('Region load error:', err);
     const msg = `<div style="padding:14px 0;color:var(--muted);font-size:13px">Could not load regions: ${esc(err.message || err)}</div>`;
-    cEl.innerHTML = pEl.innerHTML = msg;
+    cEl.innerHTML = pEl.innerHTML = sEl.innerHTML = msg;
   }
 }
 
