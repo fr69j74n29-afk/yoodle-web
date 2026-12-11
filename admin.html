@@ -1471,7 +1471,8 @@ async function loadStats() {
       { data: taskStatuses },
       { data: recentProfiles },
       { data: suspRows, error: suspErr },
-      { data: idvRows, error: idvErr }
+      { data: idvRows, error: idvErr },
+      { data: iosCount, error: iosErr }
     ] = await Promise.all([
       sb.from('profiles').select('id', { count: 'exact', head: true }),
       sb.from('profiles').select('id, visible_on_map, show_on_map').eq('visible_on_map', true),
@@ -1481,7 +1482,8 @@ async function loadStats() {
         .gte('created_at', new Date(Date.now() - 15 * 24 * 60 * 60 * 1000).toISOString())   // 15: first Toronto day complete
         .order('created_at', { ascending: true }),
       getSuspended(),
-      sb.rpc('admin_identity_list')   // ID verified count (live Stripe checks only), 15 Oct 2026
+      sb.rpc('admin_identity_list'),   // ID verified count (live Stripe checks only), 15 Oct 2026
+      sb.rpc('admin_ios_user_count')   // members who signed in on the iOS app (admin & demo excluded), 10 Dec 2026
     ]);
 
     // Registered users = active accounts (total − suspended); detail line shows both
@@ -1492,7 +1494,8 @@ async function loadStats() {
     const detailEl = document.getElementById('stat-users-detail');
     detailEl.textContent = (suspendedCount === null
       ? 'Total profiles created'
-      : `${totalUsers} ttl · ${suspendedCount} susp`) + (idvCount === null ? '' : ` · ${idvCount} ID`);
+      : `${totalUsers} ttl · ${suspendedCount} susp`) + (idvCount === null ? '' : ` · ${idvCount} ID`)
+      + (iosErr ? '' : ` · ${Number(iosCount) || 0} iOS`);
 
     loadLiveNow();
 
