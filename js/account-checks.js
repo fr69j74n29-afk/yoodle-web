@@ -105,7 +105,7 @@ async function startupChecks(){
   myHomeHasAddr=!!(prof?.helper_address);
   if(!profErr){myHomeKnown=true;myHomeLat=prof?.helper_lat??null;myHomeLng=prof?.helper_lng??null;}
   if(!profErr&&prof?.helper_lat!=null&&prof?.helper_lng!=null){
-    const _lg=_lastGpsFor(myProfileId); // last GPS on this device wins over the saved home (helpers too)
+    const _lg=myHomeHasAddr?null:_lastGpsFor(myProfileId); // helpers start at their helper address; others at their last GPS
     const _hl=_lg?+_lg.lat:+prof.helper_lat,_hg=_lg?+_lg.lng:+prof.helper_lng;
     if(_needHome){_needHome=false;userLat=_hl;userLng=_hg;_mapSetView(_hl,_hg,map?map.getZoom():13);}
     setTimeout(()=>_centerOnHome(_hl,_hg,50),700);

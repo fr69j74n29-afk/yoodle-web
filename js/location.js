@@ -18,10 +18,11 @@ function _restoreCachedGps(){
 
 
 
-// ── Last known GPS (11 Dec 2026, Roman): every precise fix becomes the member's starting point ──
-// Kept on this device per account (no expiry) and, for members without a helper address, saved as their home base
-// (profiles.helper_lat/lng, rounded ~1 km like the home-base screen). Helpers keep their helper address as home base:
-// writing it here would move their pin on the next helper-profile save. Startup opens at this spot (js/account-checks.js).
+// ── Last known GPS (11 Dec 2026, Roman): for members without a helper profile, every precise fix becomes their start point ──
+// Members without a helper profile (no helper address): kept on this device per account (no expiry) and saved as
+// their home base (profiles.helper_lat/lng, rounded ~1 km like the home-base screen); startup opens there
+// (js/account-checks.js). Helpers: the helper address they entered stays their home base and start point
+// (Roman, 11 Dec 2026); GPS still moves the map for the visit but isn't saved.
 const LAST_GPS_KEY='yoodle_last_gps';
 function _lastGpsFor(pid){
   try{const s=JSON.parse(localStorage.getItem(LAST_GPS_KEY)||'null');
@@ -30,9 +31,9 @@ function _lastGpsFor(pid){
 }
 function _saveLastGps(lat,lng){
   const pid=myProfileId||me?.id;
-  if(!pid||isDemoAccount||!isFinite(lat)||!isFinite(lng))return;
+  if(!pid||isDemoAccount||!myHomeKnown||myHomeHasAddr||!isFinite(lat)||!isFinite(lng))return; // helpers: address stays home
   try{localStorage.setItem(LAST_GPS_KEY,JSON.stringify({pid,lat,lng,ts:Date.now()}));}catch(e){}
-  if(!sb||!myHomeKnown||myHomeHasAddr)return;
+  if(!sb)return;
   const rl=Math.round(lat*100)/100, rg=Math.round(lng*100)/100;
   if(myHomeLat!=null&&myHomeLng!=null&&haversineKm(+myHomeLat,+myHomeLng,rl,rg)<1)return; // same spot: no write
   myHomeLat=rl;myHomeLng=rg;
