@@ -8,6 +8,7 @@ let map, userMarker, radiusCircle, jobMarkers=[], allJobs=[], myAppliedTaskIds=n
 let userLat=null, userLng=null;
 const MAP_BLANK_CENTER={lat:56,lng:-96}; // drawing only, behind the home-base screen (no Toronto default): never used to load data
 let _needHome=false,_homeWantGps=false,myHomeHasAddr=false; // home base: see HOME BASE below
+let myHomeKnown=false,myHomeLat=null,myHomeLng=null; // saved home base as loaded by startupChecks (GPS updates it: js/location.js _saveLastGps)
 let gpsLat=null, gpsLng=null, locVerified=false;
 
 // Tab lists (idea board #9, 27 Nov 2026): Messages and Activity keep what they last showed. Opening the tab shows it

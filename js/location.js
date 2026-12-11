@@ -18,6 +18,27 @@ function _restoreCachedGps(){
 
 
 
+// ── Last known GPS (11 Dec 2026, Roman): every precise fix becomes the member's starting point ──
+// Kept on this device per account (no expiry) and, for members without a helper address, saved as their home base
+// (profiles.helper_lat/lng, rounded ~1 km like the home-base screen). Helpers keep their helper address as home base:
+// writing it here would move their pin on the next helper-profile save. Startup opens at this spot (js/account-checks.js).
+const LAST_GPS_KEY='yoodle_last_gps';
+function _lastGpsFor(pid){
+  try{const s=JSON.parse(localStorage.getItem(LAST_GPS_KEY)||'null');
+    if(s&&pid&&s.pid===pid&&isFinite(s.lat)&&isFinite(s.lng))return s;}catch(e){}
+  return null;
+}
+function _saveLastGps(lat,lng){
+  const pid=myProfileId||me?.id;
+  if(!pid||isDemoAccount||!isFinite(lat)||!isFinite(lng))return;
+  try{localStorage.setItem(LAST_GPS_KEY,JSON.stringify({pid,lat,lng,ts:Date.now()}));}catch(e){}
+  if(!sb||!myHomeKnown||myHomeHasAddr)return;
+  const rl=Math.round(lat*100)/100, rg=Math.round(lng*100)/100;
+  if(myHomeLat!=null&&myHomeLng!=null&&haversineKm(+myHomeLat,+myHomeLng,rl,rg)<1)return; // same spot: no write
+  myHomeLat=rl;myHomeLng=rg;
+  sb.from('profiles').update({helper_lat:rl,helper_lng:rg}).eq('id',pid).then(()=>{},()=>{});
+}
+
 let locationSource='preset'; // 'gps' | 'preset'
 
 // No IP lookup: first visit defaults to downtown Toronto (instant).
@@ -51,6 +72,7 @@ function locateUser(silent) {
     }
     // Silent GPS refresh while the home-base screen is up → use it. 700 ms = after showApp()'s 150/600 ms first-load setView.
     if(_needHome&&cache){setTimeout(()=>{if(_needHome)homeSave(lat,lng);},700);return;}
+    if(cache)_saveLastGps(lat,lng); // last known GPS → start point / home base
     // Move only if meaningfully different from where the map already sits
     if(map&&haversineKm(userLat,userLng,lat,lng)*1000>50)
       map.flyTo({center:[lng,lat],zoom:map.getZoom()}); // moveend handles userLat/userLng + loadJobs

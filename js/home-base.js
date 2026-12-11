@@ -28,6 +28,7 @@ async function homeSave(lat,lng){
   if(sb&&pid){
     const{error}=await sb.from('profiles').update({helper_lat:Math.round(lat*100)/100,helper_lng:Math.round(lng*100)/100}).eq('id',pid);
     if(error)return toast('❌ '+error.message);
+    myHomeKnown=true;myHomeLat=Math.round(lat*100)/100;myHomeLng=Math.round(lng*100)/100;
   }
   closeHomeGate();
   _needHome=false; userLat=lat; userLng=lng;
