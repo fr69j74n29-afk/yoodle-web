@@ -31,10 +31,17 @@ function _lastGpsFor(pid){
   return null;
 }
 function _saveLastGps(lat,lng){
-  const pid=myProfileId||me?.id;
-  if(!pid||isDemoAccount||!myHomeKnown||myHomeHasAddr||!isFinite(lat)||!isFinite(lng))return; // helpers: address stays home
+  const pid=me?.id;
+  // myProfileId must be this signed-in member's: right after an account switch it can still be the previous one's
+  if(!pid||myProfileId!==pid||isDemoAccount||!myHomeKnown||myHomeHasAddr||!isFinite(lat)||!isFinite(lng))return; // helpers: address stays home
   try{localStorage.setItem(LAST_GPS_KEY,JSON.stringify({pid,lat,lng,ts:Date.now()}));}catch(e){}
 }
+// 12 Dec 2026 (code review): forget the exact spot when the member chooses a home base (js/home-base.js homeSave),
+// so their choice wins at the next start, and on sign-out together with the loaded home-base state (js/main.js),
+// so the next person on this phone neither inherits it nor gets their GPS saved under the previous account.
+// (Delete my account already removes every 'yoodle…' key: js/settings.js.)
+function _clearLastGps(){try{localStorage.removeItem(LAST_GPS_KEY);}catch(e){}}
+function _resetHomeState(){myHomeKnown=false;myHomeHasAddr=false;myProfileId=null;_clearLastGps();}
 
 let locationSource='preset'; // 'gps' | 'preset'
 
