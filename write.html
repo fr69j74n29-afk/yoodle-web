@@ -3,15 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Write for the Yoodle Blog</title>
-<meta name="description" content="Write about local work you've done and help neighbours near you find you. Every article is reviewed by Yoodle. Free, with optional AI spelling and grammar help.">
+<title>Write for Us: Share Your Local Work Story | Yoodle Blog</title>
+<meta name="description" content="Write for us: publish a guest post on the Yoodle Blog about local work you've done in Canada or the US. Your name on it, a real editor, free, with optional spelling and grammar help.">
 <link rel="canonical" href="https://yoodle.ca/write">
-<meta property="og:title" content="Write for the Yoodle Blog">
+<meta property="og:title" content="Write for Us: Share Your Local Work Story | Yoodle Blog">
 <meta property="og:description" content="Share what you've learned doing local work. Articles about a real place help neighbours near you find you.">
 <meta property="og:url" content="https://yoodle.ca/write">
 <meta property="og:image" content="https://yoodle.ca/share-helpers.png">
 <link rel="icon" href="/favicon.ico">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebPage", "name": "Write for Us: Share Your Local Work Story", "url": "https://yoodle.ca/write", "isPartOf": {"@type": "WebSite", "name": "Yoodle", "url": "https://yoodle.ca"}, "about": "Guest posts about local work in Canada and the United States", "publisher": {"@type": "Organization", "name": "Yoodle", "url": "https://yoodle.ca"}}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Who can write a guest post?", "acceptedAnswer": {"@type": "Answer", "text": "Anyone in Canada or the United States with a Yoodle account. It's free: sign in with Google or your email. You don't need the Yoodle app."}}, {"@type": "Question", "name": "Can I write about a US city or neighborhood?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Choose your city and, if you like, your neighborhood or street. Articles can also cover a whole province or state, a country, or both Canada and the US."}}, {"@type": "Question", "name": "Do I get paid?", "acceptedAnswer": {"@type": "Answer", "text": "No. Articles aren't paid. You get your name on a published article, a writer box with your website, and a link to your Yoodle helper profile if you have one."}}, {"@type": "Question", "name": "How long does review take?", "acceptedAnswer": {"@type": "Answer", "text": "Usually a few days. We email you when your article is live, or if it needs changes first."}}, {"@type": "Question", "name": "Can I link to my website?", "acceptedAnswer": {"@type": "Answer", "text": "Yes, your writer box can show your website. Links inside articles should help readers, not sell. Like most publications, author links are marked so search engines don't count them as endorsements."}}, {"@type": "Question", "name": "Can I use AI to write it?", "acceptedAnswer": {"@type": "Answer", "text": "We want your own experience in your own words. Halo can fix spelling and grammar, and you read every change before sending. Articles that read as generic or machine-written usually aren't accepted."}}, {"@type": "Question", "name": "Who owns my article?", "acceptedAnswer": {"@type": "Answer", "text": "You do. By submitting, you let Yoodle show it on yoodle.ca and share it. See the contributor terms."}}]}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Libre+Caslon+Text:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0"></script>
@@ -144,6 +146,24 @@ a:focus-visible,button:focus-visible,select:focus-visible{outline:3px solid var(
 input:disabled,textarea:disabled,select:disabled{background:#F2EEE5;color:var(--soft)}
 .halo a{cursor:pointer}
 .pill{font-family:var(--sans)}
+.why{margin-top:56px}
+.h2{font-family:var(--serif);font-weight:400;font-size:28px;margin:36px 0 14px}
+.why .h2:first-child{margin-top:0}
+.ticks{list-style:none;display:grid;gap:12px}
+.ticks li{font-size:16.5px;line-height:1.55;color:#3E4B40;padding-left:28px;position:relative}
+.ticks li::before{content:"✓";position:absolute;left:4px;color:var(--leaf);font-weight:700}
+.ticks b{color:var(--ink)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.two h3{font-family:var(--serif);font-weight:400;font-size:19px;margin-bottom:8px}
+.two ul{font-size:15px;color:#3E4B40;line-height:1.55;padding-left:18px}
+.two li{margin-bottom:5px}
+.faq details{border-top:1px solid var(--line);padding:14px 0}
+.faq details:last-child{border-bottom:1px solid var(--line)}
+.faq summary{font-weight:700;font-size:16.5px;cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:12px}
+.faq summary::after{content:"+";font-weight:400;font-size:22px;line-height:1;color:var(--soft)}
+.faq details[open] summary::after{content:"–"}
+.faq p{margin-top:8px;font-size:15.5px;line-height:1.6;color:#3E4B40}
+@media (max-width:560px){.two{grid-template-columns:1fr}}
 @media (max-width:560px){.wrap{padding:0 16px}.wm{font-size:26px}.wm svg{width:24px;height:24px}}
 
 </style>
@@ -158,14 +178,14 @@ input:disabled,textarea:disabled,select:disabled{background:#F2EEE5;color:var(--
 <main><div class="wrap" style="padding-top:36px">
 
 <!-- loading -->
-<section id="v-loading"><p class="note">Loading…</p></section>
+<section id="v-loading" class="is-hidden"><p class="note">Loading…</p></section>
 
 <!-- 1. signed out -->
-<section id="v-out" class="is-hidden">
+<section id="v-out">
   <div class="w-hero w-narrow">
     <span class="place"><svg viewBox="0 0 10 13" aria-hidden="true"><path d="M5 0a5 5 0 0 0-5 5c0 3.8 5 8 5 8s5-4.2 5-8a5 5 0 0 0-5-5z"/></svg>Canada &amp; US</span>
     <h1>Write for the Yoodle Blog</h1>
-    <p class="dek">Share what you've learned doing local work: snow removal on your street, a tricky move, pricing your first jobs. Articles about a real place help neighbours near you find you.</p>
+    <p class="dek">Get published on the Yoodle Blog. Share what you've learned doing local work: snow removal on your street in Brampton, a fence repair in Austin, a tricky move in Phoenix, pricing your first jobs. Articles about a real place help neighbours near you find you.</p>
   </div>
   <div class="steps">
     <div class="step"><b>Write it</b><span>300 to 2,500 words about work you've done, in your own words.</span></div>
@@ -190,6 +210,40 @@ input:disabled,textarea:disabled,select:disabled{background:#F2EEE5;color:var(--
     </div>
     <div class="msg-err is-hidden" id="out-err" role="alert"></div>
     <div class="note">Same account as the Yoodle app. You don't need the app to write.</div>
+  </div>
+
+  <div class="why w-narrow">
+    <h2 class="h2">Why write for Yoodle</h2>
+    <ul class="ticks">
+      <li><b>Get published.</b> A real editor reads every article, and you hear back within a few days. No pitching, no waiting months.</li>
+      <li><b>Your name on it.</b> Your byline and writer box, with a link to your website and to your Yoodle helper profile so readers can hire you.</li>
+      <li><b>Read by people nearby.</b> Your article sits on your city's page, where neighbours look for local help and local prices.</li>
+      <li><b>Free.</b> Optional spelling and grammar help from Halo, Yoodle's AI. You always read it over before sending.</li>
+    </ul>
+    <h2 class="h2">What we publish</h2>
+    <div class="two">
+      <div class="box"><h3>Yes, please</h3><ul>
+        <li>A real job you did, in a real place, in Canada or the US.</li>
+        <li>What it cost, how long it took, what you'd do differently.</li>
+        <li>Local rules, seasons and tips a neighbour could use tomorrow.</li>
+        <li>Starting or growing a side business with local jobs.</li></ul></div>
+      <div class="box"><h3>Not for us</h3><ul>
+        <li>Generic "top 10" lists or articles that could be about anywhere.</li>
+        <li>Ads, sales pages, or links to other booking sites.</li>
+        <li>Copied text, or articles that read as machine-written.</li>
+        <li>Phone numbers or email addresses: readers contact you through Yoodle.</li></ul></div>
+    </div>
+    <h2 class="h2">Questions</h2>
+    <div class="faq">
+      <details><summary>Who can write a guest post?</summary><p>Anyone in Canada or the United States with a Yoodle account. It's free: sign in with Google or your email. You don't need the Yoodle app.</p></details>
+      <details><summary>Can I write about a US city or neighborhood?</summary><p>Yes. Choose your city and, if you like, your neighborhood or street. Articles can also cover a whole province or state, a country, or both Canada and the US.</p></details>
+      <details><summary>Do I get paid?</summary><p>No. Articles aren't paid. You get your name on a published article, a writer box with your website, and a link to your Yoodle helper profile if you have one.</p></details>
+      <details><summary>How long does review take?</summary><p>Usually a few days. We email you when your article is live, or if it needs changes first.</p></details>
+      <details><summary>Can I link to my website?</summary><p>Yes, your writer box can show your website. Links inside articles should help readers, not sell. Like most publications, author links are marked so search engines don't count them as endorsements.</p></details>
+      <details><summary>Can I use AI to write it?</summary><p>We want your own experience in your own words. Halo can fix spelling and grammar, and you read every change before sending. Articles that read as generic or machine-written usually aren't accepted.</p></details>
+      <details><summary>Who owns my article?</summary><p>You do. By submitting, you let Yoodle show it on yoodle.ca and share it. See the <a href="/terms#blog-contributors" class="u">contributor terms</a>.</p></details>
+    </div>
+    <p style="margin-top:28px"><a class="btn" href="#top" onclick="window.scrollTo(0,0);return false">Sign in and start writing</a></p>
   </div>
 </section>
 
@@ -347,6 +401,7 @@ async function start(session) {
   user = session ? session.user : null;
   $('acct').classList.toggle('is-hidden', !user); $('nav-mine').classList.toggle('is-hidden', !user);
   if (!user) { show('out'); return; }
+  show('loading');
   sb.rpc('set_onboard_path', { p_path: 'blog_writer' }).then(() => {}, () => {});   // new accounts only (database rule)
   const { data, error } = await sb.rpc('blog_writer_me');
   if (error) { show('out'); err('out-err', 'Could not load your account: ' + error.message); return; }
