@@ -4,6 +4,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-itunes-app" content="app-id=6838532207, affiliate-data=pt=129842503&ct=landing-banner&mt=8">
 <!-- Open connections early: Supabase API, map tiles, font files (all fetched with CORS → crossorigin) -->
 <link rel="preconnect" href="https://pyzugtltkbpcxvokdmps.supabase.co" crossorigin>
 <link rel="preconnect" href="https://tiles.openfreemap.org" crossorigin>
@@ -227,7 +228,7 @@ body.theme-sage-dark .btn-apple{background:#fff;color:#000}
 #view-auth .auth-legal{margin-top:22px}
 #ga-landing{padding-top:18px}
 /* Guest map preview (iOS/landing redesign step 4, 27 Nov 2026): short Toronto map on the signed-out landing page */
-.ga-map{position:relative;height:400px;margin:0 0 22px;border-radius:18px;overflow:hidden;background:#F2F3EF;border:1px solid var(--border)}
+.ga-map{position:relative;height:400px;margin:8px 0 0;border-radius:18px;overflow:hidden;background:#F2F3EF;border:1px solid var(--border)}
 .ga-map[hidden]{display:none}
 #ga-map-canvas{position:absolute;inset:0;overflow:hidden}
 .ga-map-legend{position:absolute;left:10px;top:10px;z-index:30;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.95);border:1px solid var(--border);color:var(--text);font:800 12px 'Nunito',sans-serif;display:flex;flex-direction:column;gap:4px;pointer-events:none;box-shadow:0 2px 8px rgba(0,0,0,.08)}
@@ -932,16 +933,6 @@ body.theme-sage-dark .safety-tip{--tip-bg:#2A2110;--tip-bd:#5A4520;--tip-tx:#F0C
 
     <!-- LANDING -->
     <div class="ga-page" id="ga-landing">
-      <!-- Guest map preview (step 4): filled by js/guest-map.js guestPreviewInit(). Shown from the first paint at its CSS size
-           (400 px phone / 620 px desktop) so nothing below it jumps when the map starts (PageSpeed CLS, 6 Dec 2026);
-           guestPreviewInit() hides it only if MapLibre is missing or the map can't start (no WebGL). No JavaScript: hidden (noscript below). -->
-      <div class="ga-map" id="ga-map">
-        <div id="ga-map-canvas"></div>
-        <div class="ga-tiles-dim" id="ga-tiles-dim" onclick="guestCloseTiles()"></div>
-        <div class="ga-tiles" id="ga-tiles" role="dialog" aria-modal="true" aria-labelledby="ga-tiles-t"><div class="ga-tiles-hd"><div class="ga-tiles-t" id="ga-tiles-t"></div><button type="button" class="ga-tiles-x" aria-label="Close" onclick="guestCloseTiles()">×</button></div><div class="ga-tiles-list" id="ga-tiles-list"></div></div>
-        <div class="ga-map-legend"><span><i style="background:#DC2626"></i><b data-gt="guest.legend.need_help">Need help</b></span><span><i style="background:#2563EB"></i><b data-gt="guest.legend.jobs">Job listings</b></span><span><i style="background:#5C8A6A"></i><b data-gt="guest.legend.helpers">Offering help</b></span></div>
-        <div class="ga-map-line" data-gt="guest.banner">Showing Toronto &amp; GTA · Sign in to see your area</div>
-      </div>
       <div class="ga-eyebrow">Yoodle · Neighbours helping neighbours</div>
       <h1 class="ga-fork-h">What would you like to do?</h1>
       <div class="ga-fork-sub">Free for everyone. No fees, ever.</div>
@@ -957,6 +948,16 @@ body.theme-sage-dark .safety-tip{--tip-bg:#2A2110;--tip-bd:#5A4520;--tip-tx:#F0C
       </button>
 
       <div class="ga-alt">Already on Yoodle? <button type="button" class="ga-linkbtn" onclick="openAuthSheet('signin')">Sign in</button></div>
+      <!-- Guest map preview (step 4; moved below the buttons on phones 12 Dec 2026, Roman: buttons first, map loads last): filled by js/guest-map.js guestPreviewInit(). Shown from the first paint at its CSS size
+           (400 px phone / 620 px desktop) so nothing below it jumps when the map starts (PageSpeed CLS, 6 Dec 2026);
+           guestPreviewInit() hides it only if MapLibre is missing or the map can't start (no WebGL). No JavaScript: hidden (noscript below). -->
+      <div class="ga-map" id="ga-map">
+        <div id="ga-map-canvas"></div>
+        <div class="ga-tiles-dim" id="ga-tiles-dim" onclick="guestCloseTiles()"></div>
+        <div class="ga-tiles" id="ga-tiles" role="dialog" aria-modal="true" aria-labelledby="ga-tiles-t"><div class="ga-tiles-hd"><div class="ga-tiles-t" id="ga-tiles-t"></div><button type="button" class="ga-tiles-x" aria-label="Close" onclick="guestCloseTiles()">×</button></div><div class="ga-tiles-list" id="ga-tiles-list"></div></div>
+        <div class="ga-map-legend"><span><i style="background:#DC2626"></i><b data-gt="guest.legend.need_help">Need help</b></span><span><i style="background:#2563EB"></i><b data-gt="guest.legend.jobs">Job listings</b></span><span><i style="background:#5C8A6A"></i><b data-gt="guest.legend.helpers">Offering help</b></span></div>
+        <div class="ga-map-line" data-gt="guest.banner">Showing Toronto &amp; GTA · Sign in to see your area</div>
+      </div>
       <!-- What Yoodle is: plain text for visitors and for Google's sign-in (OAuth) branding review -->
       <section class="ga-about" aria-labelledby="ga-about-h">
         <h2 id="ga-about-h">What is Yoodle?</h2>
@@ -1903,7 +1904,7 @@ body.theme-sage-dark .safety-tip{--tip-bg:#2A2110;--tip-bd:#5A4520;--tip-tx:#F0C
 <script src="js/other-profile.js?v=20261201d"></script>
 <script src="js/navigation.js?v=20261206a"></script>
 <script src="js/landing.js?v=20261201d"></script>
-<script src="js/guest-map.js?v=20261206b"></script>
+<script src="js/guest-map.js?v=20261212a"></script>
 <script src="js/auth.js?v=20261201e"></script>
 <script src="js/settings.js?v=20261202a"></script>
 <script src="js/tutor-link.js?v=20261125a"></script>

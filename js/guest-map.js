@@ -212,11 +212,17 @@ function guestPreviewInit(){
       guestDrawPins(_gmPreviewMap,rows);
     });
   };
+  // Start = "ready" (first touch / scroll / key, or 3 s after load: PageSpeed, 6 Dec 2026) AND "near" (phones: the box is within ~300 px
+  // of the screen; the map sits below the buttons since 12 Dec 2026). Desktop (map in the right column) and browsers without
+  // IntersectionObserver: near from the start, as before. Visitors who never scroll down to the map don't load it.
   const EVTS=['pointerdown','pointermove','touchstart','keydown','wheel','scroll'];
-  let timer=null;
-  const off=()=>{EVTS.forEach(ev=>window.removeEventListener(ev,start,true));clearTimeout(timer);};
-  EVTS.forEach(ev=>window.addEventListener(ev,start,{capture:true,passive:true}));
-  const later=()=>{timer=setTimeout(start,3000);};
+  let timer=null, ready=false, near=window.matchMedia('(min-width:900px)').matches||typeof IntersectionObserver==='undefined', io=null;
+  const off=()=>{EVTS.forEach(ev=>window.removeEventListener(ev,onReady,true));clearTimeout(timer);if(io){io.disconnect();io=null;}};
+  const maybe=()=>{if(ready&&near)start();};
+  const onReady=()=>{if(ready)return;ready=true;EVTS.forEach(ev=>window.removeEventListener(ev,onReady,true));clearTimeout(timer);maybe();};
+  if(!near){io=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting)){near=true;maybe();}},{rootMargin:'0px 0px 300px 0px'});io.observe(box);}
+  EVTS.forEach(ev=>window.addEventListener(ev,onReady,{capture:true,passive:true}));
+  const later=()=>{timer=setTimeout(onReady,3000);};
   if(document.readyState==='complete')later();else window.addEventListener('load',later,{once:true});
 }
 
