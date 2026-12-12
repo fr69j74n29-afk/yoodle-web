@@ -146,6 +146,18 @@ a:focus-visible,button:focus-visible,select:focus-visible{outline:3px solid var(
 input:disabled,textarea:disabled,select:disabled{background:#F2EEE5;color:var(--soft)}
 .halo a{cursor:pointer}
 .pill{font-family:var(--sans)}
+.about{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin:0 0 18px}
+.about-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}
+.about-card{display:flex;gap:12px;align-items:flex-start;border-top:1px solid var(--line);padding-top:12px}
+.about-card .av{width:44px;height:44px;border-radius:50%;background:var(--heart);color:#fff;display:grid;place-items:center;font-weight:700;font-size:15px;flex-shrink:0}
+.about-card b{font-family:var(--serif);font-size:18px;font-weight:700}
+.about-card p{font-size:15px;color:#3E4B40;margin-top:2px}
+.about-card p.empty{color:var(--soft);font-style:italic}
+.about-site{display:inline-block;margin-top:4px;font-weight:700;font-size:14px;text-decoration:underline;text-decoration-color:var(--heart);text-underline-offset:3px}
+#about-form{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
+.about-btns{display:flex;gap:14px;align-items:center}
+.linkbtn{background:none;border:none;font:inherit;font-weight:700;font-size:14px;color:var(--ink);text-decoration:underline;text-decoration-color:var(--heart);text-underline-offset:3px;cursor:pointer;padding:0}
+.lh-btns{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
 .len{display:block;font-size:13px;color:var(--soft);text-align:right;margin-top:2px}
 .len.bad{color:#9A2E22;font-weight:700;text-align:left}
 .inp-bad,.inp-bad:focus{border-color:#C0392B;outline-color:#C0392B;background:#FFF7F5}
@@ -315,6 +327,17 @@ input:disabled,textarea:disabled,select:disabled{background:#F2EEE5;color:var(--
         <div class="field"><label for="e-topic">Topic <span class="opt">(optional)</span></label><select class="sel" id="e-topic"><option value="">Choose a topic</option><option value="seasonal">Seasonal</option><option value="costs">Costs</option><option value="pricing">Pricing your work</option><option value="side-business">Side business</option><option value="get-found">Getting found</option><option value="hiring-help">Hiring help</option><option value="trust-safety">Trust &amp; safety</option><option value="rules">Rules &amp; permits</option><option value="neighbourhoods">Neighbourhoods</option></select></div>
         <div class="field"><label for="e-by">Name on this article</label><input class="inp" id="e-by" data-max="80"></div>
       </div>
+      <div class="about" id="e-about">
+        <div class="about-head"><span class="lbl">Shown under your article</span><button type="button" class="linkbtn" id="about-edit" onclick="aboutEdit(true)">Edit bio &amp; website</button></div>
+        <div class="about-card"><span class="av" id="about-av"></span><div><b id="about-name"></b><p id="about-bio"></p><span class="about-site" id="about-site"></span></div></div>
+        <div id="about-form" class="is-hidden">
+          <div class="field"><label for="a-bio">Your bio <span class="opt">(optional, up to 300 characters)</span></label><textarea class="ta" id="a-bio" data-max="300" style="min-height:80px" placeholder="What you do and where, in one or two sentences."></textarea></div>
+          <div class="field"><label for="a-site">Website <span class="opt">(optional)</span></label><input class="inp" id="a-site" type="url" placeholder="https://"></div>
+          <div class="msg-err is-hidden" id="about-err" role="alert"></div>
+          <div class="about-btns"><button type="button" class="btn" id="about-save" onclick="aboutSave()">Save bio &amp; website</button><button type="button" class="linkbtn" onclick="aboutEdit(false)">Cancel</button></div>
+        </div>
+        <p class="note" style="margin-top:8px">The name can be different on each article. Your bio and website are the same on all your articles; changing them here updates them everywhere, including live articles.</p>
+      </div>
       <div class="field"><label for="e-body">Your article</label>
         <div class="ed-tabs" role="tablist"><button type="button" role="tab" id="tab-write" class="on" aria-selected="true" onclick="previewMode(false)">Write</button><button type="button" role="tab" id="tab-prev" aria-selected="false" onclick="previewMode(true)">Preview</button></div>
         <textarea class="ta big" id="e-body" placeholder="Tell neighbours about a job you did: where, what it took, what it cost, and what you'd do differently."></textarea>
@@ -349,7 +372,7 @@ input:disabled,textarea:disabled,select:disabled{background:#F2EEE5;color:var(--
 
 <!-- 7. my articles -->
 <section id="v-list" class="is-hidden w-narrow">
-  <div class="list-head"><h1 class="h1" style="margin:0">My articles</h1><button class="btn" type="button" onclick="openNew()">Write a new article</button></div>
+  <div class="list-head"><h1 class="h1" style="margin:0">My articles</h1><div class="lh-btns"><button class="linkbtn" type="button" onclick="openSetup()">Edit writer profile</button><button class="btn" type="button" onclick="openNew()">Write a new article</button></div></div>
   <div class="list" id="list"></div>
 </section>
 
@@ -444,7 +467,9 @@ async function loadPosts() {
 function openSetup() {
   const a = me.author || {};
   $('s-name').value = a.name || me.profile_name || ''; $('s-bio').value = a.bio || ''; $('s-site').value = a.website || '';
-  $('s-terms').checked = !!a.terms_accepted; err('setup-err'); refreshLens(); show('setup');
+  $('s-terms').checked = !!a.terms_accepted; err('setup-err'); refreshLens();
+  $('btn-setup').textContent = a.terms_accepted ? 'Save profile' : 'Save and start writing';
+  show('setup');
 }
 async function saveSetup() {
   const long = tooLong(); if (long) return err('setup-err', long);
@@ -523,7 +548,7 @@ function setForm(v) {
   $('e-title').value = v.title || ''; $('e-desc').value = v.description || ''; $('e-body').value = v.body || '';
   $('e-country').value = v.country === 'us' ? 'us' : 'ca'; fillRegions($('e-country').value, v.region || '');
   $('e-city').value = v.city || ''; $('e-nb').value = v.nb || ''; $('e-svc').value = v.service || ''; $('e-topic').value = v.topic || '';
-  $('e-by').value = v.by || ''; setScope(v.scope || 'city'); count(); refreshLens();
+  $('e-by').value = v.by || ''; setScope(v.scope || 'city'); count(); refreshLens(); aboutRender(); aboutEdit(false);
   filling = false;
 }
 function fromPost(p, useProof) {
@@ -593,7 +618,7 @@ function revert() {
 }
 function lockForm(on) {
   cur && (cur.locked = on);
-  $('e-form').querySelectorAll('input,select,textarea,#e-scope button').forEach(x => x.disabled = on);
+  $('e-form').querySelectorAll('input,select,textarea,#e-scope button,#e-about button').forEach(x => x.disabled = on);
 }
 function renderActions() {
   const A = $('e-actions'); A.replaceChildren();
@@ -756,6 +781,34 @@ function tooLong() {
 }
 document.querySelectorAll('[data-max]').forEach(inp => inp.addEventListener('input', () => lenNote(inp)));
 function refreshLens() { document.querySelectorAll('[data-max]').forEach(lenNote); }
+
+// ── "Shown under your article" (12 Dec 2026): what readers see in the writer box, editable here ──
+function aboutRender() {
+  const a = (me && me.author) || {}, name = ($('e-by').value || a.name || '').trim() || 'Your name';
+  $('about-name').textContent = name;
+  $('about-av').textContent = (name.match(/\b\w/g) || ['?']).slice(0, 2).join('').toUpperCase();
+  $('about-bio').textContent = a.bio || 'No bio yet. Add one so readers know who you are.';
+  $('about-bio').classList.toggle('empty', !a.bio);
+  $('about-site').textContent = a.website ? a.website.replace(/^https?:\/\//, '').replace(/\/$/, '') : '';
+}
+function aboutEdit(on) {
+  const a = (me && me.author) || {};
+  if (on) { $('a-bio').value = a.bio || ''; $('a-site').value = a.website || ''; err('about-err'); lenNote($('a-bio')); }
+  $('about-form').classList.toggle('is-hidden', !on); $('about-edit').classList.toggle('is-hidden', on);
+  if (on) $('a-bio').focus();
+}
+async function aboutSave() {
+  const bio = $('a-bio').value, site = $('a-site').value;
+  if (bio.length > 300) return err('about-err', `Your bio is ${bio.length - 300} characters too long (limit 300).`);
+  const b = $('about-save'); b.disabled = true;
+  const { data, error } = await sb.rpc('blog_writer_setup', { p_name: me.author.name, p_bio: bio, p_website: site, p_accept_terms: true });
+  b.disabled = false;
+  if (error) return err('about-err', error.message);
+  if (!data.ok) return err('about-err', data.error);
+  const r = await sb.rpc('blog_writer_me'); if (r.data) me = r.data;
+  aboutEdit(false); aboutRender();
+}
+$('e-by').addEventListener('input', aboutRender);
 
 // form events
 ['e-title', 'e-desc', 'e-city', 'e-nb', 'e-svc', 'e-by', 'e-topic', 'e-region'].forEach(id => $(id).addEventListener('input', saveDraftAll));
