@@ -481,9 +481,6 @@ body::before {
 .bq-article p { margin: 0 0 10px; }
 .bq-article ul, .bq-article ol { margin: 0 0 10px 20px; }
 .bq-article a { color: #1F3D2B; text-decoration: underline; }
-.bq-diff { display: none; margin-top: 10px; padding: 12px 14px; border-radius: 10px; background: var(--surface2); border: 1px solid var(--border); font-size: 13.5px; line-height: 1.6; white-space: pre-wrap; word-break: break-word; max-height: 520px; overflow: auto; }
-.bq-diff del { background: rgba(220,38,38,.25); color: #FCA5A5; text-decoration: line-through; }
-.bq-diff ins { background: rgba(163,230,53,.18); color: var(--lime); text-decoration: none; }
 .bq-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
 .bq-actions label { font-size: 12px; color: var(--muted); }
 .bq-actions input { background: var(--surface2); border: 1px solid var(--border); color: var(--text); border-radius: 8px; padding: 6px 8px; font-family: var(--mono); font-size: 12px; min-width: 220px; }
@@ -3116,7 +3113,7 @@ async function markFeedback(id, done) {
 }
 
 // ── BLOG: WAITING FOR REVIEW (12 Dec 2026, step 3c) ── member articles from yoodle.ca/write.
-// admin_blog_queue() lists status 'pending' (oldest first) with the writer and Halo's AI suggestion;
+// admin_blog_queue() lists status 'pending' (oldest first) with the writer and which AI help they used;
 // admin_blog_decide() publishes / asks for changes / rejects. The writer is emailed by a database trigger.
 const BLOG_TOPICS = { 'side-business': 'Side business', 'get-found': 'Getting found', pricing: 'Pricing', 'trust-safety': 'Trust & safety',
   'hiring-help': 'Hiring help', costs: 'Costs', rules: 'Rules & permits', seasonal: 'Seasonal', neighbourhoods: 'Neighbourhoods' };
@@ -3159,55 +3156,8 @@ function _blogMd(md) {
   flush();
   return out.join('');
 }
-// Word-level difference between the submitted text (a) and Halo's suggestion (b): paragraphs first, then words.
-function _blogLcs(a, b) {
-  const n = a.length, m = b.length;
-  if (n * m > 4e6) return null;
-  const w = m + 1, dp = new Uint16Array((n + 1) * w);
-  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--)
-    dp[i * w + j] = a[i] === b[j] ? dp[(i + 1) * w + j + 1] + 1 : Math.max(dp[(i + 1) * w + j], dp[i * w + j + 1]);
-  const ops = []; let i = 0, j = 0;
-  while (i < n && j < m) {
-    if (a[i] === b[j]) { ops.push(['=', a[i]]); i++; j++; }
-    else if (dp[(i + 1) * w + j] >= dp[i * w + j + 1]) ops.push(['-', a[i++]]);
-    else ops.push(['+', b[j++]]);
-  }
-  while (i < n) ops.push(['-', a[i++]]);
-  while (j < m) ops.push(['+', b[j++]]);
-  return ops;
-}
-function _blogDiff(a, b) {
-  const pa = String(a || '').replace(/\r/g, '').split(/\n\s*\n/), pb = String(b || '').replace(/\r/g, '').split(/\n\s*\n/);
-  const paras = _blogLcs(pa, pb);
-  if (!paras) return '<i>Too long to compare here.</i>';
-  const html = []; let changes = 0, k = 0;
-  while (k < paras.length) {
-    if (paras[k][0] === '=') {   // unchanged paragraph: dimmed first words only, so the edits stand out
-      const t = paras[k][1]; html.push(`<span class="ks-note">${esc(t.length > 90 ? t.slice(0, 90) + ' …' : t)}</span>`); k++; continue;
-    }
-    const del = [], ins = [];
-    while (k < paras.length && paras[k][0] !== '=') { (paras[k][0] === '-' ? del : ins).push(paras[k][1]); k++; }
-    // Same number of paragraphs on both sides: compare them pair by pair (the usual case for spelling fixes).
-    const pairs = del.length === ins.length ? del.map((d, x) => [d, ins[x]]) : [[del.join('\n\n'), ins.join('\n\n')]];
-    pairs.forEach(([d, n]) => {
-      const words = _blogLcs(d.split(/(\s+)/), n.split(/(\s+)/)) || [['-', d], ['+', '\n' + n]];
-      const out = []; let cur = null, buf = '';
-      const emit = () => { if (!buf) return; out.push(cur === '-' ? `<del>${esc(buf)}</del>` : cur === '+' ? `<ins>${esc(buf)}</ins>` : esc(buf)); buf = ''; };
-      words.forEach(([op, t]) => { if (op !== cur) { emit(); cur = op; if (op !== '=') changes++; } buf += t; });
-      emit();
-      html.push(out.join(''));
-    });
-  }
-  return { html: html.join('\n\n'), changes };
-}
 function blogToggle(id, what) {
   const el = document.getElementById(`bq-${what}-${id}`); if (!el) return;
-  if (what === 'diff' && !el.dataset.done) {
-    const a = _blogQueue.find(x => x.id === id); if (!a) return;
-    const d = _blogDiff(a.body_md, a.proof_body_md);
-    el.innerHTML = typeof d === 'string' ? d : (d.changes ? '<div class="ks-note" style="margin-bottom:8px">Red = in the submitted article · green = Halo suggested instead</div>' + d.html : '<i>The submitted article is the same as Halo\'s suggestion.</i>');
-    el.dataset.done = '1';
-  }
   el.style.display = el.style.display === 'block' ? 'none' : 'block';
 }
 async function loadBlogQueue() {
@@ -3223,10 +3173,12 @@ async function loadBlogQueue() {
     const id = a.id, words = _blogWords(a.body_md), links = _blogLinks(a.body_md);
     const outside = links.filter(l => !/^\/|^https:\/\/(www\.)?yoodle\.ca/.test(l.url));
     const notes = Array.isArray(a.proof_notes) ? a.proof_notes : [];
+    const level = a.proof_level === 'spelling' ? 'spelling &amp; grammar only' : 'spelling, grammar + proofread';
     const halo = a.proof_count > 0
-      ? `<div class="bq-halo">🤖 <b>Halo proofread</b> ${a.proof_count}× ${a.proof_model ? '<span class="ks-note">(' + escAttr(a.proof_model) + ')</span>' : ''}
-          ${a.proof_body_md ? (notes.length ? '<ul>' + notes.map(n => '<li>' + escAttr(n) + '</li>').join('') + '</ul>' : '') : '<div class="ks-note" style="margin-top:4px">No suggestion saved (Halo didn\'t finish).</div>'}</div>`
-      : '<div class="bq-halo">✍️ Sent straight for review (no AI proofreading).</div>';
+      ? `<div class="bq-halo">🤖 <b>AI help used:</b> ${level} · ${a.proof_count}× ${a.proof_model ? '<span class="ks-note">(' + escAttr(a.proof_model) + ')</span>' : ''}
+          ${a.proof_error ? '<div class="ks-note" style="margin-top:4px">Last time Halo didn\'t finish; the writer\'s own text was kept.</div>' : (notes.length ? '<ul>' + notes.map(n => '<li>' + escAttr(n) + '</li>').join('') + '</ul>' : '')}
+          <div class="ks-note" style="margin-top:4px">The writer read and edited Halo's version before sending it.</div></div>`
+      : '<div class="bq-halo">✍️ Sent straight for review (no AI help).</div>';
     return `<div class="bq-row" id="bq-${id}">
       <div class="bq-title">${escAttr(a.title)}</div>
       <div class="bq-desc">${escAttr(a.description || '')}</div>
@@ -3246,9 +3198,8 @@ async function loadBlogQueue() {
         ${a.author_bio ? `<small>Bio: ${escAttr(a.author_bio)}</small>` : ''}</div>
       ${halo}
       ${links.length ? `<div class="bq-links">Links: ${links.map(l => `<a href="${escAttr(l.url.startsWith('/') ? 'https://yoodle.ca' + l.url : l.url)}" target="_blank" rel="noopener nofollow">${escAttr(l.url)}</a>`).join(' · ')}</div>` : ''}
-      <button class="bq-toggle" onclick="blogToggle('${id}','art')">Read article</button>${a.proof_body_md ? `<button class="bq-toggle" onclick="blogToggle('${id}','diff')">Compare with Halo's suggestion</button>` : ''}
+      <button class="bq-toggle" onclick="blogToggle('${id}','art')">Read article</button>
       <div class="bq-article" id="bq-art-${id}"><h2 style="margin-top:0">${escAttr(a.title)}</h2>${_blogMd(a.body_md)}</div>
-      <div class="bq-diff" id="bq-diff-${id}"></div>
       <div class="bq-actions">
         <label for="bq-slug-${id}">yoodle.ca/blog/</label><input id="bq-slug-${id}" value="${escAttr(a.slug)}" spellcheck="false">
         <button class="ks-btn revive" style="padding:7px 14px;font-size:13px" onclick="blogDecide('${id}','publish')">Publish</button>
