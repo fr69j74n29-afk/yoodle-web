@@ -459,6 +459,34 @@ body::before {
 .fb-body { margin: 8px 0; font-size: 14px; line-height: 1.5; white-space: pre-wrap; word-break: break-word; }
 .fb-foot { display: flex; align-items: center; justify-content: flex-end; gap: 10px; }
 .fb-foot small { color: var(--muted); font-size: 11.5px; }
+/* BLOG REVIEW (12 Dec 2026) */
+.bq-row { padding: 16px 0; border-top: 1px solid var(--border); }
+.bq-row:first-child { border-top: none; }
+.bq-title { font-size: 17px; font-weight: 900; line-height: 1.3; }
+.bq-desc { font-size: 13.5px; color: var(--muted); margin-top: 4px; line-height: 1.45; }
+.bq-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.bq-tag { font-family: var(--mono); font-size: 10.5px; padding: 2px 8px; border-radius: 100px; background: var(--surface2); border: 1px solid var(--border); color: var(--muted); }
+.bq-tag.warn { border-color: #DC2626; color: #FCA5A5; }
+.bq-who { font-size: 13px; margin-top: 10px; line-height: 1.5; }
+.bq-who a { color: var(--lime); }
+.bq-who small { display: block; color: var(--muted); font-size: 11.5px; }
+.bq-halo { margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: var(--surface2); border: 1px solid var(--border); font-size: 13px; }
+.bq-halo ul { margin: 6px 0 0 18px; }
+.bq-halo li { margin: 2px 0; }
+.bq-links { margin-top: 8px; font-size: 12.5px; color: var(--muted); word-break: break-all; }
+.bq-links a { color: var(--teal); }
+.bq-toggle { background: none; border: 1px solid var(--border); color: var(--text); border-radius: 8px; padding: 6px 10px; font-size: 12.5px; font-weight: 800; cursor: pointer; margin: 10px 8px 0 0; }
+.bq-article { display: none; margin-top: 10px; padding: 14px 16px; border-radius: 10px; background: #F7F2E8; color: #263826; font-size: 15px; line-height: 1.6; max-height: 520px; overflow: auto; }
+.bq-article h2, .bq-article h3 { font-size: 17px; margin: 14px 0 6px; }
+.bq-article p { margin: 0 0 10px; }
+.bq-article ul, .bq-article ol { margin: 0 0 10px 20px; }
+.bq-article a { color: #1F3D2B; text-decoration: underline; }
+.bq-diff { display: none; margin-top: 10px; padding: 12px 14px; border-radius: 10px; background: var(--surface2); border: 1px solid var(--border); font-size: 13.5px; line-height: 1.6; white-space: pre-wrap; word-break: break-word; max-height: 520px; overflow: auto; }
+.bq-diff del { background: rgba(220,38,38,.25); color: #FCA5A5; text-decoration: line-through; }
+.bq-diff ins { background: rgba(163,230,53,.18); color: var(--lime); text-decoration: none; }
+.bq-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
+.bq-actions label { font-size: 12px; color: var(--muted); }
+.bq-actions input { background: var(--surface2); border: 1px solid var(--border); color: var(--text); border-radius: 8px; padding: 6px 8px; font-family: var(--mono); font-size: 12px; min-width: 220px; }
 .section-title.lazy-h .lazy-hint { float: right; font-size: 11px; font-weight: 700; letter-spacing: .5px; color: var(--muted); }
 .section-title.lazy-h:hover { color: var(--lime); }
 /* Section headings (31 Oct 2026, Roman: Space Mono 10px was impossible to read) → Nunito 14px, full-contrast text */
@@ -1131,6 +1159,12 @@ body::before {
     <div class="section-title">KILL SWITCHES</div>
     <div class="breakdown-card" id="ks-wrap" style="margin-bottom:28px"><div class="ks-note">Loading…</div></div>
 
+    <!-- BLOG REVIEW (12 Dec 2026, step 3c): member articles from yoodle.ca/write waiting for review.
+         admin_blog_queue() / admin_blog_decide() (is_admin checked in the database). Publishing makes it live at /blog/<address>;
+         the writer gets an email + app bell for publish / needs changes / reject (blog_posts_status_notify trigger). -->
+    <div class="section-title lazy-h" onclick="toggleLazy('blog')">BLOG: WAITING FOR REVIEW <span id="blog-count" class="sup-badge" style="display:none"></span> <span class="lazy-hint" id="lazy-hint-blog">▸ TAP TO LOAD</span></div>
+    <div id="lazy-blog" style="display:none"><div id="blog-wrap" class="breakdown-card" style="padding:8px 20px;margin-bottom:28px"></div></div>
+
     <!-- FEEDBACK & SUGGESTIONS (27 Nov 2026): the Profile page box (js/feedback.js → send_feedback()), feedback only.
          One-way: members can't see replies here; to answer, use their email. Support questions are in CONTACT SUPPORT. admin_feedback / admin_feedback_new / admin_feedback_done. -->
     <div class="section-title lazy-h" onclick="toggleLazy('feedback')">FEEDBACK &amp; SUGGESTIONS <span id="fb-count" class="sup-badge" style="display:none"></span> <span class="lazy-hint" id="lazy-hint-feedback">▸ TAP TO LOAD</span></div>
@@ -1421,13 +1455,14 @@ function refreshAll() {
   loadSupportBadge();   // CONTACT SUPPORT unread count in its heading (26 Nov 2026)
   loadKillSwitches();   // KILL SWITCHES (27 Nov 2026)
   loadFeedbackBadge();  // FEEDBACK & SUGGESTIONS new count in its heading (27 Nov 2026)
+  loadBlogBadge();      // BLOG: WAITING FOR REVIEW count in its heading (12 Dec 2026)
   Object.keys(_lazyOpen).forEach(k => LAZY[k]());   // only sections that are open reload   // tap-to-load sections that are open reload too
 }
 
 // ── TAP-TO-LOAD SECTIONS (15 Oct 2026) ──
 // Regions (+ admin-geo.js ≈300 KB, all profiles + all job locations), onboarding, shares, taps, agency, search
 // load only when their heading is tapped: not on every open of admin.html.
-const LAZY = { feedback: loadFeedback, regions: loadRegions, onboard: loadOnboardStats, landing: loadLandingStats, webhits: loadWebHitsStats, referrers: loadReferrerStats, share: loadShareStats, yoodi: loadYoodiStats, tap: loadTapStats, protap: loadProTapStats, agency: loadAgencyStats, search: loadSearchStats, sugg: loadServiceSuggestions,
+const LAZY = { blog: loadBlogQueue, feedback: loadFeedback, regions: loadRegions, onboard: loadOnboardStats, landing: loadLandingStats, webhits: loadWebHitsStats, referrers: loadReferrerStats, share: loadShareStats, yoodi: loadYoodiStats, tap: loadTapStats, protap: loadProTapStats, agency: loadAgencyStats, search: loadSearchStats, sugg: loadServiceSuggestions,
   reports: loadReports, support: loadSupport, pros: loadPros, idv: loadIdvList, rtw: loadRtwCats, users: loadRecentUsers, activity: loadRecentActivity, amb: loadAmbassadors, susp: loadSuspended, notify: nfCount };
 // After an admin action: reload a section only if it's open; a closed one reloads fresh the next time it's opened.
 function lazyReload(k) {
@@ -3068,6 +3103,172 @@ async function markFeedback(id, done) {
   const { error } = await sb.rpc('admin_feedback_done', { p_id: id, p_done: done });
   if (error) { alert('Could not update: ' + error.message); return; }
   loadFeedback();
+}
+
+// ── BLOG: WAITING FOR REVIEW (12 Dec 2026, step 3c) ── member articles from yoodle.ca/write.
+// admin_blog_queue() lists status 'pending' (oldest first) with the writer and Halo's AI suggestion;
+// admin_blog_decide() publishes / asks for changes / rejects. The writer is emailed by a database trigger.
+const BLOG_TOPICS = { 'side-business': 'Side business', 'get-found': 'Getting found', pricing: 'Pricing', 'trust-safety': 'Trust & safety',
+  'hiring-help': 'Hiring help', costs: 'Costs', rules: 'Rules & permits', seasonal: 'Seasonal', neighbourhoods: 'Neighbourhoods' };
+const BLOG_SCOPE = { city: 'City', region: 'Province / state', country: 'Country', ca_us: 'Canada & US' };
+var _blogQueue = [];
+async function loadBlogBadge() {
+  const el = document.getElementById('blog-count'); if (!el) return;
+  const { data, error } = await sb.rpc('admin_blog_queue');
+  const n = error || !Array.isArray(data) ? 0 : data.length;
+  if (!n) { el.style.display = 'none'; return; }
+  el.textContent = n + ' WAITING'; el.style.display = '';
+}
+function _blogWords(s) { return (String(s || '').trim().match(/\S+/g) || []).length; }
+function _blogLinks(md) {
+  const out = []; const re = /\[([^\]]*)\]\(([^)\s]+)\)/g; let m;
+  while ((m = re.exec(md || ''))) out.push({ text: m[1], url: m[2] });
+  return out;
+}
+// Small, safe Markdown → HTML for the preview (text is escaped first; only https and /path links).
+function _blogMd(md) {
+  const inline = t => esc(t)
+    .replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>')
+    .replace(/(^|[\s(])\*([^*\s][^*]*)\*/g, '$1<i>$2</i>')
+    .replace(/\[([^\]]*)\]\((https:\/\/[^)\s]+|\/[^)\s]*)\)/g, (_, t, u) => `<a href="${u.startsWith('/') ? 'https://yoodle.ca' + u : u}" target="_blank" rel="noopener nofollow">${t}</a>`);
+  const out = []; let list = null, para = [];
+  const flush = () => { if (para.length) { out.push('<p>' + inline(para.join(' ')) + '</p>'); para = []; } if (list) { out.push(`</${list}>`); list = null; } };
+  String(md || '').replace(/\r/g, '').split('\n').forEach(line => {
+    const t = line.trim(); let m;
+    if (!t) { flush(); return; }
+    if ((m = t.match(/^(#{1,3})\s+(.*)$/))) { flush(); out.push(`<h${m[1].length === 3 ? 3 : 2}>${inline(m[2])}</h${m[1].length === 3 ? 3 : 2}>`); return; }
+    if ((m = t.match(/^(?:[-*]|\d+[.)])\s+(.*)$/))) {
+      const kind = /^\d/.test(t) ? 'ol' : 'ul';
+      if (para.length) { out.push('<p>' + inline(para.join(' ')) + '</p>'); para = []; }
+      if (list !== kind) { if (list) out.push(`</${list}>`); out.push(`<${kind}>`); list = kind; }
+      out.push('<li>' + inline(m[1]) + '</li>'); return;
+    }
+    if (list) { out.push(`</${list}>`); list = null; }
+    para.push(t);
+  });
+  flush();
+  return out.join('');
+}
+// Word-level difference between the submitted text (a) and Halo's suggestion (b): paragraphs first, then words.
+function _blogLcs(a, b) {
+  const n = a.length, m = b.length;
+  if (n * m > 4e6) return null;
+  const w = m + 1, dp = new Uint16Array((n + 1) * w);
+  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--)
+    dp[i * w + j] = a[i] === b[j] ? dp[(i + 1) * w + j + 1] + 1 : Math.max(dp[(i + 1) * w + j], dp[i * w + j + 1]);
+  const ops = []; let i = 0, j = 0;
+  while (i < n && j < m) {
+    if (a[i] === b[j]) { ops.push(['=', a[i]]); i++; j++; }
+    else if (dp[(i + 1) * w + j] >= dp[i * w + j + 1]) ops.push(['-', a[i++]]);
+    else ops.push(['+', b[j++]]);
+  }
+  while (i < n) ops.push(['-', a[i++]]);
+  while (j < m) ops.push(['+', b[j++]]);
+  return ops;
+}
+function _blogDiff(a, b) {
+  const pa = String(a || '').replace(/\r/g, '').split(/\n\s*\n/), pb = String(b || '').replace(/\r/g, '').split(/\n\s*\n/);
+  const paras = _blogLcs(pa, pb);
+  if (!paras) return '<i>Too long to compare here.</i>';
+  const html = []; let changes = 0, k = 0;
+  while (k < paras.length) {
+    if (paras[k][0] === '=') {   // unchanged paragraph: dimmed first words only, so the edits stand out
+      const t = paras[k][1]; html.push(`<span class="ks-note">${esc(t.length > 90 ? t.slice(0, 90) + ' …' : t)}</span>`); k++; continue;
+    }
+    const del = [], ins = [];
+    while (k < paras.length && paras[k][0] !== '=') { (paras[k][0] === '-' ? del : ins).push(paras[k][1]); k++; }
+    // Same number of paragraphs on both sides: compare them pair by pair (the usual case for spelling fixes).
+    const pairs = del.length === ins.length ? del.map((d, x) => [d, ins[x]]) : [[del.join('\n\n'), ins.join('\n\n')]];
+    pairs.forEach(([d, n]) => {
+      const words = _blogLcs(d.split(/(\s+)/), n.split(/(\s+)/)) || [['-', d], ['+', '\n' + n]];
+      const out = []; let cur = null, buf = '';
+      const emit = () => { if (!buf) return; out.push(cur === '-' ? `<del>${esc(buf)}</del>` : cur === '+' ? `<ins>${esc(buf)}</ins>` : esc(buf)); buf = ''; };
+      words.forEach(([op, t]) => { if (op !== cur) { emit(); cur = op; if (op !== '=') changes++; } buf += t; });
+      emit();
+      html.push(out.join(''));
+    });
+  }
+  return { html: html.join('\n\n'), changes };
+}
+function blogToggle(id, what) {
+  const el = document.getElementById(`bq-${what}-${id}`); if (!el) return;
+  if (what === 'diff' && !el.dataset.done) {
+    const a = _blogQueue.find(x => x.id === id); if (!a) return;
+    const d = _blogDiff(a.body_md, a.proof_body_md);
+    el.innerHTML = typeof d === 'string' ? d : (d.changes ? '<div class="ks-note" style="margin-bottom:8px">Red = in the submitted article · green = Halo suggested instead</div>' + d.html : '<i>The submitted article is the same as Halo\'s suggestion.</i>');
+    el.dataset.done = '1';
+  }
+  el.style.display = el.style.display === 'block' ? 'none' : 'block';
+}
+async function loadBlogQueue() {
+  const wrap = document.getElementById('blog-wrap'); if (!wrap) return;
+  wrap.innerHTML = '<div style="text-align:center;padding:24px;color:var(--muted)"><div class="loader-ring" style="margin:0 auto"></div></div>';
+  const { data, error } = await sb.rpc('admin_blog_queue');
+  if (error) { wrap.innerHTML = '<div class="ks-note" style="padding:12px 0">Could not load: ' + escAttr(error.message) + '</div>'; return; }
+  _blogQueue = Array.isArray(data) ? data : [];
+  if (!_blogQueue.length) { wrap.innerHTML = '<div class="ks-note" style="padding:12px 0">No articles waiting for review.</div>'; loadBlogBadge(); return; }
+  const fmt = d => d ? new Date(d).toLocaleString('en-CA', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
+  const since = d => d ? new Date(d).toLocaleDateString('en-CA', { month: 'short', year: 'numeric' }) : '?';
+  wrap.innerHTML = _blogQueue.map(a => {
+    const id = a.id, words = _blogWords(a.body_md), links = _blogLinks(a.body_md);
+    const outside = links.filter(l => !/^\/|^https:\/\/(www\.)?yoodle\.ca/.test(l.url));
+    const notes = Array.isArray(a.proof_notes) ? a.proof_notes : [];
+    const halo = a.proof_count > 0
+      ? `<div class="bq-halo">🤖 <b>Halo proofread</b> ${a.proof_count}× ${a.proof_model ? '<span class="ks-note">(' + escAttr(a.proof_model) + ')</span>' : ''}
+          ${a.proof_body_md ? (notes.length ? '<ul>' + notes.map(n => '<li>' + escAttr(n) + '</li>').join('') + '</ul>' : '') : '<div class="ks-note" style="margin-top:4px">No suggestion saved (Halo didn\'t finish).</div>'}</div>`
+      : '<div class="bq-halo">✍️ Sent straight for review (no AI proofreading).</div>';
+    return `<div class="bq-row" id="bq-${id}">
+      <div class="bq-title">${escAttr(a.title)}</div>
+      <div class="bq-desc">${escAttr(a.description || '')}</div>
+      <div class="bq-tags">
+        <span class="bq-tag">📍 ${escAttr(a.place || BLOG_SCOPE[a.scope] || 'No place')}</span>
+        <span class="bq-tag">${escAttr(BLOG_SCOPE[a.scope] || a.scope || '')}</span>
+        ${a.category ? `<span class="bq-tag">${escAttr(BLOG_TOPICS[a.category] || a.category)}</span>` : ''}
+        ${a.service ? `<span class="bq-tag">${escAttr(a.service)}</span>` : ''}
+        <span class="bq-tag">${words.toLocaleString()} words</span>
+        ${outside.length ? `<span class="bq-tag warn">${outside.length} outside link${outside.length > 1 ? 's' : ''}</span>` : ''}
+        ${a.suspended ? '<span class="bq-tag warn">WRITER SUSPENDED</span>' : ''}
+      </div>
+      <div class="bq-who">By <b>${escAttr(a.byline_name || a.author_name || 'Member')}</b>${a.byline_name && a.author_name && a.byline_name !== a.author_name ? ` (writer: ${escAttr(a.author_name)})` : ''}
+        ${a.member_email ? ` · <a href="mailto:${escAttr(a.member_email)}?subject=${encodeURIComponent('Your Yoodle Blog article')}">${escAttr(a.member_email)}</a>` : ''}
+        ${a.author_website ? ` · <a href="${escAttr(a.author_website)}" target="_blank" rel="noopener nofollow">website</a>` : ''}
+        <small>Member since ${escAttr(since(a.member_since))} · sent ${escAttr(fmt(a.submitted_at))}${a.review_note ? ' · last note: ' + escAttr(a.review_note) : ''}</small>
+        ${a.author_bio ? `<small>Bio: ${escAttr(a.author_bio)}</small>` : ''}</div>
+      ${halo}
+      ${links.length ? `<div class="bq-links">Links: ${links.map(l => `<a href="${escAttr(l.url.startsWith('/') ? 'https://yoodle.ca' + l.url : l.url)}" target="_blank" rel="noopener nofollow">${escAttr(l.url)}</a>`).join(' · ')}</div>` : ''}
+      <button class="bq-toggle" onclick="blogToggle('${id}','art')">Read article</button>${a.proof_body_md ? `<button class="bq-toggle" onclick="blogToggle('${id}','diff')">Compare with Halo's suggestion</button>` : ''}
+      <div class="bq-article" id="bq-art-${id}"><h2 style="margin-top:0">${escAttr(a.title)}</h2>${_blogMd(a.body_md)}</div>
+      <div class="bq-diff" id="bq-diff-${id}"></div>
+      <div class="bq-actions">
+        <label for="bq-slug-${id}">yoodle.ca/blog/</label><input id="bq-slug-${id}" value="${escAttr(a.slug)}" spellcheck="false">
+        <button class="ks-btn revive" style="padding:7px 14px;font-size:13px" onclick="blogDecide('${id}','publish')">Publish</button>
+        <button class="ks-btn" style="padding:7px 14px;font-size:13px;background:var(--orange)" onclick="blogDecide('${id}','needs_changes')">Needs changes</button>
+        <button class="ks-btn kill" style="padding:7px 14px;font-size:13px" onclick="blogDecide('${id}','reject')">Reject</button>
+      </div>
+    </div>`;
+  }).join('');
+  loadBlogBadge();
+}
+async function blogDecide(id, decision) {
+  const a = _blogQueue.find(x => x.id === id); if (!a) return;
+  const slug = (document.getElementById('bq-slug-' + id)?.value || '').trim().toLowerCase();
+  if (decision === 'publish' && !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug)) { alert('The web address can only use lowercase letters, numbers and single dashes.'); return; }
+  const cfg = {
+    publish: { title: 'Publish this article?', body: `It goes live at <b>yoodle.ca/blog/${esc(slug)}</b> and the writer gets an email that it's live.`,
+      reason: 'optional', reasonLabel: 'Note to the writer', word: 'PUBLISH', button: 'Publish', danger: false },
+    needs_changes: { title: 'Ask for changes?', body: 'The writer gets an email with your note and can edit and send it again.',
+      reason: 'required', reasonLabel: 'What should they change?', word: 'CHANGES', button: 'Send back to writer', danger: false },
+    reject: { title: 'Reject this article?', body: 'It won\'t be published. The writer gets an email, with your note if you add one.',
+      reason: 'optional', reasonLabel: 'Reason for the writer', word: 'REJECT', button: 'Reject article' }
+  }[decision];
+  const ok = await adminConfirm({ ...cfg, target: '📝 ' + esc(a.title) });
+  if (!ok) return;
+  const { data, error } = await sb.rpc('admin_blog_decide', { p_post_id: id, p_decision: decision, p_note: ok.reason, p_slug: decision === 'publish' ? slug : null });
+  if (error) return alert('Error: ' + error.message);
+  if (!data || !data.ok) return alert(data && data.error ? data.error : 'Could not update the article.');
+  adminToast(decision === 'publish' ? 'Published' : decision === 'needs_changes' ? 'Sent back to the writer' : 'Rejected');
+  if (decision === 'publish' && data.url) window.open(data.url, '_blank', 'noopener');
+  loadBlogQueue();
 }
 
 // ── KILL SWITCHES (27 Nov 2026) ──
