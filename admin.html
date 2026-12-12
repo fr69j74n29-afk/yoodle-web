@@ -483,6 +483,8 @@ body::before {
 .bq-article a { color: #1F3D2B; text-decoration: underline; }
 .bq-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
 .bq-actions label { font-size: 12px; color: var(--muted); }
+.bq-actions .bq-idx { display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--text); cursor: pointer; }
+.bq-actions .bq-idx input { min-width: 0; width: 16px; height: 16px; padding: 0; accent-color: var(--lime); }
 .bq-actions input { background: var(--surface2); border: 1px solid var(--border); color: var(--text); border-radius: 8px; padding: 6px 8px; font-family: var(--mono); font-size: 12px; min-width: 220px; }
 .section-title.lazy-h .lazy-hint { float: right; font-size: 11px; font-weight: 700; letter-spacing: .5px; color: var(--muted); }
 .section-title.lazy-h:hover { color: var(--lime); }
@@ -3211,6 +3213,7 @@ async function loadBlogQueue() {
       <div class="bq-article" id="bq-art-${id}"><h2 style="margin-top:0">${escAttr(a.title)}</h2>${_blogMd(a.body_md)}</div>
       <div class="bq-actions">
         <label for="bq-slug-${id}">yoodle.ca/blog/</label><input id="bq-slug-${id}" value="${escAttr(a.slug)}" spellcheck="false">
+        <label class="bq-idx"><input type="checkbox" id="bq-idx-${id}" checked> Let Google index this article</label>
         <button class="ks-btn revive" style="padding:7px 14px;font-size:13px" onclick="blogDecide('${id}','publish')">Publish</button>
         <button class="ks-btn" style="padding:7px 14px;font-size:13px;background:var(--orange)" onclick="blogDecide('${id}','needs_changes')">Needs changes</button>
         <button class="ks-btn kill" style="padding:7px 14px;font-size:13px" onclick="blogDecide('${id}','reject')">Reject</button>
@@ -3224,7 +3227,7 @@ async function blogDecide(id, decision) {
   const slug = (document.getElementById('bq-slug-' + id)?.value || '').trim().toLowerCase();
   if (decision === 'publish' && !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug)) { alert('The web address can only use lowercase letters, numbers and single dashes.'); return; }
   const cfg = {
-    publish: { title: 'Publish this article?', body: `It goes live at <b>yoodle.ca/blog/${esc(slug)}</b> and the writer gets an email that it's live.`,
+    publish: { title: 'Publish this article?', body: `It goes live at <b>yoodle.ca/blog/${esc(slug)}</b> and the writer gets an email that it's live. ${document.getElementById('bq-idx-' + id)?.checked !== false ? 'Google <b>can index</b> it.' : 'Google <b>won\'t index</b> it (readers can still open it; it stays out of the sitemap).'}`,
       reason: 'optional', reasonLabel: 'Note to the writer', word: 'PUBLISH', button: 'Publish', danger: false },
     needs_changes: { title: 'Ask for changes?', body: 'The writer gets an email with your note and can edit and send it again.',
       reason: 'required', reasonLabel: 'What should they change?', word: 'CHANGES', button: 'Send back to writer', danger: false },
@@ -3233,10 +3236,11 @@ async function blogDecide(id, decision) {
   }[decision];
   const ok = await adminConfirm({ ...cfg, target: '📝 ' + esc(a.title) });
   if (!ok) return;
-  const { data, error } = await sb.rpc('admin_blog_decide', { p_post_id: id, p_decision: decision, p_note: ok.reason, p_slug: decision === 'publish' ? slug : null });
+  const index = document.getElementById('bq-idx-' + id)?.checked !== false;   // default: indexed (Roman, 12 Dec)
+  const { data, error } = await sb.rpc('admin_blog_decide', { p_post_id: id, p_decision: decision, p_note: ok.reason, p_slug: decision === 'publish' ? slug : null, p_index: index });
   if (error) return alert('Error: ' + error.message);
   if (!data || !data.ok) return alert(data && data.error ? data.error : 'Could not update the article.');
-  adminToast(decision === 'publish' ? 'Published' : decision === 'needs_changes' ? 'Sent back to the writer' : 'Rejected');
+  adminToast(decision === 'publish' ? (data.indexed === false ? 'Published (not indexed)' : 'Published') : decision === 'needs_changes' ? 'Sent back to the writer' : 'Rejected');
   if (decision === 'publish' && data.url) window.open(data.url, '_blank', 'noopener');
   loadBlogQueue();
 }
