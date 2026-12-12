@@ -103,8 +103,10 @@ async function startupChecks(){
   // No GPS → open the map at the user's saved helper location (not Toronto) if it's > 50 km away.
   // 700 ms = after showApp()'s 150/600 ms first-load setView, so it isn't overridden.
   myHomeHasAddr=!!(prof?.helper_address);
+  if(!profErr){myHomeKnown=true;myHomeLat=prof?.helper_lat??null;myHomeLng=prof?.helper_lng??null;}
   if(!profErr&&prof?.helper_lat!=null&&prof?.helper_lng!=null){
-    const _hl=+prof.helper_lat,_hg=+prof.helper_lng;
+    const _lg=myHomeHasAddr?null:_lastGpsFor(myProfileId); // helpers start at their helper address; others at their last GPS
+    const _hl=_lg?+_lg.lat:+prof.helper_lat,_hg=_lg?+_lg.lng:+prof.helper_lng;
     if(_needHome){_needHome=false;userLat=_hl;userLng=_hg;_mapSetView(_hl,_hg,map?map.getZoom():13);}
     setTimeout(()=>_centerOnHome(_hl,_hg,50),700);
   }else if(!profErr&&!isDemoAccount&&locationSource!=='gps'){
