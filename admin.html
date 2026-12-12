@@ -2415,6 +2415,7 @@ async function loadOnboardStats() {
     ['Post a job', m.post_job || 0],
     ['Find me work', m.find_work || 0],
     ['Sign in link', m.sign_in || 0],
+    ['Blog writer (yoodle.ca/write)', m.blog_writer || 0],
     ['Not recorded', m.unknown || 0],
   ].map(r => `<tr><td>${esc(r[0])}</td><td class="num">${r[1]}</td><td class="num helpers">${pct(r[1])}</td></tr>`).join('');
   el.innerHTML = `<table class="region-table"><thead><tr><th>Landing choice</th><th>New members</th><th>%</th></tr></thead><tbody>${rows}</tbody></table>

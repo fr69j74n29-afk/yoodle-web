@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Write for the Yoodle Blog</title>
+<meta name="description" content="Write about local work you've done and help neighbours near you find you. Every article is reviewed by Yoodle. Free, with optional AI spelling and grammar help.">
+<link rel="canonical" href="https://yoodle.ca/write">
+<meta property="og:title" content="Write for the Yoodle Blog">
+<meta property="og:description" content="Share what you've learned doing local work. Articles about a real place help neighbours near you find you.">
+<meta property="og:url" content="https://yoodle.ca/write">
+<meta property="og:image" content="https://yoodle.ca/share-helpers.png">
+<link rel="icon" href="/favicon.ico">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Libre+Caslon+Text:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0"></script>
+<style>
+:root{--paper:#F7F2E8;--sand:#EDE6D6;--card:#FBF8F1;--ink:#1F3D2B;--text:#24372A;--soft:#5E6B5F;--line:#DED5C2;--heart:#8FA35E;--leaf:#6E7F4C;
+--sans:'DM Sans',system-ui,-apple-system,'Segoe UI',sans-serif;--serif:'Libre Caslon Text',Georgia,'Times New Roman',serif}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:16px;line-height:1.5;-webkit-font-smoothing:antialiased;min-height:100vh;display:flex;flex-direction:column}
+main{flex:1}
+a{color:inherit;text-decoration:none}
+a:focus-visible,button:focus-visible,select:focus-visible{outline:3px solid var(--heart);outline-offset:2px;border-radius:4px}
+.wrap{max-width:1120px;margin:0 auto;padding:0 24px}
+.top{border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;align-items:center;justify-content:space-between;height:68px;gap:16px}
+.brand{display:flex;align-items:center;gap:10px}
+.wm{font-family:var(--serif);font-size:30px;color:#263826;letter-spacing:-.5px;line-height:1;display:inline-flex;align-items:center;gap:6px}
+.wm svg{width:28px;height:28px;color:#263826} /* v82: logo green matches the social posts (heart + wordmark same colour) */
+.brand .bl{font-weight:500;font-size:15px;color:var(--leaf);border-left:1px solid var(--line);padding-left:10px}
+.nav{display:flex;align-items:center;gap:22px;font-weight:500;font-size:15px;color:var(--soft)}
+.nav a:hover{color:var(--ink)}
+.btn{display:inline-flex;align-items:center;justify-content:center;background:var(--ink);color:var(--paper);font-weight:700;font-size:15px;padding:10px 18px;border-radius:999px;white-space:nowrap}
+.btn:hover{background:#163021}
+.place{display:inline-flex;align-items:center;gap:6px;color:var(--leaf);font-weight:700;font-size:13.5px;padding:3px 10px 3px 8px;border:1.5px solid var(--heart);border-radius:999px}
+.place svg{width:10px;height:13px;fill:var(--heart)}
+.foot{margin-top:72px;border-top:1px solid var(--line);padding:28px 0 40px;font-size:14px;color:var(--soft)}
+.foot .wrap{display:flex;flex-wrap:wrap;gap:10px 22px;justify-content:space-between}
+.foot nav{display:flex;flex-wrap:wrap;gap:8px 20px}
+.foot a:hover{color:var(--ink)}
+
+
+/* ---- /write page (mockup) ---- */
+.acct{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--soft)}
+.acct .av{width:30px;height:30px;border-radius:50%;background:var(--heart);color:#fff;display:grid;place-items:center;font-weight:700;font-size:13px}
+.w-narrow{max-width:760px}
+.w-hero h1{font-family:var(--serif);font-size:clamp(36px,5vw,52px);font-weight:400;line-height:1.1;margin:10px 0 14px}
+.w-hero p.dek{font-size:18px;line-height:1.6;color:#3E4B40;max-width:56ch}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin:30px 0}
+.step{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+.step b{display:block;font-family:var(--serif);font-weight:400;font-size:20px;margin-bottom:6px}
+.step span{font-size:15px;color:#3E4B40}
+.signin{background:var(--sand);border-radius:16px;padding:24px;display:flex;flex-direction:column;gap:12px;max-width:440px}
+.signin h2{font-family:var(--serif);font-weight:400;font-size:24px}
+.btn-out{display:flex;align-items:center;justify-content:center;gap:10px;background:var(--card);color:var(--ink);border:1px solid var(--line);font-weight:700;font-size:15px;padding:11px 18px;border-radius:999px}
+.or{font-size:13px;color:var(--soft);text-align:center}
+.field{display:flex;flex-direction:column;gap:6px;margin-bottom:18px}
+.field label{font-weight:700;font-size:15px}
+.field .hint{font-size:13.5px;color:var(--soft)}
+.inp,.sel,.ta{font:inherit;font-size:16px;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:10px;padding:11px 13px;width:100%}
+.ta{min-height:300px;line-height:1.65;resize:vertical;font-size:16px}
+.ta.big{min-height:420px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px}
+.radios{display:flex;flex-wrap:wrap;gap:8px}
+.radios button{font-family:inherit;cursor:pointer;color:var(--ink);display:flex;align-items:center;gap:7px;font-weight:500;font-size:15px;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:7px 14px}
+.radios button.on{border-color:var(--ink);background:var(--ink);color:var(--paper)}
+.check{display:flex;gap:10px;align-items:flex-start;font-size:15px;line-height:1.5}
+.check input{margin-top:4px;width:18px;height:18px;accent-color:var(--ink)}
+.box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px}
+.terms{font-size:14px;color:#3E4B40;line-height:1.55}
+.terms li{margin:4px 0 4px 18px}
+.counter{display:flex;justify-content:space-between;font-size:13.5px;color:var(--soft);margin-top:6px}
+.counter .ok{color:var(--leaf);font-weight:700}
+.write-grid{display:grid;grid-template-columns:1fr 300px;gap:36px;align-items:start}
+.side{display:flex;flex-direction:column;gap:16px}
+.side h3{font-family:var(--serif);font-weight:400;font-size:19px;margin-bottom:8px}
+.side ul{font-size:14px;color:#3E4B40;line-height:1.55;padding-left:18px}
+.side li{margin-bottom:5px}
+.actions{display:flex;flex-direction:column;gap:10px;margin-top:8px}
+.act{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;border-radius:14px;padding:14px 18px;border:1px solid var(--line);background:var(--card);font:inherit;color:var(--ink);cursor:pointer}
+.act b{font-size:16px}
+.act span{font-size:13.5px;color:var(--soft)}
+.act.primary{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.act.primary span{color:#C9D3C3}
+.act.off{opacity:.5}
+.ai-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.note{font-size:13.5px;color:var(--soft)}
+.status-band{display:flex;align-items:center;gap:14px;background:var(--sand);border-radius:14px;padding:16px 18px;margin-bottom:22px}
+.status-band .ico{width:38px;height:38px;border-radius:50%;background:var(--card);display:grid;place-items:center;flex-shrink:0;font-size:18px}
+.status-band b{display:block;font-size:16px}
+.status-band span{font-size:14.5px;color:#3E4B40}
+.spin{width:18px;height:18px;border:2.5px solid var(--line);border-top-color:var(--ink);border-radius:50%}
+.halo{background:#EEF1E4;border:1px solid #CBD5AF;border-radius:14px;padding:16px 18px;margin-bottom:18px}
+.halo b{display:block;font-size:16px;margin-bottom:4px}
+.halo p{font-size:14.5px;color:#3E4B40}
+.halo ul{margin:8px 0 6px 18px;font-size:14px;color:#3E4B40}
+.halo a{font-weight:700;text-decoration:underline;text-underline-offset:3px;font-size:14px}
+.list{display:flex;flex-direction:column}
+.item{display:grid;grid-template-columns:1fr auto;gap:12px 20px;align-items:center;padding:18px 0;border-top:1px solid var(--line)}
+.item:last-child{border-bottom:1px solid var(--line)}
+.item h3{font-family:var(--serif);font-weight:400;font-size:20px;line-height:1.25}
+.item .sm{font-size:13.5px;color:var(--soft);margin-top:4px}
+.item .msg{font-size:14px;color:#7A4A1E;background:#F6E7D3;border-radius:10px;padding:8px 12px;margin-top:8px}
+.pill{display:inline-block;font-size:12.5px;font-weight:700;padding:3px 10px;border-radius:999px;margin-right:8px;vertical-align:2px}
+.p-live{background:#DDE8C8;color:#3E5320}.p-wait{background:#E7E2D5;color:#5E6B5F}.p-ai{background:#E6EBF5;color:#2E4A7A}
+.p-ready{background:#EEF1E4;color:#3E5320;border:1px solid var(--heart)}.p-fix{background:#F6E7D3;color:#7A4A1E}.p-no{background:#EFE3E1;color:#7A2E24}
+.links{display:flex;gap:16px;font-weight:700;font-size:14px;white-space:nowrap}
+.links a{text-decoration:underline;text-underline-offset:3px}
+.links .del{color:#7A2E24}
+.done{text-align:center;padding:20px 0 0}
+.done .big{width:64px;height:64px;border-radius:50%;background:#DDE8C8;display:grid;place-items:center;margin:0 auto 14px;font-size:28px}
+.done h2{font-family:var(--serif);font-weight:400;font-size:34px;margin-bottom:8px}
+.done p{font-size:17px;color:#3E4B40;max-width:52ch;margin:0 auto}
+.app{display:flex;align-items:center;gap:16px;background:var(--ink);color:var(--paper);border-radius:16px;padding:18px 20px;max-width:520px;margin:26px auto 0;text-align:left}
+.app .ic{width:52px;height:52px;border-radius:12px;background:#fff;display:grid;place-items:center;flex-shrink:0}
+.app .ic svg{width:34px;height:34px;color:#263826}
+.app b{display:block;font-size:16px}
+.app span{font-size:14px;opacity:.85}
+.app .get{margin-left:auto;background:var(--paper);color:var(--ink);font-weight:700;padding:9px 16px;border-radius:999px;white-space:nowrap;font-size:14px}
+.iphone-only{font-size:12.5px;color:#8A8270;text-align:center;margin-top:8px}
+@media (max-width:900px){.write-grid{grid-template-columns:1fr}.side{position:static}}
+@media (max-width:560px){.steps,.row2,.row3,.ai-row{grid-template-columns:1fr}.item{grid-template-columns:1fr}.app{flex-wrap:wrap}.app .get{margin-left:0}
+ .acct span{display:none}.top .nav a:first-child{display:none}.top .nav{gap:10px;font-size:14px}.acct .out{margin-left:0}.top .wrap{gap:10px}}
+
+
+.is-hidden{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.h1{font-family:var(--serif);font-weight:400;font-size:clamp(30px,4vw,38px);line-height:1.15;margin-bottom:10px}
+.lede{font-size:17px;color:#3E4B40;margin-bottom:26px}
+.opt{font-weight:400;color:var(--soft);font-size:13.5px}
+.lbl{font-weight:700;font-size:15px}
+.u{text-decoration:underline;text-underline-offset:3px}.b{font-weight:700}
+.btn{border:none;cursor:pointer;font-family:inherit}.btn.wide{width:100%;margin-top:10px}.btn:disabled{opacity:.6;cursor:default}
+.btn-out{cursor:pointer;font-family:inherit;width:100%}
+.signin .inp{margin-top:2px}
+.msg-err{background:#F6E1DD;color:#7A2E24;border-radius:10px;padding:10px 12px;font-size:14.5px;margin:6px 0 14px}
+.acct .out{font-size:13.5px;color:var(--soft);text-decoration:underline;text-underline-offset:3px;margin-left:6px}
+.act{width:100%}.act:disabled{opacity:.6;cursor:default}.act.off{cursor:not-allowed}
+.list-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px;flex-wrap:wrap}
+.app{color:var(--paper)}
+input:disabled,textarea:disabled,select:disabled{background:#F2EEE5;color:var(--soft)}
+.halo a{cursor:pointer}
+.pill{font-family:var(--sans)}
+@media (max-width:560px){.wrap{padding:0 16px}.wm{font-size:26px}.wm svg{width:24px;height:24px}}
+
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <div class="brand"><a class="wm" href="/" aria-label="Yoodle home">yoodle<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.414 14.414C21 12.828 22 11.5 22 9.5a5.5 5.5 0 0 0-9.591-3.676.6.6 0 0 1-.818.001A5.5 5.5 0 0 0 2 9.5c0 2.3 1.5 4 3 5.5l5.535 5.362a2 2 0 0 0 2.879.052 2.12 2.12 0 0 0-.004-3 2.124 2.124 0 1 0 3-3 2.124 2.124 0 0 0 3.004 0 2 2 0 0 0 0-2.828l-1.881-1.882a2.41 2.41 0 0 0-3.409 0l-1.71 1.71a2 2 0 0 1-2.828 0 2 2 0 0 1 0-2.828l2.823-2.762"/></svg></a><a class="bl" href="/blog">Blog</a></div>
+  <nav class="nav" aria-label="Writer"><a href="/blog">All articles</a><a href="#" id="nav-mine" class="is-hidden" onclick="go('list');return false">My articles</a></nav>
+  <div id="acct" class="acct is-hidden"><span id="acct-name"></span><div class="av" id="acct-av"></div><a href="#" class="out" onclick="signOut();return false">Sign out</a></div>
+</div></header>
+
+<main><div class="wrap" style="padding-top:36px">
+
+<!-- loading -->
+<section id="v-loading"><p class="note">Loading…</p></section>
+
+<!-- 1. signed out -->
+<section id="v-out" class="is-hidden">
+  <div class="w-hero w-narrow">
+    <span class="place"><svg viewBox="0 0 10 13" aria-hidden="true"><path d="M5 0a5 5 0 0 0-5 5c0 3.8 5 8 5 8s5-4.2 5-8a5 5 0 0 0-5-5z"/></svg>Canada &amp; US</span>
+    <h1>Write for the Yoodle Blog</h1>
+    <p class="dek">Share what you've learned doing local work: snow removal on your street, a tricky move, pricing your first jobs. Articles about a real place help neighbours near you find you.</p>
+  </div>
+  <div class="steps">
+    <div class="step"><b>Write it</b><span>300 to 2,500 words about work you've done, in your own words.</span></div>
+    <div class="step"><b>Get it checked</b><span>Optional: Halo, Yoodle's AI, fixes spelling and grammar. You read it over before sending.</span></div>
+    <div class="step"><b>We review it</b><span>Yoodle reads every article. You get an email when it's live or if it needs changes.</span></div>
+  </div>
+  <div class="signin">
+    <h2>Sign in to start writing</h2>
+    <button class="btn-out" type="button" onclick="signInGoogle()"><svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.9 1.2 8 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.9 1.2 8 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>Continue with Google</button>
+    <div class="or">or</div>
+    <div id="otp-step1">
+      <label class="sr" for="in-email">Email</label>
+      <input class="inp" id="in-email" type="email" autocomplete="email" placeholder="Your email">
+      <button class="btn wide" type="button" id="btn-send" onclick="sendCode()">Email me a sign-in code</button>
+    </div>
+    <div id="otp-step2" class="is-hidden">
+      <p class="note">We sent a 6-digit code to <b id="otp-addr"></b>.</p>
+      <label class="sr" for="in-code">Code</label>
+      <input class="inp" id="in-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6-digit code">
+      <button class="btn wide" type="button" id="btn-verify" onclick="verifyCode()">Sign in</button>
+      <a href="#" class="note" onclick="resetOtp();return false">Use a different email</a>
+    </div>
+    <div class="msg-err is-hidden" id="out-err" role="alert"></div>
+    <div class="note">Same account as the Yoodle app. You don't need the app to write.</div>
+  </div>
+</section>
+
+<!-- suspended -->
+<section id="v-susp" class="is-hidden w-narrow">
+  <h1 class="h1">Your account is suspended</h1>
+  <p class="lede">You can't write for the Yoodle Blog while your account is suspended. If you think this is a mistake, email <a href="mailto:support@yoodle.ca" class="u">support@yoodle.ca</a>.</p>
+</section>
+
+<!-- 2. writer setup -->
+<section id="v-setup" class="is-hidden w-narrow">
+  <h1 class="h1">Set up your writer profile</h1>
+  <p class="lede">This shows under your articles. You can change it later.</p>
+  <div class="field"><label for="s-name">Your name</label><input class="inp" id="s-name" maxlength="80"><span class="hint">You can use a different name on each article.</span></div>
+  <div class="field"><label for="s-bio">Short bio <span class="opt">(optional, up to 300 characters)</span></label><textarea class="ta" id="s-bio" maxlength="300" style="min-height:90px" placeholder="What you do and where, in one or two sentences."></textarea></div>
+  <div class="field"><label for="s-site">Website <span class="opt">(optional)</span></label><input class="inp" id="s-site" type="url" placeholder="https://"></div>
+  <div class="box terms" style="margin-bottom:18px"><b>Contributor terms, in short</b>
+    <ul><li>Write about your own experience. Don't copy other people's work.</li>
+    <li>No phone numbers or emails in articles. Readers contact you through Yoodle.</li>
+    <li>Yoodle reviews every article and may edit, decline or remove it.</li>
+    <li>You keep ownership; Yoodle may show it on yoodle.ca and share it.</li></ul>
+    <a href="/terms#blog-contributors" target="_blank" class="u">Read the full terms</a></div>
+  <label class="check" style="margin-bottom:22px"><input type="checkbox" id="s-terms"> I agree to the contributor terms.</label>
+  <div class="msg-err is-hidden" id="setup-err" role="alert"></div>
+  <button class="btn" type="button" id="btn-setup" onclick="saveSetup()">Save and start writing</button>
+</section>
+
+<!-- 3/4/5. editor -->
+<section id="v-edit" class="is-hidden">
+  <div class="write-grid">
+  <div>
+    <h1 class="h1" id="e-heading">New article</h1>
+    <div id="e-band" class="status-band is-hidden" role="status"></div>
+    <div id="e-halo" class="halo is-hidden"></div>
+    <div id="e-form">
+      <div class="field"><label for="e-title">Title</label><input class="inp" id="e-title" maxlength="120"><span class="hint">5 to 120 characters.</span></div>
+      <div class="field"><label for="e-desc">Short description</label><input class="inp" id="e-desc" maxlength="170"><span class="hint">One sentence shown under the title, 20 to 170 characters.</span></div>
+      <div class="field"><span class="lbl">Where does it apply?</span>
+        <div class="radios" id="e-scope" role="radiogroup" aria-label="Where does it apply?">
+          <button type="button" role="radio" data-v="city">My city or neighbourhood</button><button type="button" role="radio" data-v="region">My province or state</button><button type="button" role="radio" data-v="country">My country</button><button type="button" role="radio" data-v="ca_us">Canada &amp; US</button>
+        </div></div>
+      <div class="row3" id="e-place">
+        <div class="field" id="f-country"><label for="e-country">Country</label><select class="sel" id="e-country"><option value="ca">Canada</option><option value="us">United States</option></select></div>
+        <div class="field" id="f-region"><label for="e-region" id="e-region-lbl">Province</label><select class="sel" id="e-region"></select></div>
+        <div class="field" id="f-city"><label for="e-city">City</label><input class="inp" id="e-city" maxlength="60" placeholder="e.g. Brampton"></div>
+      </div>
+      <div class="row2">
+        <div class="field" id="f-nb"><label for="e-nb">Neighbourhood or street <span class="opt">(optional)</span></label><input class="inp" id="e-nb" maxlength="60" placeholder="e.g. Springdale"></div>
+        <div class="field"><label for="e-svc">Service <span class="opt">(optional)</span></label><input class="inp" id="e-svc" maxlength="60" list="svc-list" placeholder="e.g. Snow removal"></div>
+      </div>
+      <datalist id="svc-list"><option>Snow removal</option><option>Lawn care</option><option>Yard cleanup</option><option>Gutter cleaning</option><option>Window cleaning</option><option>Christmas light installation</option><option>Moving help</option><option>Junk removal</option><option>House cleaning</option><option>Handyman</option><option>Furniture assembly</option><option>Painting</option><option>Pet care</option><option>Dog walking</option><option>Tech help</option><option>Errands</option><option>General labour</option></datalist>
+      <div class="row2">
+        <div class="field"><label for="e-topic">Topic <span class="opt">(optional)</span></label><select class="sel" id="e-topic"><option value="">Choose a topic</option><option value="seasonal">Seasonal</option><option value="costs">Costs</option><option value="pricing">Pricing your work</option><option value="side-business">Side business</option><option value="get-found">Getting found</option><option value="hiring-help">Hiring help</option><option value="trust-safety">Trust &amp; safety</option><option value="rules">Rules &amp; permits</option><option value="neighbourhoods">Neighbourhoods</option></select></div>
+        <div class="field"><label for="e-by">Name on this article</label><input class="inp" id="e-by" maxlength="80"></div>
+      </div>
+      <div class="field"><label for="e-body">Your article</label>
+        <textarea class="ta big" id="e-body" placeholder="Tell neighbours about a job you did: where, what it took, what it cost, and what you'd do differently."></textarea>
+        <div class="counter"><span id="e-help">## for a heading · - for a list · [text](https://link)</span><span id="e-count">0 words</span></div></div>
+      <div class="msg-err is-hidden" id="edit-err" role="alert"></div>
+      <div class="actions" id="e-actions"></div>
+    </div>
+  </div>
+  <aside class="side" id="e-side">
+    <div class="box"><h3>What makes a good article</h3><ul>
+      <li>A real job you did, in a real place.</li><li>What it cost, how long it took, what you'd do differently.</li>
+      <li>Tips a neighbour could use tomorrow.</li></ul></div>
+    <div class="box"><h3>Not allowed</h3><ul>
+      <li>Phone numbers or email addresses.</li><li>Ads or links to other booking sites.</li><li>Copied text.</li></ul></div>
+  </aside>
+  </div>
+</section>
+
+<!-- 6. sent -->
+<section id="v-sent" class="is-hidden">
+  <div class="done">
+    <div class="big" aria-hidden="true">✓</div>
+    <h2>Sent for review</h2>
+    <p id="sent-msg">Yoodle reads every article, usually within a few days. We'll email you when it's live or if it needs changes.</p>
+    <a class="app is-hidden" id="sent-app" href="https://apps.apple.com/ca/app/yoodle/id6838532207"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.414 14.414C21 12.828 22 11.5 22 9.5a5.5 5.5 0 0 0-9.591-3.676.6.6 0 0 1-.818.001A5.5 5.5 0 0 0 2 9.5c0 2.3 1.5 4 3 5.5l5.535 5.362a2 2 0 0 0 2.879.052 2.12 2.12 0 0 0-.004-3 2.124 2.124 0 1 0 3-3 2.124 2.124 0 0 0 3.004 0 2 2 0 0 0 0-2.828l-1.881-1.882a2.41 2.41 0 0 0-3.409 0l-1.71 1.71a2 2 0 0 1-2.828 0 2 2 0 0 1 0-2.828l2.823-2.762"/></svg></div><div><b>Follow it in the Yoodle app</b><span>Your article's status shows in the app's notifications.</span></div><span class="get">App Store</span></a>
+    <p class="note" id="sent-web" style="margin-top:18px">Check back here or on yoodle.ca to see its status.</p>
+    <p style="margin-top:26px"><a href="#" class="u b" onclick="go('list');return false">See my articles</a> · <a href="#" class="u b" onclick="openNew();return false">Write another</a></p>
+  </div>
+</section>
+
+<!-- 7. my articles -->
+<section id="v-list" class="is-hidden w-narrow">
+  <div class="list-head"><h1 class="h1" style="margin:0">My articles</h1><button class="btn" type="button" onclick="openNew()">Write a new article</button></div>
+  <div class="list" id="list"></div>
+</section>
+
+</div></main>
+
+<footer class="foot"><div class="wrap"><span>&copy; <span id="yr"></span> Yoodle. Help from neighbours in Canada and the US.</span>
+<nav aria-label="Footer"><a href="/blog">Blog</a><a href="/how-it-works">How it works</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a></nav></div></footer>
+
+<script>
+// yoodle.ca/write — member writers for the Yoodle Blog (step 3d, 12 Dec 2026).
+// Everything goes through Supabase functions (blog_writer_me / _setup, blog_member_save / _my_posts / _delete,
+// blog_proofread_online, set_onboard_path). Rules are enforced in the database; checks here are only for friendlier messages.
+const SUPABASE_URL = 'https://pyzugtltkbpcxvokdmps.supabase.co';
+const SUPABASE_ANON = 'sb_publishable_9qnjqRwusYBArg79bBv81w_kauJZPBZ';
+const APP_STORE = 'https://apps.apple.com/ca/app/yoodle/id6838532207';
+const RETURN_URL = location.origin + '/write';
+const PROV = { 'Alberta':1,'British Columbia':1,'Manitoba':1,'New Brunswick':1,'Newfoundland and Labrador':1,'Northwest Territories':1,'Nova Scotia':1,'Nunavut':1,'Ontario':1,'Prince Edward Island':1,'Quebec':1,'Saskatchewan':1,'Yukon':1 };
+const STATES = ['Alabama','Alaska','Arizona','Arkansas','California','Colorado','Connecticut','Delaware','District of Columbia','Florida','Georgia','Hawaii','Idaho','Illinois','Indiana','Iowa','Kansas','Kentucky','Louisiana','Maine','Maryland','Massachusetts','Michigan','Minnesota','Mississippi','Missouri','Montana','Nebraska','Nevada','New Hampshire','New Jersey','New Mexico','New York','North Carolina','North Dakota','Ohio','Oklahoma','Oregon','Pennsylvania','Rhode Island','South Carolina','South Dakota','Tennessee','Texas','Utah','Vermont','Virginia','Washington','West Virginia','Wisconsin','Wyoming'];
+const STATUS = {
+  proofreading: ['p-ai', 'Checking…'], proofread: ['p-ready', 'Ready to check'], pending: ['p-wait', 'Waiting for review'],
+  needs_changes: ['p-fix', 'Needs changes'], published: ['p-live', 'Live'], rejected: ['p-no', 'Not accepted'], unpublished: ['p-wait', 'Not live']
+};
+
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON, { auth: { flowType: 'pkce', detectSessionInUrl: true } });
+let me = null, user = null, posts = [], cur = null, scope = 'city', aiOnline = false, pollTimer = null, original = null, filling = false;
+const $ = id => document.getElementById(id);
+const VIEWS = ['loading', 'out', 'susp', 'setup', 'edit', 'sent', 'list'];
+function show(v) { VIEWS.forEach(x => $('v-' + x).classList.toggle('is-hidden', x !== v)); window.scrollTo(0, 0); }
+function err(id, text) { const e = $(id); e.textContent = text || ''; e.classList.toggle('is-hidden', !text); }
+function words(s) { return (String(s || '').trim().match(/\S+/g) || []).length; }
+function fmt(d) { return d ? new Date(d).toLocaleDateString('en-CA', { month: 'short', day: 'numeric' }) : ''; }
+function el(tag, attrs, ...kids) {
+  const e = document.createElement(tag);
+  Object.entries(attrs || {}).forEach(([k, v]) => { if (k === 'class') e.className = v; else if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else e.setAttribute(k, v); });
+  kids.flat().forEach(k => { if (k != null && k !== false) e.append(k.nodeType ? k : document.createTextNode(String(k))); });
+  return e;
+}
+const isIphone = /iPhone|iPad|iPod/.test(navigator.userAgent) && !/YoodleApp/i.test(navigator.userAgent);
+
+// ── sign in ──
+async function signInGoogle() {
+  const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: RETURN_URL } });
+  if (error) err('out-err', 'Sign-in error: ' + error.message);
+}
+async function sendCode() {
+  const email = $('in-email').value.trim();
+  if (!/^\S+@\S+\.\S+$/.test(email)) return err('out-err', 'Enter a valid email address.');
+  err('out-err'); const b = $('btn-send'); b.disabled = true; b.textContent = 'Sending…';
+  const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: RETURN_URL } });
+  b.disabled = false; b.textContent = 'Email me a sign-in code';
+  if (error) return err('out-err', error.message);
+  $('otp-addr').textContent = email; $('otp-step1').classList.add('is-hidden'); $('otp-step2').classList.remove('is-hidden');
+  setTimeout(() => $('in-code').focus(), 50);
+}
+async function verifyCode() {
+  const email = $('in-email').value.trim(), token = $('in-code').value.replace(/\D/g, '');
+  if (token.length < 6) return err('out-err', 'Enter the 6-digit code from your email.');
+  const b = $('btn-verify'); b.disabled = true; b.textContent = 'Checking…';
+  const { error } = await sb.auth.verifyOtp({ email, token, type: 'email' });
+  b.disabled = false; b.textContent = 'Sign in';
+  if (error) return err('out-err', /expired|invalid/i.test(error.message) ? 'That code is wrong or expired. Request a new one.' : error.message);
+}
+function resetOtp() { $('otp-step2').classList.add('is-hidden'); $('otp-step1').classList.remove('is-hidden'); err('out-err'); }
+async function signOut() { await sb.auth.signOut(); location.href = '/write'; }
+
+// ── start ──
+async function start(session) {
+  user = session ? session.user : null;
+  $('acct').classList.toggle('is-hidden', !user); $('nav-mine').classList.toggle('is-hidden', !user);
+  if (!user) { show('out'); return; }
+  sb.rpc('set_onboard_path', { p_path: 'blog_writer' }).then(() => {}, () => {});   // new accounts only (database rule)
+  const { data, error } = await sb.rpc('blog_writer_me');
+  if (error) { show('out'); err('out-err', 'Could not load your account: ' + error.message); return; }
+  me = data;
+  const name = (me.author && me.author.name) || me.profile_name || '';
+  $('acct-name').textContent = name; $('acct-av').textContent = (name.match(/\b\w/g) || ['?']).slice(0, 2).join('').toUpperCase();
+  if (me.suspended) { show('susp'); return; }
+  if (!me.author || !me.author.terms_accepted) { openSetup(); return; }
+  sb.rpc('blog_proofread_online').then(r => { aiOnline = !!r.data; if (cur && !$('v-edit').classList.contains('is-hidden')) renderActions(); });
+  await loadPosts();
+  const want = new URLSearchParams(location.search).get('article');
+  const p = want && posts.find(x => x.id === want);
+  if (p) openPost(p); else if (!posts.length) openNew(); else go('list');
+}
+async function loadPosts() {
+  const { data, error } = await sb.rpc('blog_my_posts');
+  posts = !error && Array.isArray(data) ? data : [];
+}
+
+// ── setup ──
+function openSetup() {
+  const a = me.author || {};
+  $('s-name').value = a.name || me.profile_name || ''; $('s-bio').value = a.bio || ''; $('s-site').value = a.website || '';
+  $('s-terms').checked = !!a.terms_accepted; err('setup-err'); show('setup');
+}
+async function saveSetup() {
+  if (!$('s-terms').checked) return err('setup-err', 'Please accept the contributor terms.');
+  const b = $('btn-setup'); b.disabled = true;
+  const { data, error } = await sb.rpc('blog_writer_setup', { p_name: $('s-name').value, p_bio: $('s-bio').value, p_website: $('s-site').value, p_accept_terms: true });
+  b.disabled = false;
+  if (error) return err('setup-err', error.message);
+  if (!data.ok) return err('setup-err', data.error);
+  const r = await sb.rpc('blog_writer_me'); me = r.data || me;
+  await loadPosts(); if (posts.length) go('list'); else openNew();
+}
+
+// ── list ──
+function go(v) {
+  if (v === 'list') { stopPoll(); history.replaceState(null, '', '/write'); renderList(); show('list'); }
+}
+async function renderList() {
+  await loadPosts();
+  const L = $('list'); L.replaceChildren();
+  if (!posts.length) { L.append(el('p', { class: 'note', style: 'padding:18px 0' }, 'No articles yet.')); return; }
+  posts.forEach(p => {
+    const [cls, label] = STATUS[p.status] || ['p-wait', p.status];
+    let sm = '';
+    if (p.status === 'published') sm = 'Published ' + fmt(p.published_at);
+    else if (p.status === 'proofreading') sm = 'Halo is working on it';
+    else if (p.status === 'proofread') sm = (p.proof_error ? 'Halo couldn\'t finish; your text is unchanged' : (p.proof_notes && p.proof_notes[0]) || 'Halo is done') + ' · ' + fmt(p.updated_at);
+    else if (p.status === 'pending') sm = 'Sent ' + fmt(p.submitted_at);
+    else if (p.status === 'needs_changes') sm = 'Reviewed ' + fmt(p.updated_at);
+    else if (p.status === 'rejected' && p.review_note) sm = 'Reason: ' + p.review_note;
+    const links = el('div', { class: 'links' });
+    if (p.status === 'published') links.append(el('a', { href: '/blog/' + p.slug, target: '_blank' }, 'View'));
+    if (['needs_changes', 'pending'].includes(p.status)) links.append(el('a', { href: '#', onclick: e => { e.preventDefault(); openPost(p); } }, 'Edit'));
+    if (p.status === 'proofread') links.append(el('a', { href: '#', onclick: e => { e.preventDefault(); openPost(p); } }, 'Open'));
+    if (p.status === 'proofreading') links.append(el('a', { href: '#', onclick: e => { e.preventDefault(); openPost(p); } }, 'Open'));
+    links.append(el('a', { href: '#', class: 'del', onclick: e => { e.preventDefault(); delPost(p); } }, 'Delete'));
+    L.append(el('div', { class: 'item' },
+      el('div', {}, el('h3', {}, el('span', { class: 'pill ' + cls }, label), p.title),
+        sm ? el('div', { class: 'sm' }, sm) : null,
+        p.status === 'needs_changes' && p.review_note ? el('div', { class: 'msg' }, 'From Yoodle: ' + p.review_note) : null),
+      links));
+  });
+}
+async function delPost(p) {
+  if (!confirm(`Delete "${p.title}"? ${p.status === 'published' ? 'It will be removed from the blog. ' : ''}This can't be undone.`)) return;
+  const { data, error } = await sb.rpc('blog_member_delete', { p_post_id: p.id });
+  if (error || !data.ok) return alert(error ? error.message : data.error);
+  localStorage.removeItem(draftKey(p.id));
+  renderList();
+}
+
+// ── editor ──
+const draftKey = id => 'yoodle_write_draft_' + (user ? user.id : 'x') + '_' + (id || 'new');
+function fillRegions(country, selected) {
+  const s = $('e-region'); s.replaceChildren(el('option', { value: '' }, country === 'us' ? 'Choose a state' : 'Choose a province'));
+  (country === 'us' ? STATES : Object.keys(PROV)).forEach(n => s.append(el('option', { value: n }, n)));
+  if (selected) s.value = selected;
+  $('e-region-lbl').textContent = country === 'us' ? 'State' : 'Province or territory';
+}
+function setScope(v) {
+  scope = v;
+  [...$('e-scope').children].forEach(b => { const on = b.dataset.v === v; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); });
+  $('f-country').classList.toggle('is-hidden', v === 'ca_us');
+  $('f-region').classList.toggle('is-hidden', v === 'ca_us' || v === 'country');
+  $('f-city').classList.toggle('is-hidden', v !== 'city');
+  $('f-nb').classList.toggle('is-hidden', v !== 'city');
+  saveDraft();
+}
+function formVals() {
+  return { title: $('e-title').value, description: $('e-desc').value, body: $('e-body').value, scope, country: $('e-country').value,
+    region: $('e-region').value, city: $('e-city').value, nb: $('e-nb').value, service: $('e-svc').value, topic: $('e-topic').value, by: $('e-by').value };
+}
+function setForm(v) {
+  filling = true;
+  $('e-title').value = v.title || ''; $('e-desc').value = v.description || ''; $('e-body').value = v.body || '';
+  $('e-country').value = v.country === 'us' ? 'us' : 'ca'; fillRegions($('e-country').value, v.region || '');
+  $('e-city').value = v.city || ''; $('e-nb').value = v.nb || ''; $('e-svc').value = v.service || ''; $('e-topic').value = v.topic || '';
+  $('e-by').value = v.by || ''; setScope(v.scope || 'city'); count();
+  filling = false;
+}
+function fromPost(p, useProof) {
+  return { title: useProof && p.proof_title || p.title, description: useProof && p.proof_description || p.description,
+    body: useProof && p.proof_body_md || p.body_md, scope: p.scope || 'city', country: p.country || 'ca', region: p.region || '',
+    city: p.city || '', nb: p.neighbourhood || '', service: p.service || '', topic: p.category || '', by: p.byline_name || '' };
+}
+function saveDraft() { if (!cur || cur.locked || filling) return; try { localStorage.setItem(draftKey(cur.id), JSON.stringify(formVals())); } catch (e) {} }
+function count() {
+  const n = words($('e-body').value), c = $('e-count');
+  c.textContent = n.toLocaleString() + ' words' + (n >= 300 && n <= 2500 ? ' ✓' : n < 300 ? ` · ${300 - n} more needed` : ' · over 2,500');
+  c.className = n >= 300 && n <= 2500 ? 'ok' : '';
+}
+function openNew() {
+  stopPoll(); cur = { id: null, status: null, proof_count: 0 }; original = null;
+  history.replaceState(null, '', '/write');
+  let v = null; try { v = JSON.parse(localStorage.getItem(draftKey(null)) || 'null'); } catch (e) {}
+  setForm(v || { by: (me.author && me.author.name) || me.profile_name || '', scope: 'city', country: 'ca' });
+  $('e-heading').textContent = 'New article'; $('e-band').classList.add('is-hidden'); $('e-halo').classList.add('is-hidden');
+  lockForm(false); err('edit-err'); renderActions(); show('edit');
+}
+function openPost(p) {
+  stopPoll(); cur = p; original = null;
+  history.replaceState(null, '', '/write?article=' + p.id);
+  $('e-heading').textContent = p.status === 'needs_changes' ? 'Edit your article' : 'Your article';
+  $('e-band').classList.add('is-hidden'); $('e-halo').classList.add('is-hidden'); err('edit-err');
+  if (p.status === 'proofreading') {
+    setForm(fromPost(p, false)); lockForm(true);
+    band('<div class="spin"></div>', 'Halo is checking your article', 'Usually 1 to 2 minutes. You can close this page; we\'ll email you when it\'s ready.');
+    startPoll(p.id);
+  } else if (p.status === 'proofread') {
+    lockForm(false);
+    if (p.proof_error || !p.proof_body_md) {
+      setForm(fromPost(p, false));
+      halo('Halo couldn\'t finish this time', ['Your text is unchanged. You can submit it for review as it is.'], false);
+    } else {
+      original = fromPost(p, false);
+      let v = null; try { v = JSON.parse(localStorage.getItem(draftKey(p.id) + '_halo') || 'null'); } catch (e) {}
+      setForm(v || fromPost(p, true));
+      halo('Halo checked your article', (p.proof_notes || []).length ? p.proof_notes : ['No changes needed'], true);
+    }
+  } else {
+    lockForm(false);
+    let v = null; try { v = JSON.parse(localStorage.getItem(draftKey(p.id)) || 'null'); } catch (e) {}
+    setForm(v || fromPost(p, false));
+    if (p.status === 'needs_changes' && p.review_note) band('✎', 'Yoodle asked for changes', p.review_note);
+  }
+  renderActions(); show('edit');
+}
+function band(ico, title, text) {
+  const b = $('e-band'); b.replaceChildren(el('div', { class: 'ico' }), el('div', {}, el('b', {}, title), el('span', {}, text)));
+  if (ico.startsWith('<')) b.firstChild.innerHTML = ico; else b.firstChild.textContent = ico;
+  b.classList.remove('is-hidden');
+}
+function halo(title, notes, canRevert) {
+  const h = $('e-halo'); const first = notes[0] || '';
+  const list = notes.slice(1);
+  h.replaceChildren(el('b', {}, title), el('p', {}, first + (canRevert ? '. Read it over and edit anything you like, then submit.' : '')));
+  if (list.length) h.append(el('ul', {}, list.map(n => el('li', {}, n))));
+  if (canRevert) h.append(el('a', { href: '#', onclick: e => { e.preventDefault(); revert(); } }, 'Go back to my original'));
+  h.classList.remove('is-hidden');
+}
+function revert() {
+  if (!original || !confirm('Go back to the text you wrote before Halo checked it? Halo\'s changes will be removed from the editor.')) return;
+  setForm(original); localStorage.removeItem(draftKey(cur.id) + '_halo');
+  $('e-halo').replaceChildren(el('b', {}, 'You\'re back to your original text'), el('p', {}, 'Edit anything you like, then submit.'));
+}
+function lockForm(on) {
+  cur && (cur.locked = on);
+  $('e-form').querySelectorAll('input,select,textarea,#e-scope button').forEach(x => x.disabled = on);
+}
+function renderActions() {
+  const A = $('e-actions'); A.replaceChildren();
+  if (!cur || cur.locked) return;
+  const left = 3 - (cur.proof_count || 0), afterAi = cur.status === 'proofread';
+  const ai = (action, title, sub) => {
+    const off = !aiOnline || left <= 0;
+    return el('button', { type: 'button', class: 'act' + (off ? ' off' : ''), onclick: () => !off && save(action) },
+      el('b', {}, title), el('span', {}, !aiOnline ? 'Not available right now.' : left <= 0 ? 'Used 3 times for this article.' : (afterAi ? left + ' left for this article.' : sub)));
+  };
+  const submit = el('button', { type: 'button', class: 'act primary', onclick: () => save('submit') }, el('b', {}, 'Submit for review'),
+    el('span', {}, afterAi ? 'Send this version to Yoodle.' : cur.status === 'pending' ? 'Send your changes to Yoodle.' : 'Send it to Yoodle as it is.'));
+  const row = el('div', { class: 'ai-row' }, ai('spelling', afterAi ? 'Check spelling & grammar again' : 'Check spelling & grammar', 'Fixes mistakes only. About 1 minute.'),
+    ai('proofread', 'Spelling, grammar + proofread', 'Also makes unclear sentences clearer. About 2 minutes.'));
+  if (afterAi) A.append(submit, row); else A.append(row, submit);
+  A.append(el('div', { class: 'note' }, aiOnline ? 'AI help: 3 times per article, 5 times a day. Halo runs on Yoodle\'s own computer; your article isn\'t sent to any outside AI service.'
+    : 'AI help is resting right now. You can still submit for review.'));
+}
+function clientCheck(v) {
+  if (v.title.trim().length < 5) return 'Add a title (at least 5 characters).';
+  if (v.description.trim().length < 20) return 'Add a short description (at least 20 characters).';
+  if (v.scope !== 'ca_us' && v.scope !== 'country' && !v.region) return 'Choose a province or state.';
+  if (v.scope === 'city' && !v.city.trim()) return 'Enter your city.';
+  const n = words(v.body); if (n < 300) return `Your article has ${n} words. It needs at least 300.`; if (n > 2500) return `Your article has ${n} words. The limit is 2,500.`;
+  return null;
+}
+async function save(action) {
+  const v = formVals(), problem = clientCheck(v);
+  if (problem) return err('edit-err', problem);
+  err('edit-err'); $('e-actions').querySelectorAll('button').forEach(b => b.disabled = true);
+  const { data, error } = await sb.rpc('blog_member_save', { p_post_id: cur.id, p_action: action, p_title: v.title, p_description: v.description, p_body_md: v.body,
+    p_scope: v.scope, p_country: v.scope === 'ca_us' ? null : v.country, p_region: v.region, p_city: v.city, p_neighbourhood: v.nb,
+    p_service: v.service, p_category: v.topic, p_byline_name: v.by });
+  $('e-actions').querySelectorAll('button').forEach(b => b.disabled = false);
+  if (error) return err('edit-err', error.message);
+  if (!data.ok) return err('edit-err', data.error);
+  localStorage.removeItem(draftKey(cur.id)); localStorage.removeItem(draftKey(null)); localStorage.removeItem(draftKey(data.id) + '_halo');
+  await loadPosts();
+  const p = posts.find(x => x.id === data.id);
+  if (action === 'submit') { showSent(); return; }
+  if (p) openPost(p);
+}
+function showSent() {
+  const name = (me.author && me.author.name || '').split(' ')[0];
+  $('sent-msg').textContent = (name ? 'Thanks, ' + name + '. ' : 'Thanks. ') + 'Yoodle reads every article, usually within a few days. We\'ll email you when it\'s live or if it needs changes.';
+  $('sent-app').classList.toggle('is-hidden', !isIphone); $('sent-web').classList.toggle('is-hidden', isIphone);
+  history.replaceState(null, '', '/write'); show('sent');
+}
+// While Halo works: check every 10 seconds (Halo usually takes 1 to 2 minutes).
+function startPoll(id) {
+  stopPoll();
+  pollTimer = setInterval(async () => {
+    await loadPosts(); const p = posts.find(x => x.id === id);
+    if (!p) { stopPoll(); go('list'); return; }
+    if (p.status !== 'proofreading') { stopPoll(); openPost(p); }
+  }, 10000);
+}
+function stopPoll() { if (pollTimer) clearInterval(pollTimer); pollTimer = null; }
+
+// form events
+['e-title', 'e-desc', 'e-city', 'e-nb', 'e-svc', 'e-by', 'e-topic', 'e-region'].forEach(id => $(id).addEventListener('input', saveDraftAll));
+$('e-body').addEventListener('input', () => { count(); saveDraftAll(); });
+$('e-country').addEventListener('change', () => { fillRegions($('e-country').value, ''); saveDraftAll(); });
+[...$('e-scope').children].forEach(b => b.addEventListener('click', () => setScope(b.dataset.v)));
+function saveDraftAll() {
+  if (!cur || cur.locked || filling) return;
+  if (cur.status === 'proofread' && original) { try { localStorage.setItem(draftKey(cur.id) + '_halo', JSON.stringify(formVals())); } catch (e) {} }
+  else saveDraft();
+}
+$('in-email').addEventListener('keydown', e => { if (e.key === 'Enter') sendCode(); });
+$('in-code').addEventListener('keydown', e => { if (e.key === 'Enter') verifyCode(); });
+$('yr').textContent = new Date().getFullYear();
+
+let started = false;
+sb.auth.onAuthStateChange((ev, session) => {
+  if (ev === 'TOKEN_REFRESHED' || ev === 'USER_UPDATED') return;
+  if (ev === 'SIGNED_OUT') { started = false; start(null); return; }
+  if (started && session) return;
+  started = !!session; start(session);
+});
+</script>
+
+</body>
+</html>
