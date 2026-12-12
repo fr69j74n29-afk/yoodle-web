@@ -1161,6 +1161,16 @@ body::before {
         <label class="ac-lbl" for="nf-category">Helper category (blank = all helpers)</label>
         <input class="ac-inp" id="nf-category" type="text" autocomplete="off" placeholder="e.g. Tutoring. Exact name, case matters">
       </div>
+      <div id="nf-device-wrap" style="display:none">
+        <label class="ac-lbl" for="nf-device">Device</label>
+        <select class="ac-inp" id="nf-device">
+          <option value="">Any device</option>
+          <option value="ios">Apple: iPhone or iPad (app or website)</option>
+          <option value="android">Android phone or tablet (app or website)</option>
+          <option value="computer">Computer: Mac, Windows or other</option>
+        </select>
+        <div style="font-size:12px;color:var(--muted);margin:-8px 0 14px;line-height:1.5">Members who opened Yoodle on that kind of device in the last 90 days. Someone with an iPhone and a laptop counts in both. A push still reaches all their devices.</div>
+      </div>
       <label class="ac-lbl" for="nf-kind">Kind (required)</label>
       <input class="ac-inp" id="nf-kind" type="text" autocomplete="off" maxlength="40" placeholder="e.g. announcement or invite:winter_promo">
       <div style="font-size:12px;color:var(--muted);margin:-8px 0 14px;line-height:1.5">A kind starting with <b>invite:</b> reaches each person only once, so sending it again only reaches people who don't have it yet.</div>
@@ -3165,7 +3175,9 @@ function nfAudience() {
   const a = document.getElementById('nf-audience').value;
   document.getElementById('nf-email-wrap').style.display = a === 'user' ? '' : 'none';
   document.getElementById('nf-cat-wrap').style.display = a === 'helpers' ? '' : 'none';
+  document.getElementById('nf-device-wrap').style.display = a === 'user' ? 'none' : '';
 }
+const NF_DEVICE_NAME = { ios: 'iPhone / iPad', android: 'Android', computer: 'computers' };
 function nfCount() {
   document.getElementById('nf-title-n').textContent = `(${document.getElementById('nf-title').value.length}/120)`;
   document.getElementById('nf-body-n').textContent = `(${document.getElementById('nf-body').value.length}/400)`;
@@ -3191,6 +3203,10 @@ async function sendNotification() {
     p_email: v('nf-email') || null, p_category: v('nf-category') || null,
     p_push: document.getElementById('nf-push').checked
   };
+  // Device filter (11 Dec 2026, migration 20261211_001): only for Helpers / Everyone, and only sent when chosen,
+  // so the form keeps working against the function before the migration.
+  const dev = v('nf-audience') !== 'user' ? v('nf-device') : '';
+  if (dev) p.p_device = dev;
   if (p.p_audience === 'user' && !p.p_email) return nfErr('⚠️ Enter the member\'s email.', 'nf-email');
   if (!p.p_kind) return nfErr('⚠️ Fill in Kind (e.g. announcement). It groups notifications; "invite:…" kinds reach each person once.', 'nf-kind');
   if (!p.p_title) return nfErr('⚠️ Fill in the Title: it\'s the bold first line (and the push heading).', 'nf-title');
@@ -3204,10 +3220,11 @@ async function sendNotification() {
     // Dry run first: how many people would get it (also checks the email exists).
     const { data: n, error: dryErr } = await sb.rpc('admin_send_notification', { ...p, p_dry_run: true });
     if (dryErr) throw dryErr;
-    if (!n) { nfErr('ℹ️ Nobody to send to (no match, or everyone already has this invite).'); return; }
+    if (!n) { nfErr('ℹ️ Nobody to send to (no match, or everyone already has this invite).' + (p.p_device ? ' Device lists fill up as members open Yoodle.' : '')); return; }
 
     const who = p.p_audience === 'user' ? esc(p.p_email)
-      : p.p_audience === 'helpers' ? (p.p_category ? 'Helpers in ' + esc(p.p_category) : 'All helpers') : 'Everyone';
+      : (p.p_audience === 'helpers' ? (p.p_category ? 'Helpers in ' + esc(p.p_category) : 'All helpers') : 'Everyone')
+        + (p.p_device ? ' on ' + NF_DEVICE_NAME[p.p_device] : '');
     const ok = await adminConfirm({
       title: `Send to ${n} ${n === 1 ? 'person' : 'people'}?`, target: '🔔 ' + who,
       body: `<b>${esc(p.p_title)}</b>${p.p_body ? '<br>' + esc(p.p_body) : ''}${p.p_link ? `<br><span style="color:var(--muted)">${esc(p.p_link_label)} → ${esc(p.p_link)}</span>` : ''}<br><br>It appears in their notifications bell${p.p_push ? ' <b>and pops up as a phone push</b> (where they allowed notifications)' : ' only (no phone push)'}. Sent notifications can't be recalled from here.`,
