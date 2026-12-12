@@ -19,10 +19,11 @@ function _restoreCachedGps(){
 
 
 // ── Last known GPS (11 Dec 2026, Roman): for members without a helper profile, every precise fix becomes their start point ──
-// Members without a helper profile (no helper address): kept on this device per account (no expiry) and saved as
-// their home base (profiles.helper_lat/lng, rounded ~1 km like the home-base screen); startup opens there
-// (js/account-checks.js). Helpers: the helper address they entered stays their home base and start point
-// (Roman, 11 Dec 2026); GPS still moves the map for the visit but isn't saved.
+// Members without a helper profile (no helper address): kept on this device per account (no expiry); startup opens
+// there (js/account-checks.js). Helpers: the helper address they entered stays their home base and start point
+// (Roman, 11 Dec 2026); GPS still moves the map for the visit.
+// Never saved to the account (12 Dec 2026, Rhea): privacy.html section 3 promises the locate button's GPS position
+// stays on the device. A home base the member chooses still goes through the home-base screen (js/home-base.js).
 const LAST_GPS_KEY='yoodle_last_gps';
 function _lastGpsFor(pid){
   try{const s=JSON.parse(localStorage.getItem(LAST_GPS_KEY)||'null');
@@ -33,11 +34,6 @@ function _saveLastGps(lat,lng){
   const pid=myProfileId||me?.id;
   if(!pid||isDemoAccount||!myHomeKnown||myHomeHasAddr||!isFinite(lat)||!isFinite(lng))return; // helpers: address stays home
   try{localStorage.setItem(LAST_GPS_KEY,JSON.stringify({pid,lat,lng,ts:Date.now()}));}catch(e){}
-  if(!sb)return;
-  const rl=Math.round(lat*100)/100, rg=Math.round(lng*100)/100;
-  if(myHomeLat!=null&&myHomeLng!=null&&haversineKm(+myHomeLat,+myHomeLng,rl,rg)<1)return; // same spot: no write
-  myHomeLat=rl;myHomeLng=rg;
-  sb.from('profiles').update({helper_lat:rl,helper_lng:rg}).eq('id',pid).then(()=>{},()=>{});
 }
 
 let locationSource='preset'; // 'gps' | 'preset'
@@ -73,7 +69,7 @@ function locateUser(silent) {
     }
     // Silent GPS refresh while the home-base screen is up → use it. 700 ms = after showApp()'s 150/600 ms first-load setView.
     if(_needHome&&cache){setTimeout(()=>{if(_needHome)homeSave(lat,lng);},700);return;}
-    if(cache)_saveLastGps(lat,lng); // last known GPS → start point / home base
+    if(cache)_saveLastGps(lat,lng); // last known GPS → start point on this device (not saved to the account)
     // Move only if meaningfully different from where the map already sits
     if(map&&haversineKm(userLat,userLng,lat,lng)*1000>50)
       map.flyTo({center:[lng,lat],zoom:map.getZoom()}); // moveend handles userLat/userLng + loadJobs
