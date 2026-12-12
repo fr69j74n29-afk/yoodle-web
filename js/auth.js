@@ -8,6 +8,9 @@
 // Nonce: the plugin (and so Google/Apple) gets SHA-256(raw), Supabase gets raw and checks the token's nonce matches.
 // Older app builds without the plugin (Capgo can deliver this page to them) keep the browser sheet and show no Apple button.
 // Android isn't set up yet (needs the web client ID and Apple's web flow), so it keeps the browser sheet too.
+// Website (12 Dec 2026): Sign in with Apple uses Supabase's web flow (signInWithOAuth below), with the Services ID
+// ca.yoodle.web added to Apple's Client IDs in Supabase and its client secret (a JWT that expires every 6 months).
+// No Apple one-time code reaches us there (Supabase uses it), so web-only Apple accounts have no stored apple-token.
 const GOOGLE_IOS_CLIENT_ID='848369207711-l8n14j38rlds8vqb0jvkld4f6gc141as.apps.googleusercontent.com';
 let _slReady=null;
 function _nativeSocial(){
