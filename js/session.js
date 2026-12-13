@@ -56,6 +56,7 @@ async function showApp(){
   setAvatar();
   if(window.dsCheck)dsCheck(); // YoodleTrust device signals (js/device-signals.js), fire-and-forget; before the suspension gate on purpose
   if(await startupChecks())return; // suspended: stop here
+  if(window.iapRecover)iapRecover(); // app 1.1+: Apple purchases not yet recorded (js/id-verification.js), fire-and-forget
   if(window.mdCheck)mdCheck(); // device kind for admin notifications (js/member-device.js), fire-and-forget (profile, gates, demo, blocks in one round trip)
   await Promise.race([_viewReady,new Promise(r=>setTimeout(r,1000))]); // map resized + ring synced (max 1 s)
   loadJobs(); // the one start-up load (before: a 2nd load also ran from the resize timer)
