@@ -1164,6 +1164,11 @@ body::before {
     <div class="section-title lazy-h" onclick="toggleLazy('blog')">BLOG: WAITING FOR REVIEW <span id="blog-count" class="sup-badge" style="display:none"></span> <span class="lazy-hint" id="lazy-hint-blog">▸ TAP TO LOAD</span></div>
     <div id="lazy-blog" style="display:none"><div id="blog-wrap" class="breakdown-card" style="padding:8px 20px;margin-bottom:28px"></div></div>
 
+    <!-- BLOG TRAFFIC (12 Dec 2026): admin_blog_traffic() over web_hits page 'blog' (beacon on yoodle.ca/blog/{slug}, job-pages v87).
+         One row per published article; same counting rules as WEB HITS. -->
+    <div class="section-title lazy-h" onclick="toggleLazy('blogtraffic')">BLOG TRAFFIC · VISITS PER ARTICLE <span class="lazy-hint" id="lazy-hint-blogtraffic">▸ TAP TO LOAD</span></div>
+    <div id="lazy-blogtraffic" style="display:none"><div id="blogtraffic-stats" class="breakdown-card" style="padding:8px 20px;margin-bottom:28px"></div></div>
+
     <!-- FEEDBACK & SUGGESTIONS (27 Nov 2026): the Profile page box (js/feedback.js → send_feedback()), feedback only.
          One-way: members can't see replies here; to answer, use their email. Support questions are in CONTACT SUPPORT. admin_feedback / admin_feedback_new / admin_feedback_done. -->
     <div class="section-title lazy-h" onclick="toggleLazy('feedback')">FEEDBACK &amp; SUGGESTIONS <span id="fb-count" class="sup-badge" style="display:none"></span> <span class="lazy-hint" id="lazy-hint-feedback">▸ TAP TO LOAD</span></div>
@@ -1278,11 +1283,11 @@ body::before {
     <div id="lazy-landing" style="display:none"><div id="landing-stats" class="breakdown-card" style="padding:8px 20px;margin-bottom:28px"></div></div>
 
     <!-- WEB HITS (26 Nov 2026; jobs pages added 27 Nov): admin_web_hits_totals() over web_hits (beacon on yoodle.ca/pros/…, /helpers/{id}, /jobs and /jobs/{id} pages, job-pages v63) -->
-    <div class="section-title lazy-h" onclick="toggleLazy('webhits')">WEB HITS · PRO, HELPER &amp; JOB PAGES <span class="lazy-hint" id="lazy-hint-webhits">▸ TAP TO LOAD</span></div>
+    <div class="section-title lazy-h" onclick="toggleLazy('webhits')">WEB HITS · PRO, HELPER, JOB &amp; BLOG PAGES <span class="lazy-hint" id="lazy-hint-webhits">▸ TAP TO LOAD</span></div>
     <div id="lazy-webhits" style="display:none"><div id="webhits-stats" class="breakdown-card" style="padding:8px 20px;margin-bottom:28px"></div></div>
 
     <!-- TOP REFERRING SITES (27 Nov 2026): admin_top_referrers(days) over landing_visits + web_hits views -->
-    <div class="section-title lazy-h" onclick="toggleLazy('referrers')">TOP REFERRING SITES · LANDING, PRO, HELPER &amp; JOB PAGES <span class="lazy-hint" id="lazy-hint-referrers">▸ TAP TO LOAD</span></div>
+    <div class="section-title lazy-h" onclick="toggleLazy('referrers')">TOP REFERRING SITES · LANDING, PRO, HELPER, JOB &amp; BLOG PAGES <span class="lazy-hint" id="lazy-hint-referrers">▸ TAP TO LOAD</span></div>
     <div id="lazy-referrers" style="display:none"><div id="referrers-stats" class="breakdown-card" style="padding:8px 20px;margin-bottom:28px"></div></div>
 
     <!-- HELPER PAGE SHARING (share_events) -->
@@ -1471,7 +1476,7 @@ function refreshAll() {
 // ── TAP-TO-LOAD SECTIONS (15 Oct 2026) ──
 // Regions (+ admin-geo.js ≈300 KB, all profiles + all job locations), onboarding, shares, taps, agency, search
 // load only when their heading is tapped: not on every open of admin.html.
-const LAZY = { blog: loadBlogQueue, feedback: loadFeedback, regions: loadRegions, onboard: loadOnboardStats, landing: loadLandingStats, webhits: loadWebHitsStats, referrers: loadReferrerStats, share: loadShareStats, yoodi: loadYoodiStats, tap: loadTapStats, protap: loadProTapStats, agency: loadAgencyStats, search: loadSearchStats, sugg: loadServiceSuggestions,
+const LAZY = { blog: loadBlogQueue, blogtraffic: loadBlogTraffic, feedback: loadFeedback, regions: loadRegions, onboard: loadOnboardStats, landing: loadLandingStats, webhits: loadWebHitsStats, referrers: loadReferrerStats, share: loadShareStats, yoodi: loadYoodiStats, tap: loadTapStats, protap: loadProTapStats, agency: loadAgencyStats, search: loadSearchStats, sugg: loadServiceSuggestions,
   reports: loadReports, support: loadSupport, pros: loadPros, idv: loadIdvList, rtw: loadRtwCats, users: loadRecentUsers, activity: loadRecentActivity, amb: loadAmbassadors, susp: loadSuspended, notify: nfCount };
 // After an admin action: reload a section only if it's open; a closed one reloads fresh the next time it's opened.
 function lazyReload(k) {
@@ -2478,7 +2483,7 @@ async function loadLandingStats() {
 // Visits to public pro pages (yoodle.ca/pros/{trade}/{business}) and helper pages (yoodle.ca/helpers/{id}).
 // 27 Nov 2026: also the /jobs list ('jobs') and job pages /jobs/{id} ('job').
 // Totals only for now (Roman). Kept separate from map/card taps.
-const WEBHIT_PAGES = { pro: 'Pro pages', helper: 'Helper pages', jobs: 'Jobs list (/jobs)', job: 'Job pages (/jobs/…)', service: 'Service pages (/services…)' };
+const WEBHIT_PAGES = { pro: 'Pro pages', helper: 'Helper pages', jobs: 'Jobs list (/jobs)', job: 'Job pages (/jobs/…)', service: 'Service pages (/services…)', blogs: 'Blog lists (/blog, cities)', blog: 'Blog articles (/blog/…)' };
 async function loadWebHitsStats() {
   const el = document.getElementById('webhits-stats');
   if (!el) return;
@@ -2494,7 +2499,27 @@ async function loadWebHitsStats() {
     return `<tr${first ? ' style="border-top:2px solid var(--border)"' : ''}><td>${first ? esc(r.period) : ''}</td><td>${esc(WEBHIT_PAGES[r.page] || r.page)}</td><td class="num">${Number(r.views || 0)}</td><td class="num">${Number(r.visitors || 0)}</td><td class="num">${Number(r.contact_taps || 0)}</td><td class="num">${Number(r.signed_in || 0)}</td><td class="num helpers">${Number(r.new_accounts || 0)}</td></tr>`;
   }).join('');
   el.innerHTML = `<table class="region-table"><thead><tr><th>Period</th><th>Pages</th><th>Views</th><th>Visitors</th><th>Contact taps</th><th>Sign-ins</th><th>New sign-ups</th></tr></thead><tbody>${rows}</tbody></table>
-  <div style="padding:10px 0 6px;font-size:12px;color:var(--muted)">Views = visits to the public pro, helper and job pages (same browser on the same page counted once per 30 min; crawlers and visits with no tap/scroll or under 3 s are not counted; own page or own job, admins and tester@yoodle.ca skipped). Contact taps = Message / Contact button taps (on job pages: the Apply on Yoodle / Sign in free button). Sign-ins = visitors who then signed in within 7 days (needs the landing-page tracking live on the site); New sign-ups = of those, new accounts. Map and card taps in the app are counted separately. Tracking started 26 Nov 2026 (job pages 27 Nov 2026).</div>`;
+  <div style="padding:10px 0 6px;font-size:12px;color:var(--muted)">Views = visits to the public pro, helper and job pages (same browser on the same page counted once per 30 min; crawlers and visits with no tap/scroll or under 3 s are not counted; own page or own job, admins and tester@yoodle.ca skipped). Contact taps = Message / Contact button taps (on job pages: the Apply on Yoodle / Sign in free button). Sign-ins = visitors who then signed in within 7 days (needs the landing-page tracking live on the site); New sign-ups = of those, new accounts. Map and card taps in the app are counted separately. Blog articles: contact taps = taps on the writer's helper-profile or website link; the writer's own visits are skipped. Tracking started 26 Nov 2026 (job pages 27 Nov 2026, blog pages 12 Dec 2026).</div>`;
+}
+
+// ── BLOG TRAFFIC (12 Dec 2026): visits per published article (admin_blog_traffic). Member articles first-class; Muse/Yoodle guides listed too.
+async function loadBlogTraffic() {
+  const el = document.getElementById('blogtraffic-stats');
+  if (!el) return;
+  el.innerHTML = '<div style="text-align:center;padding:16px;color:var(--muted)"><div class="loader-ring" style="margin:0 auto"></div></div>';
+  const { data, error } = await sb.rpc('admin_blog_traffic');
+  if (error) {
+    el.innerHTML = `<div style="padding:14px 0;color:var(--muted);font-size:13px">Could not load: ${esc(error.message)}</div>`;
+    return;
+  }
+  const rows = data || [];
+  const sum = k => rows.reduce((t, r) => t + Number(r[k] || 0), 0);
+  const member = rows.filter(r => r.source === 'member');
+  const msum = k => member.reduce((t, r) => t + Number(r[k] || 0), 0);
+  const tr = r => `<tr><td><a href="https://yoodle.ca/blog/${encodeURIComponent(r.slug)}" target="_blank" rel="noopener" style="color:var(--teal)">${esc(r.title)}</a>${r.source === 'member' ? ' <span class="bq-tag">member</span>' : ''}</td><td>${esc(r.writer || '')}</td><td class="num">${Number(r.views_7 || 0)}</td><td class="num">${Number(r.views_30 || 0)}</td><td class="num">${Number(r.views_all || 0)}</td><td class="num">${Number(r.visitors_30 || 0)}</td><td class="num">${Number(r.contact_30 || 0)}</td><td>${esc(r.top_referrer || '-')}</td></tr>`;
+  el.innerHTML = `<div style="padding:10px 0;font-size:13px">All articles: <b>${sum('views_30')}</b> views in the last 30 days (${sum('views_7')} in 7 days). Member articles: <b>${msum('views_30')}</b> views, <b>${msum('contact_30')}</b> profile/website taps in 30 days.</div>
+  <div style="overflow-x:auto"><table class="region-table"><thead><tr><th>Article</th><th>Writer</th><th>7 days</th><th>30 days</th><th>All time</th><th>Visitors (30 d)</th><th>Profile taps (30 d)</th><th>Top source (30 d)</th></tr></thead><tbody>${rows.map(tr).join('')}</tbody></table></div>
+  <div style="padding:10px 0 6px;font-size:12px;color:var(--muted)">Views = visits to the article page (same browser counted once per 30 min; crawlers and visits with no tap/scroll or under 3 s not counted; the writer's own visits, admins and tester@yoodle.ca skipped). Visitors = different browsers. Profile taps = taps on the writer's helper-profile or website link under the article. Top source = the referring site with the most views ("utm: …" when the link had a utm tag; blank = mostly direct). Tracking started 12 Dec 2026.</div>`;
 }
 
 // ── TOP REFERRING SITES (admin-only RPC over landing_visits + web_hits views, 27 Nov 2026) ──
@@ -2511,7 +2536,7 @@ async function loadReferrerStats(days) {
     return;
   }
   const btn = d => `<button onclick="loadReferrerStats(${d})" style="font:inherit;font-size:12px;font-weight:800;padding:4px 10px;margin-right:6px;border-radius:8px;cursor:pointer;border:1px solid var(--border);background:${d === _refDays ? 'var(--purple)' : 'var(--surface2)'};color:var(--text)">${d} days</button>`;
-  const groups = [['landing', 'Landing page (yoodle.ca)', 'Visits'], ['pro', 'Pro pages (/pros/…)', 'Views'], ['helper', 'Helper pages (/helpers/{id})', 'Views'], ['jobs', 'Jobs list (/jobs)', 'Views'], ['job', 'Job pages (/jobs/{id})', 'Views']];
+  const groups = [['landing', 'Landing page (yoodle.ca)', 'Visits'], ['pro', 'Pro pages (/pros/…)', 'Views'], ['helper', 'Helper pages (/helpers/{id})', 'Views'], ['jobs', 'Jobs list (/jobs)', 'Views'], ['job', 'Job pages (/jobs/{id})', 'Views'], ['blogs', 'Blog lists (/blog, cities)', 'Views'], ['blog', 'Blog articles (/blog/…)', 'Views']];
   const table = ([key, label, viewsLabel]) => {
     const list = (data || []).filter(r => r.source === key);
     const total = list.reduce((t, r) => t + Number(r.visitors || 0), 0);
