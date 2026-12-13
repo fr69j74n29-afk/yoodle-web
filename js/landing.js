@@ -49,7 +49,7 @@ function openAuthSheet(mode){
   try{localStorage.setItem(ONBOARD_KEY,JSON.stringify({p:mode==='post'?'post_job':mode==='helper'?'find_work':'sign_in',ts:Date.now()}));}catch(e){}
   const h=document.getElementById('ga-sheet-h'),p=document.getElementById('ga-sheet-p'),dc=document.getElementById('ga-draft');
   dc.style.display='none';
-  const ab=document.getElementById('btn-apple');if(ab)ab.style.display=_nativeSocial()?'flex':'none';
+  const ab=document.getElementById('btn-apple');if(ab)ab.style.display=(_nativeSocial()||!IS_NATIVE)?'flex':'none'; // website: Apple's web sign-in (12 Dec 2026); app: only with the native plugin
   if(mode==='post'){
     const d=_readGuestDraft();
     h.textContent='Almost done!';

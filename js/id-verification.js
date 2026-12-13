@@ -48,6 +48,29 @@ const IDV_CALL_ERR={
   server:'Something went wrong. Please try again',
   network:'No connection. Please try again'
 };
+// iOS app 1.1+ (Dec 2026): buy through Apple's in-app purchase (@capgo/native-purchases), then do the ID check in the app.
+// Server: identity-iap (asks Apple for the purchase, gives 3 tries) and identity-iap-notify (refunds); yoodle-docs
+// app/2026-12-12-id-verification-iap-for-rhea.md. Payment covers the account, wherever it was made: a member who paid on
+// yoodle.ca goes straight to the check here (Rhea, 12 Dec). Older app builds have no plugin, so they keep the 1.0
+// behaviour (no purchase, the check is finished on yoodle.ca). The product is sold in Canada and the U.S. only: in other
+// App Store countries getProducts() returns nothing, so no purchase is offered (a member who paid on the website can still
+// do the check).
+const IAP_PRODUCT='ca.yoodle.app.idv';
+function _iap(){
+  if(!IS_NATIVE||window.Capacitor.getPlatform()!=='ios')return null;
+  const C=window.Capacitor;
+  if(C.isPluginAvailable&&!C.isPluginAvailable('NativePurchases'))return null;
+  return(C.Plugins&&C.Plugins.NativePurchases)||null;
+}
+let _iapProd=null; // promise of the product (or null); cleared on failure so the next look tries again
+function _iapProduct(){
+  const P=_iap();
+  if(!P)return Promise.resolve(null);
+  if(!_iapProd)_iapProd=P.getProducts({productIdentifiers:[IAP_PRODUCT],productType:'inapp'})
+    .then(r=>((r&&r.products)||[]).find(p=>p.identifier===IAP_PRODUCT)||null)
+    .catch(e=>{console.warn('iap products',e);_iapProd=null;return null;});
+  return _iapProd;
+}
 let _idvRow=null;
 async function loadIdvRow(){
   const pid=myProfileId||me?.id;
@@ -93,17 +116,23 @@ async function renderIdvBlock(){
     el.innerHTML=`<div class="pf-card" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 14px"><span class="idv-chip" style="margin-left:0">✓ ID verified</span><span style="font-size:13px;font-weight:700;color:var(--muted)">Checked by Stripe${d?' · '+esc(d):''}</span></div>`;
     return;
   }
-  // App: the ID and selfie check is finished on yoodle.ca only, so the app never collects ID or face data (Roman, decision 3, 4 Dec 2026)
-  if(IS_NATIVE&&(st==='paid'||st==='retry')){
+  // App 1.0 (no purchase plugin): the ID and selfie check is finished on yoodle.ca only (Roman, decision 3, 4 Dec 2026).
+  // App 1.1+: the check is done in the app (Roman, 12 Dec 2026), so this falls through to the website's cards.
+  if(IS_NATIVE&&!_iap()&&(st==='paid'||st==='retry')){
     const why=st==='retry'?`${esc(IDV_ERR[row?.last_error_code]||"Stripe couldn't finish the check.")} `:"You've paid. ";
     el.innerHTML=_idvBox(st==='retry'?'⚠️':'🛡️','Finish your ID check on yoodle.ca',`${why}Sign in at yoodle.ca in your browser to do the ID and selfie check. ${_idvLeft(row)}.`,'');return;}
   if(st==='processing'){el.innerHTML=_idvBox('⏳','Checking your ID…','Stripe is checking your ID and selfie. Usually a few minutes.',_idvBtn('Refresh','refreshIdv()',true));return;}
   if(st==='paid'){el.innerHTML=_idvBox('🛡️','Continue your ID check',`You've paid. The ID and selfie check is next. ${_idvLeft(row)}.`,_idvBtn('Continue verification',"startIdvCheck('profile')"));return;}
   if(st==='retry'){el.innerHTML=_idvBox('⚠️',"Your ID check didn't go through",`${esc(IDV_ERR[row?.last_error_code]||"Stripe couldn't finish the check.")} ${_idvLeft(row)}. No extra charge.`,_idvBtn('Try again',"startIdvCheck('profile')"));return;}
-  // App: don't offer the $2.99 purchase (Apple rules; Roman's decision 22 Nov).
-  if(IS_NATIVE){el.innerHTML='';return;}
+  // App: offer the purchase only through Apple (1.1+, where the product is sold). 1.0: none (Apple rules; Roman, 22 Nov).
+  let price='$2.99 + tax';
+  if(IS_NATIVE){
+    const prod=await _iapProduct();
+    if(!prod){el.innerHTML='';return;}
+    price=prod.priceString||'$2.99';
+  }
   const sub=(st==='used_up'?"Your 3 tries are used up. ":'')+'Neighbours see a <span class="idv-chip" style="margin-left:0">✓ ID verified</span> badge on your profile and in chats. Checked by Stripe. Takes about 2 minutes.';
-  el.innerHTML=_idvBox('🛡️','Get ID verified',sub,_idvBtn('Get verified · $2.99 + tax',"openIdvConsent('profile')"));
+  el.innerHTML=_idvBox('🛡️','Get ID verified',sub,_idvBtn('Get verified · '+esc(price),"openIdvConsent('profile')"));
 }
 // + screen card: every signed-in member who isn't verified yet
 async function updateForkIdvCard(){
@@ -112,14 +141,21 @@ async function updateForkIdvCard(){
   if(!sb||!me){el.innerHTML='';return;}
   const row=await loadIdvRow();
   const st=idvState(row);
+  // App 1.1+: Apple's price, and no purchase offer where the product isn't sold; 1.0 shows only "Checking your ID…" (below)
+  let price='$2.99 + tax';
+  if(_iap()&&(st==='new'||st==='used_up')){
+    const prod=await _iapProduct();
+    if(!prod){el.innerHTML='';return;}
+    price=prod.priceString||'$2.99';
+  }
   const cfg={
-    new:['Get ID verified','Show neighbours a ✓ badge · $2.99 + tax',"openIdvConsent('plus')",true],
-    used_up:['Get ID verified','Show neighbours a ✓ badge · $2.99 + tax',"openIdvConsent('plus')",false],
+    new:['Get ID verified','Show neighbours a ✓ badge · '+esc(price),"openIdvConsent('plus')",true],
+    used_up:['Get ID verified','Show neighbours a ✓ badge · '+esc(price),"openIdvConsent('plus')",false],
     paid:['Continue your ID check',"You've paid. The ID + selfie check is next","startIdvCheck('plus')",false],
     retry:['Try your ID check again',`${_idvLeft(row)} · no extra charge`,"startIdvCheck('plus')",false],
     processing:['Checking your ID…','Usually a few minutes',"nav('profile')",false]
   }[st];
-  if(!cfg||(IS_NATIVE&&st!=='processing')){el.innerHTML='';return;} // app: no purchase offer, and the ID check is finished on yoodle.ca (Profile says so)
+  if(!cfg||(IS_NATIVE&&!_iap()&&st!=='processing')){el.innerHTML='';return;} // app 1.0: no purchase offer, and the ID check is finished on yoodle.ca (Profile says so)
   const[title,sub,fn,isNew]=cfg;
   el.innerHTML=`<button onclick="${fn}" style="position:relative;width:100%;min-height:95px;display:flex;align-items:center;gap:16px;padding:20px;margin-top:16px;border-radius:16px;border:1.5px solid var(--idv-line);background:var(--idv-soft);cursor:pointer;text-align:left;font-family:'Nunito',sans-serif">
     ${isNew?`<span style="position:absolute;top:-9px;right:14px;background:var(--idv);color:#fff;font-size:10.5px;font-weight:800;letter-spacing:.5px;padding:2px 8px;border-radius:100px">NEW</span>`:''}
@@ -142,21 +178,31 @@ async function refreshIdv(){
 let _idvSrc=null;
 function logIdvTap(step,src){try{if(sb&&me)return sb.rpc('log_idv_tap',{p_step:step,p_source:src===undefined?_idvSrc:src}).then(()=>{},()=>{});}catch(e){}return Promise.resolve();}
 const _idvLogged=p=>Promise.race([p,new Promise(r=>setTimeout(r,1500))]);
-function openIdvConsent(src){
-  if(IS_NATIVE)return; // app: no paid ID verification (all entry points are hidden; this is the safety net)
+const _idvGoLabel=()=>_iap()?'Continue':'Continue to payment';
+async function openIdvConsent(src){
+  if(IS_NATIVE&&!_iap())return; // app 1.0: no paid ID verification (all entry points are hidden; this is the safety net)
   if(!me){toast('Sign in first');return;}
   _idvSrc=src==='plus'||src==='profile'?src:null;
+  if(_iap()){
+    // App: Apple's price and wording. Yoodle doesn't refund; Apple decides app refunds (Terms §6A; line wording: Roman, 13 Dec 2026).
+    const prod=await _iapProduct();
+    if(!prod){toast("ID verification can't be bought in the app in your country yet");return;}
+    const set=(id,t)=>{const x=document.getElementById(id);if(x)x.textContent=t;};
+    set('idv-price',prod.priceString||'$2.99');
+    set('idv-price-note','paid with your Apple Account');
+    set('idv-foot','Non-refundable by Yoodle. App Store purchases follow Apple\'s refund policy. 3 tries included. Next: Apple confirms the payment, then Stripe\'s ID check.');
+  }
   logIdvTap('open');
   const c=document.getElementById('idv-consent');if(c)c.checked=false;
-  const g=document.getElementById('idv-go');if(g){g.disabled=true;g.textContent='Continue to payment';}
+  const g=document.getElementById('idv-go');if(g){g.disabled=true;g.textContent=_idvGoLabel();}
   openOv('idv-modal');
 }
-async function _idvCall(fn){
+async function _idvCall(fn,body){
   try{
     const{data:{session}}=await sb.auth.getSession();
     if(!session)return{error:'not_signed_in'};
     const r=await fetch(SUPABASE_URL+'/functions/v1/'+fn,{method:'POST',
-      headers:{'Authorization':'Bearer '+session.access_token,'apikey':SUPABASE_ANON,'Content-Type':'application/json'},body:'{}'});
+      headers:{'Authorization':'Bearer '+session.access_token,'apikey':SUPABASE_ANON,'Content-Type':'application/json'},body:JSON.stringify(body||{})});
     let b={};try{b=await r.json();}catch(e){}
     return b||{};
   }catch(e){return{error:'network'};}
@@ -164,8 +210,8 @@ async function _idvCall(fn){
 // App only: Stripe opens in the in-app browser sheet. A page navigation would be thrown out to Safari, and Stripe's
 // ?idv=paid|done return would then land on the website instead of the app. Stripe's return page loads inside the sheet;
 // when the user closes the sheet, check the result here and continue as handleIdvReturn() does on the website.
-// kind: 'pay' (Stripe Checkout) | 'check' (Stripe Identity). Since 4 Dec 2026 the app reaches neither: no purchase (22 Nov) and
-// the ID check is finished on yoodle.ca only (Roman, decision 3). Kept as is in case either comes back.
+// kind: 'pay' (Stripe Checkout) | 'check' (Stripe Identity). The app never uses 'pay' (it buys through Apple); app 1.1+ uses
+// 'check' for the ID check (Roman, 12 Dec 2026). Stripe's return page (yoodle.ca/?idv=done) just loads inside the sheet.
 async function _idvOpenInSheet(url,kind){
   const B=window.Capacitor.Plugins.Browser;
   if(!B){window.location.href=url;return;}
@@ -185,9 +231,98 @@ async function _idvOpenInSheet(url,kind){
   });}catch(e){}
   try{await B.open({url});}catch(e){if(l)l.remove();toast('❌ '+IDV_CALL_ERR.server);}
 }
+// App 1.1+: Apple in-app purchase. The transaction is finished only after identity-iap has recorded it (autoFinishTransactions
+// is off in capacitor.config.json), so a paid purchase is never lost: an unfinished one comes back on the next start
+// (iapRecover) and is sent again. identity-iap answers duplicate for one it already has.
+const IAP_MSG={
+  pending:'Waiting for Apple to approve the purchase. It continues on its own once approved',
+  failed:"Apple didn't complete the purchase. Please try again",
+  later:"Apple took your payment. It's being added to your account: open Yoodle again in a minute",
+  other_member:'This purchase belongs to another Yoodle account. Sign in with that account to use it'
+};
+const _iapInFlight=new Set();
+// → 'ok' | 'duplicate' (recorded before) | 'already_verified' | error code from identity-iap ('not_found' / 'server' / 'network' → try again later)
+async function _iapReport(tx){
+  const id=tx&&tx.transactionId!=null?String(tx.transactionId):'';
+  if(!id)return 'server';
+  if(_iapInFlight.has(id))return 'busy';
+  _iapInFlight.add(id);
+  try{
+    const b=await _idvCall('identity-iap',{transactionId:id});
+    // Finish once it's recorded, or when it can never be (not our product, refunded). Not for other_member (that account
+    // can still use it), and not for not_found / server / network (try again later).
+    if(b.ok||['wrong_product','bad_transaction','refunded'].includes(b.error)){
+      try{await _iap().finishTransaction({transactionId:id});}catch(e){console.warn('iap finish',e);}
+    }
+    if(b.ok)return b.already_verified?'already_verified':b.duplicate?'duplicate':'ok';
+    return b.error||'server';
+  }finally{_iapInFlight.delete(id);}
+}
+let _iapBusy=false;
+async function _iapBuy(){
+  const P=_iap(),g=document.getElementById('idv-go');
+  if(!P||_iapBusy)return;
+  const uid=me?.id;
+  if(!uid){toast('Sign in first');return;}
+  _iapBusy=true;
+  const done=()=>{_iapBusy=false;if(g){g.disabled=!document.getElementById('idv-consent')?.checked;g.textContent=_idvGoLabel();}};
+  if(g){g.disabled=true;g.textContent='Opening Apple…';}
+  // Already paid (in the app or on yoodle.ca: payment covers the account) → straight to the check, no second charge
+  const row=await loadIdvRow(),st=idvState(row);
+  if(st==='verified'){done();closeOv('idv-modal');toast('✅ '+IDV_CALL_ERR.already_verified);refreshIdv();return;}
+  if(st==='processing'){done();closeOv('idv-modal');toast(IDV_CALL_ERR.processing);refreshIdv();return;}
+  if(st==='paid'||st==='retry'){done();closeOv('idv-modal');return startIdvCheck(_idvSrc);}
+  const logged=logIdvTap('pay');
+  let tx;
+  try{
+    // appAccountToken = the Supabase user id (a UUID): identity-iap checks the purchase belongs to this account
+    tx=await P.purchaseProduct({productIdentifier:IAP_PRODUCT,productType:'inapp',appAccountToken:uid,isConsumable:true,quantity:1});
+  }catch(e){
+    done();
+    const m=String((e&&(e.message||e.code))||e);
+    if(/cancel/i.test(m)){logIdvTap('cancel');return;}
+    if(/pending|deferred/i.test(m)){closeOv('idv-modal');toast(IAP_MSG.pending);return;} // Ask to Buy: iapRecover picks it up
+    console.warn('iap purchase',m);
+    toast('❌ '+IAP_MSG.failed);return;
+  }
+  await _idvLogged(logged);
+  closeOv('idv-modal');done();
+  const r=await _iapReport(tx);
+  if(r==='ok'||r==='duplicate'){toast('✅ Payment received. Starting your ID check');await refreshIdv();setTimeout(()=>startIdvCheck(_idvSrc),1200);return;}
+  if(r==='already_verified'){toast('✅ '+IDV_CALL_ERR.already_verified);refreshIdv();return;}
+  if(r==='other_member'){toast('⚠️ '+IAP_MSG.other_member);return;}
+  if(['not_found','server','network','busy','not_signed_in'].includes(r)){toast(IAP_MSG.later);return;}
+  toast('❌ '+IDV_CALL_ERR.server);
+}
+// App start (signed in) and resume: send purchases Apple delivered but we haven't recorded yet (closed during the purchase,
+// no connection, Ask to Buy approved later). Only this member's purchases: another account's stay for that account.
+let _iapListening=false,_iapResume=false;
+async function iapRecover(){
+  const P=_iap();
+  if(!P||!me?.id)return;
+  const mine=tx=>tx&&tx.productIdentifier===IAP_PRODUCT&&String(tx.appAccountToken||'').toLowerCase()===String(me?.id||'').toLowerCase();
+  const handle=async tx=>{
+    if(!mine(tx))return;
+    const r=await _iapReport(tx);
+    if(r==='ok'){toast('✅ Your ID verification payment came through. Tap Continue to start the check');refreshIdv();}
+  };
+  if(!_iapListening){
+    _iapListening=true;
+    try{await P.addListener('transactionUpdated',tx=>{handle(tx);});}catch(e){_iapListening=false;}
+  }
+  // Resume: Apple doesn't send an unfinished purchase again, so one whose recording failed ("open Yoodle again in a
+  // minute") is retried here. Set up once; signed out → iapRecover returns at the top.
+  const A=window.Capacitor.Plugins.App;
+  if(!_iapResume&&A){_iapResume=true;try{A.addListener('resume',()=>{iapRecover();});}catch(e){_iapResume=false;}}
+  try{
+    const{transactions}=await P.getUnfinishedTransactions();
+    for(const tx of transactions||[])await handle(tx);
+  }catch(e){console.warn('iap unfinished',e);}
+}
 async function startIdvPayment(){
-  const g=document.getElementById('idv-go');
   if(!document.getElementById('idv-consent')?.checked)return;
+  if(_iap())return _iapBuy();
+  const g=document.getElementById('idv-go');
   const logged=logIdvTap('pay');   // runs alongside the checkout call
   g.disabled=true;g.textContent='Opening Stripe…';
   const b=await _idvCall('identity-checkout');
@@ -203,7 +338,7 @@ async function startIdvPayment(){
 }
 let _idvStarting=false;
 async function startIdvCheck(src){
-  if(IS_NATIVE){nav('profile');return;} // app: ID check on yoodle.ca only (Roman, decision 3, 4 Dec 2026); Profile explains
+  if(IS_NATIVE&&!_iap()){nav('profile');return;} // app 1.0: ID check on yoodle.ca only (Roman, decision 3, 4 Dec 2026); Profile explains
   if(_idvStarting)return;
   _idvStarting=true;toast('Opening Stripe…');
   const logged=logIdvTap('start',src==='plus'||src==='profile'?src:null);   // src: 'plus' | 'profile' | none (auto-start after paying)
@@ -211,6 +346,7 @@ async function startIdvCheck(src){
   _idvStarting=false;
   if(b.url){
     await _idvLogged(logged);
+    if(IS_NATIVE)return _idvOpenInSheet(b.url,'check'); // app 1.1+: Stripe in the in-app browser sheet, result checked when it closes
     window.location.href=b.url;return;   // Stripe Identity → back to ?idv=done (link is single-use, never stored)
   }
   toast('❌ '+(IDV_CALL_ERR[b.error]||IDV_CALL_ERR.server));
