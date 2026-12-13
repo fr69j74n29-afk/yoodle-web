@@ -296,7 +296,7 @@ async function _iapBuy(){
 }
 // App start (signed in) and resume: send purchases Apple delivered but we haven't recorded yet (closed during the purchase,
 // no connection, Ask to Buy approved later). Only this member's purchases: another account's stay for that account.
-let _iapListening=false;
+let _iapListening=false,_iapResume=false;
 async function iapRecover(){
   const P=_iap();
   if(!P||!me?.id)return;
@@ -310,6 +310,10 @@ async function iapRecover(){
     _iapListening=true;
     try{await P.addListener('transactionUpdated',tx=>{handle(tx);});}catch(e){_iapListening=false;}
   }
+  // Resume: Apple doesn't send an unfinished purchase again, so one whose recording failed ("open Yoodle again in a
+  // minute") is retried here. Set up once; signed out → iapRecover returns at the top.
+  const A=window.Capacitor.Plugins.App;
+  if(!_iapResume&&A){_iapResume=true;try{A.addListener('resume',()=>{iapRecover();});}catch(e){_iapResume=false;}}
   try{
     const{transactions}=await P.getUnfinishedTransactions();
     for(const tx of transactions||[])await handle(tx);
