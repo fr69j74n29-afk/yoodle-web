@@ -184,13 +184,13 @@ async function openIdvConsent(src){
   if(!me){toast('Sign in first');return;}
   _idvSrc=src==='plus'||src==='profile'?src:null;
   if(_iap()){
-    // App: Apple's price and wording. Apple handles refunds there, so no "Non-refundable" (Terms §6A).
+    // App: Apple's price and wording. Yoodle doesn't refund; Apple decides app refunds (Terms §6A; line wording: Roman, 13 Dec 2026).
     const prod=await _iapProduct();
     if(!prod){toast("ID verification can't be bought in the app in your country yet");return;}
     const set=(id,t)=>{const x=document.getElementById(id);if(x)x.textContent=t;};
     set('idv-price',prod.priceString||'$2.99');
     set('idv-price-note','paid with your Apple Account');
-    set('idv-foot','3 tries included. Next: Apple confirms the payment, then Stripe\'s ID check.');
+    set('idv-foot','Non-refundable by Yoodle. App Store purchases follow Apple\'s refund policy. 3 tries included. Next: Apple confirms the payment, then Stripe\'s ID check.');
   }
   logIdvTap('open');
   const c=document.getElementById('idv-consent');if(c)c.checked=false;
