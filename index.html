@@ -1814,14 +1814,14 @@ body.theme-sage-dark .safety-tip{--tip-bg:#2A2110;--tip-bd:#5A4520;--tip-tx:#F0C
     <div class="idv-li"><span>🤳</span>A selfie taken with your phone's camera, matched to your ID photo</div>
     <div class="idv-li"><span>✅</span><div>Neighbours see a <span class="idv-chip" style="margin-left:0">✓ ID verified</span> badge on your profile and in chats</div></div>
     <div class="idv-li"><span>🔁</span>Up to 3 tries included if a photo doesn't work</div>
-    <div style="display:flex;justify-content:space-between;align-items:center;background:var(--surface2);border-radius:var(--radius-sm);padding:11px 14px;margin:14px 0;font-size:14px;font-weight:800"><span>$2.99 + tax</span><span style="font-weight:700;color:var(--muted)">tax added at checkout</span></div>
+    <div style="display:flex;justify-content:space-between;align-items:center;background:var(--surface2);border-radius:var(--radius-sm);padding:11px 14px;margin:14px 0;font-size:14px;font-weight:800"><span id="idv-price">$2.99 + tax</span><span id="idv-price-note" style="font-weight:700;color:var(--muted)">tax added at checkout</span></div>
     <label style="display:flex;gap:10px;align-items:flex-start;font-size:13px;font-weight:700;color:var(--text2);line-height:1.5;margin-bottom:14px;cursor:pointer">
       <input type="checkbox" id="idv-consent" onchange="document.getElementById('idv-go').disabled=!this.checked" style="width:19px;height:19px;flex-shrink:0;margin-top:1px;accent-color:var(--idv)">
       <span>I'm 18 or older and agree that Stripe may process my ID and a selfie, including biometric data from my face, to verify my identity, and that Stripe shares the first and last name on my ID with Yoodle (kept private). <a href="https://yoodle.ca/privacy#id-verification" target="_blank" rel="noopener" style="color:var(--idv)">Privacy</a> · <a href="https://yoodle.ca/terms#id-verification" target="_blank" rel="noopener" style="color:var(--idv)">Terms</a></span>
     </label>
     <button id="idv-go" disabled onclick="startIdvPayment()" style="width:100%;padding:16px;border-radius:var(--radius);background:var(--idv);border:none;color:#fff;font-family:'Nunito',sans-serif;font-size:16px;font-weight:800;cursor:pointer">Continue to payment</button>
     <button onclick="closeOv('idv-modal')" style="width:100%;padding:14px;border-radius:var(--radius);background:transparent;border:none;color:var(--muted);font-family:'Nunito',sans-serif;font-size:15px;font-weight:800;cursor:pointer;margin-top:6px">Not now</button>
-    <div style="font-size:12px;color:var(--muted);text-align:center;font-weight:700;line-height:1.5">Non-refundable · 3 tries included. Next: Stripe's secure payment page, then Stripe's ID check.</div>
+    <div id="idv-foot" style="font-size:12px;color:var(--muted);text-align:center;font-weight:700;line-height:1.5">Non-refundable · 3 tries included. Next: Stripe's secure payment page, then Stripe's ID check.</div>
   </div>
 </div>
 
@@ -1909,7 +1909,7 @@ body.theme-sage-dark .safety-tip{--tip-bg:#2A2110;--tip-bd:#5A4520;--tip-tx:#F0C
 <script src="js/settings.js?v=20261202a"></script>
 <script src="js/tutor-link.js?v=20261125a"></script>
 <script src="js/notifications.js?v=20261206a"></script>
-<script src="js/session.js?v=20261211a"></script>
+<script src="js/session.js?v=20261212a"></script>
 <script src="js/push-web.js?v=20261130a"></script>
 <script src="js/realtime.js?v=20261201d"></script>
 <script src="js/job-detail.js?v=20261201d"></script>
@@ -1921,7 +1921,7 @@ body.theme-sage-dark .safety-tip{--tip-bg:#2A2110;--tip-bd:#5A4520;--tip-tx:#F0C
 <script src="js/messages.js?v=20261201b"></script>
 <script src="js/chat.js?v=20261206a"></script>
 <script src="js/reactions.js?v=20261125a"></script>
-<script src="js/id-verification.js?v=20261205a"></script>
+<script src="js/id-verification.js?v=20261212a"></script>
 <script src="js/ready-to-work.js?v=20261201d"></script>
 <script src="js/helper-profile.js?v=20261201d"></script>
 <script src="js/share.js?v=20261201d"></script>
