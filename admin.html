@@ -459,6 +459,33 @@ body::before {
 .fb-body { margin: 8px 0; font-size: 14px; line-height: 1.5; white-space: pre-wrap; word-break: break-word; }
 .fb-foot { display: flex; align-items: center; justify-content: flex-end; gap: 10px; }
 .fb-foot small { color: var(--muted); font-size: 11.5px; }
+/* BLOG REVIEW (12 Dec 2026) */
+.bq-row { padding: 16px 0; border-top: 1px solid var(--border); }
+.bq-row:first-child { border-top: none; }
+.bq-title { font-size: 17px; font-weight: 900; line-height: 1.3; }
+.bq-desc { font-size: 13.5px; color: var(--muted); margin-top: 4px; line-height: 1.45; }
+.bq-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.bq-tag { font-family: var(--mono); font-size: 10.5px; padding: 2px 8px; border-radius: 100px; background: var(--surface2); border: 1px solid var(--border); color: var(--muted); }
+.bq-tag.warn { border-color: #DC2626; color: #FCA5A5; }
+.bq-who { font-size: 13px; margin-top: 10px; line-height: 1.5; }
+.bq-who a { color: var(--lime); }
+.bq-who small { display: block; color: var(--muted); font-size: 11.5px; }
+.bq-halo { margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: var(--surface2); border: 1px solid var(--border); font-size: 13px; }
+.bq-halo ul { margin: 6px 0 0 18px; }
+.bq-halo li { margin: 2px 0; }
+.bq-links { margin-top: 8px; font-size: 12.5px; color: var(--muted); word-break: break-all; }
+.bq-links a { color: var(--teal); }
+.bq-toggle { background: none; border: 1px solid var(--border); color: var(--text); border-radius: 8px; padding: 6px 10px; font-size: 12.5px; font-weight: 800; cursor: pointer; margin: 10px 8px 0 0; }
+.bq-article { display: none; margin-top: 10px; padding: 14px 16px; border-radius: 10px; background: #F7F2E8; color: #263826; font-size: 15px; line-height: 1.6; max-height: 520px; overflow: auto; }
+.bq-article h2, .bq-article h3 { font-size: 17px; margin: 14px 0 6px; }
+.bq-article p { margin: 0 0 10px; }
+.bq-article ul, .bq-article ol { margin: 0 0 10px 20px; }
+.bq-article a { color: #1F3D2B; text-decoration: underline; }
+.bq-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
+.bq-actions label { font-size: 12px; color: var(--muted); }
+.bq-actions .bq-idx { display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--text); cursor: pointer; }
+.bq-actions .bq-idx input { min-width: 0; width: 16px; height: 16px; padding: 0; accent-color: var(--lime); }
+.bq-actions input { background: var(--surface2); border: 1px solid var(--border); color: var(--text); border-radius: 8px; padding: 6px 8px; font-family: var(--mono); font-size: 12px; min-width: 220px; }
 .section-title.lazy-h .lazy-hint { float: right; font-size: 11px; font-weight: 700; letter-spacing: .5px; color: var(--muted); }
 .section-title.lazy-h:hover { color: var(--lime); }
 /* Section headings (31 Oct 2026, Roman: Space Mono 10px was impossible to read) → Nunito 14px, full-contrast text */
@@ -1131,6 +1158,17 @@ body::before {
     <div class="section-title">KILL SWITCHES</div>
     <div class="breakdown-card" id="ks-wrap" style="margin-bottom:28px"><div class="ks-note">Loading…</div></div>
 
+    <!-- BLOG REVIEW (12 Dec 2026, step 3c): member articles from yoodle.ca/write waiting for review.
+         admin_blog_queue() / admin_blog_decide() (is_admin checked in the database). Publishing makes it live at /blog/<address>;
+         the writer gets an email + app bell for publish / needs changes / reject (blog_posts_status_notify trigger). -->
+    <div class="section-title lazy-h" onclick="toggleLazy('blog')">BLOG: WAITING FOR REVIEW <span id="blog-count" class="sup-badge" style="display:none"></span> <span class="lazy-hint" id="lazy-hint-blog">▸ TAP TO LOAD</span></div>
+    <div id="lazy-blog" style="display:none"><div id="blog-wrap" class="breakdown-card" style="padding:8px 20px;margin-bottom:28px"></div></div>
+
+    <!-- BLOG TRAFFIC (12 Dec 2026): admin_blog_traffic() over web_hits page 'blog' (beacon on yoodle.ca/blog/{slug}, job-pages v87).
+         One row per published article; same counting rules as WEB HITS. -->
+    <div class="section-title lazy-h" onclick="toggleLazy('blogtraffic')">BLOG TRAFFIC · VISITS PER ARTICLE <span class="lazy-hint" id="lazy-hint-blogtraffic">▸ TAP TO LOAD</span></div>
+    <div id="lazy-blogtraffic" style="display:none"><div id="blogtraffic-stats" class="breakdown-card" style="padding:8px 20px;margin-bottom:28px"></div></div>
+
     <!-- FEEDBACK & SUGGESTIONS (27 Nov 2026): the Profile page box (js/feedback.js → send_feedback()), feedback only.
          One-way: members can't see replies here; to answer, use their email. Support questions are in CONTACT SUPPORT. admin_feedback / admin_feedback_new / admin_feedback_done. -->
     <div class="section-title lazy-h" onclick="toggleLazy('feedback')">FEEDBACK &amp; SUGGESTIONS <span id="fb-count" class="sup-badge" style="display:none"></span> <span class="lazy-hint" id="lazy-hint-feedback">▸ TAP TO LOAD</span></div>
@@ -1203,6 +1241,10 @@ body::before {
         <h3>Canada by Province</h3>
         <div id="region-provinces"></div>
       </div>
+      <div class="breakdown-card">
+        <h3>United States by State</h3>
+        <div id="region-states"></div>
+      </div>
     </div>
     </div>
 
@@ -1241,11 +1283,11 @@ body::before {
     <div id="lazy-landing" style="display:none"><div id="landing-stats" class="breakdown-card" style="padding:8px 20px;margin-bottom:28px"></div></div>
 
     <!-- WEB HITS (26 Nov 2026; jobs pages added 27 Nov): admin_web_hits_totals() over web_hits (beacon on yoodle.ca/pros/…, /helpers/{id}, /jobs and /jobs/{id} pages, job-pages v63) -->
-    <div class="section-title lazy-h" onclick="toggleLazy('webhits')">WEB HITS · PRO, HELPER &amp; JOB PAGES <span class="lazy-hint" id="lazy-hint-webhits">▸ TAP TO LOAD</span></div>
+    <div class="section-title lazy-h" onclick="toggleLazy('webhits')">WEB HITS · PRO, HELPER, JOB &amp; BLOG PAGES <span class="lazy-hint" id="lazy-hint-webhits">▸ TAP TO LOAD</span></div>
     <div id="lazy-webhits" style="display:none"><div id="webhits-stats" class="breakdown-card" style="padding:8px 20px;margin-bottom:28px"></div></div>
 
     <!-- TOP REFERRING SITES (27 Nov 2026): admin_top_referrers(days) over landing_visits + web_hits views -->
-    <div class="section-title lazy-h" onclick="toggleLazy('referrers')">TOP REFERRING SITES · LANDING, PRO, HELPER &amp; JOB PAGES <span class="lazy-hint" id="lazy-hint-referrers">▸ TAP TO LOAD</span></div>
+    <div class="section-title lazy-h" onclick="toggleLazy('referrers')">TOP REFERRING SITES · LANDING, PRO, HELPER, JOB &amp; BLOG PAGES <span class="lazy-hint" id="lazy-hint-referrers">▸ TAP TO LOAD</span></div>
     <div id="lazy-referrers" style="display:none"><div id="referrers-stats" class="breakdown-card" style="padding:8px 20px;margin-bottom:28px"></div></div>
 
     <!-- HELPER PAGE SHARING (share_events) -->
@@ -1427,13 +1469,14 @@ function refreshAll() {
   loadSupportBadge();   // CONTACT SUPPORT unread count in its heading (26 Nov 2026)
   loadKillSwitches();   // KILL SWITCHES (27 Nov 2026)
   loadFeedbackBadge();  // FEEDBACK & SUGGESTIONS new count in its heading (27 Nov 2026)
+  loadBlogBadge();      // BLOG: WAITING FOR REVIEW count in its heading (12 Dec 2026)
   Object.keys(_lazyOpen).forEach(k => LAZY[k]());   // only sections that are open reload   // tap-to-load sections that are open reload too
 }
 
 // ── TAP-TO-LOAD SECTIONS (15 Oct 2026) ──
 // Regions (+ admin-geo.js ≈300 KB, all profiles + all job locations), onboarding, shares, taps, agency, search
 // load only when their heading is tapped: not on every open of admin.html.
-const LAZY = { feedback: loadFeedback, regions: loadRegions, onboard: loadOnboardStats, landing: loadLandingStats, webhits: loadWebHitsStats, referrers: loadReferrerStats, share: loadShareStats, yoodi: loadYoodiStats, tap: loadTapStats, protap: loadProTapStats, agency: loadAgencyStats, search: loadSearchStats, sugg: loadServiceSuggestions,
+const LAZY = { blog: loadBlogQueue, blogtraffic: loadBlogTraffic, feedback: loadFeedback, regions: loadRegions, onboard: loadOnboardStats, landing: loadLandingStats, webhits: loadWebHitsStats, referrers: loadReferrerStats, share: loadShareStats, yoodi: loadYoodiStats, tap: loadTapStats, protap: loadProTapStats, agency: loadAgencyStats, search: loadSearchStats, sugg: loadServiceSuggestions,
   reports: loadReports, support: loadSupport, pros: loadPros, idv: loadIdvList, rtw: loadRtwCats, users: loadRecentUsers, activity: loadRecentActivity, amb: loadAmbassadors, susp: loadSuspended, notify: nfCount };
 // After an admin action: reload a section only if it's open; a closed one reloads fresh the next time it's opened.
 function lazyReload(k) {
@@ -1452,7 +1495,7 @@ let _geoScript = null;
 function loadGeoScript() {   // admin-geo.js on demand (Regions only)
   if (window.YoodleGeo) return Promise.resolve();
   if (!_geoScript) _geoScript = new Promise((res, rej) => {
-    const sc = document.createElement('script'); sc.src = 'admin-geo.js?v=2026-10-29';   // bump ?v= whenever admin-geo.js changes
+    const sc = document.createElement('script'); sc.src = 'admin-geo.js?v=2026-12-11b';   // bump ?v= whenever admin-geo.js changes
     sc.onload = () => res(); sc.onerror = () => { _geoScript = null; rej(new Error('admin-geo.js not loaded')); };
     document.head.appendChild(sc);
   });
@@ -1481,7 +1524,8 @@ async function loadStats() {
       { data: taskStatuses },
       { data: recentProfiles },
       { data: suspRows, error: suspErr },
-      { data: idvRows, error: idvErr }
+      { data: idvRows, error: idvErr },
+      { data: iosCount, error: iosErr }
     ] = await Promise.all([
       sb.from('profiles').select('id', { count: 'exact', head: true }),
       sb.from('profiles').select('id, visible_on_map, show_on_map').eq('visible_on_map', true),
@@ -1491,7 +1535,8 @@ async function loadStats() {
         .gte('created_at', new Date(Date.now() - 15 * 24 * 60 * 60 * 1000).toISOString())   // 15: first Toronto day complete
         .order('created_at', { ascending: true }),
       getSuspended(),
-      sb.rpc('admin_identity_list')   // ID verified count (live Stripe checks only), 15 Oct 2026
+      sb.rpc('admin_identity_list'),   // ID verified count (live Stripe checks only), 15 Oct 2026
+      sb.rpc('admin_ios_user_count')   // members who signed in on the iOS app (admin & demo excluded), 10 Dec 2026
     ]);
 
     // Registered users = active accounts (total − suspended); detail line shows both
@@ -1502,7 +1547,8 @@ async function loadStats() {
     const detailEl = document.getElementById('stat-users-detail');
     detailEl.textContent = (suspendedCount === null
       ? 'Total profiles created'
-      : `${totalUsers} ttl · ${suspendedCount} susp`) + (idvCount === null ? '' : ` · ${idvCount} ID`);
+      : `${totalUsers} ttl · ${suspendedCount} susp`) + (idvCount === null ? '' : ` · ${idvCount} ID`)
+      + (iosErr ? '' : ` · ${Number(iosCount) || 0} iOS`);
 
     loadLiveNow();
 
@@ -1720,9 +1766,10 @@ function renderGrowthChart(profiles) {
 async function loadRegions() {
   const cEl = document.getElementById('region-countries');
   const pEl = document.getElementById('region-provinces');
-  if (!cEl || !pEl) return;
+  const sEl = document.getElementById('region-states');   // US states (11 Dec 2026)
+  if (!cEl || !pEl || !sEl) return;
   const spinner = '<div style="text-align:center;padding:16px;color:var(--muted)"><div class="loader-ring" style="margin:0 auto"></div></div>';
-  cEl.innerHTML = pEl.innerHTML = spinner;
+  cEl.innerHTML = pEl.innerHTML = sEl.innerHTML = spinner;
 
   try {
     await loadGeoScript();
@@ -1757,8 +1804,8 @@ async function loadRegions() {
     const taskLoc = {};   // poster_id → latest job coords
     (tasks || []).forEach(t => { if (t.poster_id && !taskLoc[t.poster_id]) taskLoc[t.poster_id] = [t.lat, t.lng]; });
 
-    const countries = {}, provinces = {};
-    let unknown = { m: 0, h: 0 }, canUnknownProv = { m: 0, h: 0 };
+    const countries = {}, provinces = {}, states = {};
+    let unknown = { m: 0, h: 0 }, canUnknownProv = { m: 0, h: 0 }, usUnknownState = { m: 0, h: 0 };
     (profiles || []).forEach(p => {
       const loc = p.helper_lat != null && p.helper_lng != null ? [p.helper_lat, p.helper_lng]
                 : p.last_lat != null && p.last_lng != null ? [p.last_lat, p.last_lng]
@@ -1770,6 +1817,9 @@ async function loadRegions() {
       c.m++; if (isHelper) c.h++;
       if (r.country === 'Canada') {
         const bucket = r.province ? (provinces[r.province] || (provinces[r.province] = { m: 0, h: 0 })) : canUnknownProv;
+        bucket.m++; if (isHelper) bucket.h++;
+      } else if (r.country === 'United States') {
+        const bucket = r.province ? (states[r.province] || (states[r.province] = { m: 0, h: 0 })) : usUnknownState;
         bucket.m++; if (isHelper) bucket.h++;
       }
     });
@@ -1790,10 +1840,13 @@ async function loadRegions() {
     pEl.innerHTML = rows(
       Object.entries(provinces).map(([code, v]) => [YoodleGeo.PROV_NAMES[code] || code, v]),
       { label: 'Canada, province unclear', v: canUnknownProv });
+    sEl.innerHTML = rows(
+      Object.entries(states).map(([code, v]) => [(YoodleGeo.STATE_NAMES || {})[code] || code, v]),
+      { label: 'United States, state unclear', v: usUnknownState });
   } catch (err) {
     console.error('Region load error:', err);
     const msg = `<div style="padding:14px 0;color:var(--muted);font-size:13px">Could not load regions: ${esc(err.message || err)}</div>`;
-    cEl.innerHTML = pEl.innerHTML = msg;
+    cEl.innerHTML = pEl.innerHTML = sEl.innerHTML = msg;
   }
 }
 
@@ -2369,6 +2422,7 @@ async function loadOnboardStats() {
     ['Post a job', m.post_job || 0],
     ['Find me work', m.find_work || 0],
     ['Sign in link', m.sign_in || 0],
+    ['Blog writer (yoodle.ca/write)', m.blog_writer || 0],
     ['Not recorded', m.unknown || 0],
   ].map(r => `<tr><td>${esc(r[0])}</td><td class="num">${r[1]}</td><td class="num helpers">${pct(r[1])}</td></tr>`).join('');
   el.innerHTML = `<table class="region-table"><thead><tr><th>Landing choice</th><th>New members</th><th>%</th></tr></thead><tbody>${rows}</tbody></table>
@@ -2429,7 +2483,7 @@ async function loadLandingStats() {
 // Visits to public pro pages (yoodle.ca/pros/{trade}/{business}) and helper pages (yoodle.ca/helpers/{id}).
 // 27 Nov 2026: also the /jobs list ('jobs') and job pages /jobs/{id} ('job').
 // Totals only for now (Roman). Kept separate from map/card taps.
-const WEBHIT_PAGES = { pro: 'Pro pages', helper: 'Helper pages', jobs: 'Jobs list (/jobs)', job: 'Job pages (/jobs/…)', service: 'Service pages (/services…)' };
+const WEBHIT_PAGES = { pro: 'Pro pages', helper: 'Helper pages', jobs: 'Jobs list (/jobs)', job: 'Job pages (/jobs/…)', service: 'Service pages (/services…)', blogs: 'Blog lists (/blog, cities)', blog: 'Blog articles (/blog/…)' };
 async function loadWebHitsStats() {
   const el = document.getElementById('webhits-stats');
   if (!el) return;
@@ -2445,7 +2499,27 @@ async function loadWebHitsStats() {
     return `<tr${first ? ' style="border-top:2px solid var(--border)"' : ''}><td>${first ? esc(r.period) : ''}</td><td>${esc(WEBHIT_PAGES[r.page] || r.page)}</td><td class="num">${Number(r.views || 0)}</td><td class="num">${Number(r.visitors || 0)}</td><td class="num">${Number(r.contact_taps || 0)}</td><td class="num">${Number(r.signed_in || 0)}</td><td class="num helpers">${Number(r.new_accounts || 0)}</td></tr>`;
   }).join('');
   el.innerHTML = `<table class="region-table"><thead><tr><th>Period</th><th>Pages</th><th>Views</th><th>Visitors</th><th>Contact taps</th><th>Sign-ins</th><th>New sign-ups</th></tr></thead><tbody>${rows}</tbody></table>
-  <div style="padding:10px 0 6px;font-size:12px;color:var(--muted)">Views = visits to the public pro, helper and job pages (same browser on the same page counted once per 30 min; crawlers and visits with no tap/scroll or under 3 s are not counted; own page or own job, admins and tester@yoodle.ca skipped). Contact taps = Message / Contact button taps (on job pages: the Apply on Yoodle / Sign in free button). Sign-ins = visitors who then signed in within 7 days (needs the landing-page tracking live on the site); New sign-ups = of those, new accounts. Map and card taps in the app are counted separately. Tracking started 26 Nov 2026 (job pages 27 Nov 2026).</div>`;
+  <div style="padding:10px 0 6px;font-size:12px;color:var(--muted)">Views = visits to the public pro, helper and job pages (same browser on the same page counted once per 30 min; crawlers and visits with no tap/scroll or under 3 s are not counted; own page or own job, admins and tester@yoodle.ca skipped). Contact taps = Message / Contact button taps (on job pages: the Apply on Yoodle / Sign in free button). Sign-ins = visitors who then signed in within 7 days (needs the landing-page tracking live on the site); New sign-ups = of those, new accounts. Map and card taps in the app are counted separately. Blog articles: contact taps = taps on the writer's helper-profile or website link; the writer's own visits are skipped. Tracking started 26 Nov 2026 (job pages 27 Nov 2026, blog pages 12 Dec 2026).</div>`;
+}
+
+// ── BLOG TRAFFIC (12 Dec 2026): visits per published article (admin_blog_traffic). Member articles first-class; Muse/Yoodle guides listed too.
+async function loadBlogTraffic() {
+  const el = document.getElementById('blogtraffic-stats');
+  if (!el) return;
+  el.innerHTML = '<div style="text-align:center;padding:16px;color:var(--muted)"><div class="loader-ring" style="margin:0 auto"></div></div>';
+  const { data, error } = await sb.rpc('admin_blog_traffic');
+  if (error) {
+    el.innerHTML = `<div style="padding:14px 0;color:var(--muted);font-size:13px">Could not load: ${esc(error.message)}</div>`;
+    return;
+  }
+  const rows = data || [];
+  const sum = k => rows.reduce((t, r) => t + Number(r[k] || 0), 0);
+  const member = rows.filter(r => r.source === 'member');
+  const msum = k => member.reduce((t, r) => t + Number(r[k] || 0), 0);
+  const tr = r => `<tr><td><a href="https://yoodle.ca/blog/${encodeURIComponent(r.slug)}" target="_blank" rel="noopener" style="color:var(--teal)">${esc(r.title)}</a>${r.source === 'member' ? ' <span class="bq-tag">member</span>' : ''}</td><td>${esc(r.writer || '')}</td><td class="num">${Number(r.views_7 || 0)}</td><td class="num">${Number(r.views_30 || 0)}</td><td class="num">${Number(r.views_all || 0)}</td><td class="num">${Number(r.visitors_30 || 0)}</td><td class="num">${Number(r.contact_30 || 0)}</td><td>${esc(r.top_referrer || '-')}</td></tr>`;
+  el.innerHTML = `<div style="padding:10px 0;font-size:13px">All articles: <b>${sum('views_30')}</b> views in the last 30 days (${sum('views_7')} in 7 days). Member articles: <b>${msum('views_30')}</b> views, <b>${msum('contact_30')}</b> profile/website taps in 30 days.</div>
+  <div style="overflow-x:auto"><table class="region-table"><thead><tr><th>Article</th><th>Writer</th><th>7 days</th><th>30 days</th><th>All time</th><th>Visitors (30 d)</th><th>Profile taps (30 d)</th><th>Top source (30 d)</th></tr></thead><tbody>${rows.map(tr).join('')}</tbody></table></div>
+  <div style="padding:10px 0 6px;font-size:12px;color:var(--muted)">Views = visits to the article page (same browser counted once per 30 min; crawlers and visits with no tap/scroll or under 3 s not counted; the writer's own visits, admins and tester@yoodle.ca skipped). Visitors = different browsers. Profile taps = taps on the writer's helper-profile or website link under the article. Top source = the referring site with the most views ("utm: …" when the link had a utm tag; blank = mostly direct). Tracking started 12 Dec 2026.</div>`;
 }
 
 // ── TOP REFERRING SITES (admin-only RPC over landing_visits + web_hits views, 27 Nov 2026) ──
@@ -2462,12 +2536,16 @@ async function loadReferrerStats(days) {
     return;
   }
   const btn = d => `<button onclick="loadReferrerStats(${d})" style="font:inherit;font-size:12px;font-weight:800;padding:4px 10px;margin-right:6px;border-radius:8px;cursor:pointer;border:1px solid var(--border);background:${d === _refDays ? 'var(--purple)' : 'var(--surface2)'};color:var(--text)">${d} days</button>`;
-  const groups = [['landing', 'Landing page (yoodle.ca)', 'Visits'], ['pro', 'Pro pages (/pros/…)', 'Views'], ['helper', 'Helper pages (/helpers/{id})', 'Views'], ['jobs', 'Jobs list (/jobs)', 'Views'], ['job', 'Job pages (/jobs/{id})', 'Views']];
+  const groups = [['landing', 'Landing page (yoodle.ca)', 'Visits'], ['pro', 'Pro pages (/pros/…)', 'Views'], ['helper', 'Helper pages (/helpers/{id})', 'Views'], ['jobs', 'Jobs list (/jobs)', 'Views'], ['job', 'Job pages (/jobs/{id})', 'Views'], ['blogs', 'Blog lists (/blog, cities)', 'Views'], ['blog', 'Blog articles (/blog/…)', 'Views']];
   const table = ([key, label, viewsLabel]) => {
     const list = (data || []).filter(r => r.source === key);
     const total = list.reduce((t, r) => t + Number(r.visitors || 0), 0);
-    const top = list.slice(0, 10);
-    const rest = list.slice(10);
+    // 6 Dec 2026 (Roman): sites under 1% share are grouped into "Other" (plus anything past the top 10).
+    // A single sub-1% site is shown on its own rather than as "Other (1 sites)".
+    const small = r => total && Number(r.visitors || 0) / total < 0.01;
+    let top = list.filter(r => !small(r)).slice(0, 10);
+    let rest = list.filter(r => !top.includes(r));
+    if (rest.length === 1) { top = top.concat(rest); rest = []; }
     const pct = v => total ? Math.round(v / total * 100) + '%' : '-';
     const row = (site, r) => `<tr><td>${esc(site)}</td><td class="num">${Number(r.visitors || 0)}</td><td class="num">${pct(Number(r.visitors || 0))}</td><td class="num">${Number(r.views || 0)}</td><td class="num">${Number(r.signed_in || 0)}</td><td class="num helpers">${Number(r.new_accounts || 0)}</td></tr>`;
     let body = top.map(r => row(r.site, r)).join('');
@@ -2480,7 +2558,7 @@ async function loadReferrerStats(days) {
                    : `<div style="padding:6px 0 10px;color:var(--muted);font-size:13px">No visits in this period.</div>`);
   };
   el.innerHTML = `<div style="padding:8px 0 4px">${btn(7)}${btn(30)}${btn(90)}</div>` + groups.map(table).join('') +
-  `<div style="padding:10px 0 6px;font-size:12px;color:var(--muted)">Referring site = the site the visitor came from (site only, never the full link). Facebook/Google app and link hosts (l., lm., m., www.) are folded together. "utm: …" = no referrer but the link carried a utm_source tag. "(direct / none)" = typed in, bookmark, app or a site that hides its referrer (many apps and texts do). accounts.google.com is usually the Google sign-in coming back, not a real source. Share = this site's visitors ÷ all visitors to that page type. Sign-ins / New sign-ups = linked within 7 days (needs the landing-page tracking live on the site). Same filters as the cards above (crawlers, own page, admins and tester skipped). Tracking started 26 Nov 2026 (job pages 27 Nov 2026).</div>`;
+  `<div style="padding:10px 0 6px;font-size:12px;color:var(--muted)">Referring site = the site the visitor came from (site only, never the full link). Facebook/Google app and link hosts (l., lm., m., www.) are folded together. "utm: …" = no referrer but the link carried a utm_source tag. "(direct / none)" = typed in, bookmark, app or a site that hides its referrer (many apps and texts do). accounts.google.com is usually the Google sign-in coming back, not a real source. Share = this site's visitors ÷ all visitors to that page type. Sites under 1% share are grouped into "Other". Sign-ins / New sign-ups = linked within 7 days (needs the landing-page tracking live on the site). Same filters as the cards above (crawlers, own page, admins and tester skipped). Tracking started 26 Nov 2026 (job pages 27 Nov 2026).</div>`;
 }
 
 // ── HELPER PAGE SHARING (admin-only RPC over share_events) ──
@@ -3060,6 +3138,136 @@ async function markFeedback(id, done) {
   const { error } = await sb.rpc('admin_feedback_done', { p_id: id, p_done: done });
   if (error) { alert('Could not update: ' + error.message); return; }
   loadFeedback();
+}
+
+// ── BLOG: WAITING FOR REVIEW (12 Dec 2026, step 3c) ── member articles from yoodle.ca/write.
+// admin_blog_queue() lists status 'pending' (oldest first) with the writer and which AI help they used;
+// admin_blog_decide() publishes / asks for changes / rejects. The writer is emailed by a database trigger.
+const BLOG_TOPICS = { 'side-business': 'Side business', 'get-found': 'Getting found', pricing: 'Pricing', 'trust-safety': 'Trust & safety',
+  'hiring-help': 'Hiring help', costs: 'Costs', rules: 'Rules & permits', seasonal: 'Seasonal', neighbourhoods: 'Neighbourhoods' };
+const BLOG_SCOPE = { city: 'City', region: 'Province / state', country: 'Country', ca_us: 'Canada & US' };
+var _blogQueue = [];
+async function loadBlogBadge() {
+  const el = document.getElementById('blog-count'); if (!el) return;
+  const { data, error } = await sb.rpc('admin_blog_queue');
+  const n = error || !Array.isArray(data) ? 0 : data.length;
+  if (!n) { el.style.display = 'none'; return; }
+  el.textContent = n + ' WAITING'; el.style.display = '';
+}
+function _blogWords(s) { return (String(s || '').trim().match(/\S+/g) || []).length; }
+function _blogLinks(md) {
+  const out = []; const re = /\[([^\]]*)\]\(([^)\s]+)\)/g; let m;
+  while ((m = re.exec(md || ''))) out.push({ text: m[1], url: m[2] });
+  return out;
+}
+// Small, safe Markdown → HTML for the preview (text is escaped first; only https and /path links).
+function _blogMd(md) {
+  const inline = t => esc(t)
+    .replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>')
+    .replace(/(^|[\s(])\*([^*\s][^*]*)\*/g, '$1<i>$2</i>')
+    .replace(/\[([^\]]*)\]\((https:\/\/[^)\s]+|\/[^)\s]*)\)/g, (_, t, u) => `<a href="${u.startsWith('/') ? 'https://yoodle.ca' + u : u}" target="_blank" rel="noopener nofollow">${t}</a>`);
+  const out = []; let list = null, para = [], table = null;
+  const flushTable = () => {   // | tables | (12 Dec 2026): same rules as the blog (job-pages mdToHtml)
+    if (table && table.length) { const rows = table.filter(r => !r.every(c => /^:?-{2,}:?$/.test(c))); const [h, ...b] = rows;
+      out.push('<div style="overflow-x:auto;margin:0 0 10px"><table style="border-collapse:collapse;width:100%;font-size:14px"><thead><tr>' + h.map(c => '<th style="text-align:left;border-bottom:1.5px solid #263826;padding:6px 8px">' + inline(c) + '</th>').join('') + '</tr></thead><tbody>'
+        + b.map(r => '<tr>' + r.map(c => '<td style="border-bottom:1px solid #DED5C2;padding:6px 8px;vertical-align:top">' + inline(c) + '</td>').join('') + '</tr>').join('') + '</tbody></table></div>'); }
+    table = null;
+  };
+  const flush = () => { if (para.length) { out.push('<p>' + inline(para.join(' ')) + '</p>'); para = []; } if (list) { out.push(`</${list}>`); list = null; } flushTable(); };
+  String(md || '').replace(/\r/g, '').split('\n').forEach(line => {
+    const t = line.trim(); let m;
+    if (!t) { flush(); return; }
+    if (/^\|.*\|$/.test(t)) { if (para.length) { out.push('<p>' + inline(para.join(' ')) + '</p>'); para = []; } if (list) { out.push(`</${list}>`); list = null; } (table = table || []).push(t.slice(1, -1).split('|').map(c => c.trim())); return; }
+    if (table) flushTable();
+    if ((m = t.match(/^(#{1,3})\s+(.*)$/))) { flush(); out.push(`<h${m[1].length === 3 ? 3 : 2}>${inline(m[2])}</h${m[1].length === 3 ? 3 : 2}>`); return; }
+    if ((m = t.match(/^(?:[-*]|\d+[.)])\s+(.*)$/))) {
+      const kind = /^\d/.test(t) ? 'ol' : 'ul';
+      if (para.length) { out.push('<p>' + inline(para.join(' ')) + '</p>'); para = []; }
+      if (list !== kind) { if (list) out.push(`</${list}>`); out.push(`<${kind}>`); list = kind; }
+      out.push('<li>' + inline(m[1]) + '</li>'); return;
+    }
+    if (list) { out.push(`</${list}>`); list = null; }
+    para.push(t);
+  });
+  flush();
+  return out.join('');
+}
+function blogToggle(id, what) {
+  const el = document.getElementById(`bq-${what}-${id}`); if (!el) return;
+  el.style.display = el.style.display === 'block' ? 'none' : 'block';
+}
+async function loadBlogQueue() {
+  const wrap = document.getElementById('blog-wrap'); if (!wrap) return;
+  wrap.innerHTML = '<div style="text-align:center;padding:24px;color:var(--muted)"><div class="loader-ring" style="margin:0 auto"></div></div>';
+  const { data, error } = await sb.rpc('admin_blog_queue');
+  if (error) { wrap.innerHTML = '<div class="ks-note" style="padding:12px 0">Could not load: ' + escAttr(error.message) + '</div>'; return; }
+  _blogQueue = Array.isArray(data) ? data : [];
+  if (!_blogQueue.length) { wrap.innerHTML = '<div class="ks-note" style="padding:12px 0">No articles waiting for review.</div>'; loadBlogBadge(); return; }
+  const fmt = d => d ? new Date(d).toLocaleString('en-CA', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
+  const since = d => d ? new Date(d).toLocaleDateString('en-CA', { month: 'short', year: 'numeric' }) : '?';
+  wrap.innerHTML = _blogQueue.map(a => {
+    const id = a.id, words = _blogWords(a.body_md), links = _blogLinks(a.body_md);
+    const outside = links.filter(l => !/^\/|^https:\/\/(www\.)?yoodle\.ca/.test(l.url));
+    const notes = Array.isArray(a.proof_notes) ? a.proof_notes : [];
+    const level = a.proof_level === 'spelling' ? 'spelling &amp; grammar only' : 'spelling, grammar + proofread';
+    const halo = a.proof_count > 0
+      ? `<div class="bq-halo">🤖 <b>AI help used:</b> ${level} · ${a.proof_count}× ${a.proof_model ? '<span class="ks-note">(' + escAttr(a.proof_model) + ')</span>' : ''}
+          ${a.proof_error ? '<div class="ks-note" style="margin-top:4px">Last time Halo didn\'t finish; the writer\'s own text was kept.</div>' : (notes.length ? '<ul>' + notes.map(n => '<li>' + escAttr(n) + '</li>').join('') + '</ul>' : '')}
+          <div class="ks-note" style="margin-top:4px">The writer read and edited Halo's version before sending it.</div></div>`
+      : '<div class="bq-halo">✍️ Sent straight for review (no AI help).</div>';
+    return `<div class="bq-row" id="bq-${id}">
+      <div class="bq-title">${escAttr(a.title)}</div>
+      <div class="bq-desc">${escAttr(a.description || '')}</div>
+      <div class="bq-tags">
+        <span class="bq-tag">📍 ${escAttr(a.place || BLOG_SCOPE[a.scope] || 'No place')}</span>
+        <span class="bq-tag">${escAttr(BLOG_SCOPE[a.scope] || a.scope || '')}</span>
+        ${a.category ? `<span class="bq-tag">${escAttr(BLOG_TOPICS[a.category] || a.category)}</span>` : ''}
+        ${a.service ? `<span class="bq-tag">${escAttr(a.service)}</span>` : ''}
+        <span class="bq-tag">${words.toLocaleString()} words</span>
+        ${outside.length ? `<span class="bq-tag warn">${outside.length} outside link${outside.length > 1 ? 's' : ''}</span>` : ''}
+        ${a.suspended ? '<span class="bq-tag warn">WRITER SUSPENDED</span>' : ''}
+      </div>
+      <div class="bq-who">By <b>${escAttr(a.byline_name || a.author_name || 'Member')}</b>${a.byline_name && a.author_name && a.byline_name !== a.author_name ? ` (writer: ${escAttr(a.author_name)})` : ''}
+        ${a.member_email ? ` · <a href="mailto:${escAttr(a.member_email)}?subject=${encodeURIComponent('Your Yoodle Blog article')}">${escAttr(a.member_email)}</a>` : ''}
+        ${a.author_website ? ` · <a href="${escAttr(a.author_website)}" target="_blank" rel="noopener nofollow">website</a>` : ''}
+        <small>Member since ${escAttr(since(a.member_since))} · sent ${escAttr(fmt(a.submitted_at))}${a.review_note ? ' · last note: ' + escAttr(a.review_note) : ''}</small>
+        ${a.author_bio ? `<small>Bio: ${escAttr(a.author_bio)}</small>` : ''}</div>
+      ${halo}
+      ${links.length ? `<div class="bq-links">Links: ${links.map(l => `<a href="${escAttr(l.url.startsWith('/') ? 'https://yoodle.ca' + l.url : l.url)}" target="_blank" rel="noopener nofollow">${escAttr(l.url)}</a>`).join(' · ')}</div>` : ''}
+      <button class="bq-toggle" onclick="blogToggle('${id}','art')">Read article</button>
+      <div class="bq-article" id="bq-art-${id}"><h2 style="margin-top:0">${escAttr(a.title)}</h2>${_blogMd(a.body_md)}</div>
+      <div class="bq-actions">
+        <label for="bq-slug-${id}">yoodle.ca/blog/</label><input id="bq-slug-${id}" value="${escAttr(a.slug)}" spellcheck="false">
+        <label class="bq-idx"><input type="checkbox" id="bq-idx-${id}" checked> Let Google index this article</label>
+        <button class="ks-btn revive" style="padding:7px 14px;font-size:13px" onclick="blogDecide('${id}','publish')">Publish</button>
+        <button class="ks-btn" style="padding:7px 14px;font-size:13px;background:var(--orange)" onclick="blogDecide('${id}','needs_changes')">Needs changes</button>
+        <button class="ks-btn kill" style="padding:7px 14px;font-size:13px" onclick="blogDecide('${id}','reject')">Reject</button>
+      </div>
+    </div>`;
+  }).join('');
+  loadBlogBadge();
+}
+async function blogDecide(id, decision) {
+  const a = _blogQueue.find(x => x.id === id); if (!a) return;
+  const slug = (document.getElementById('bq-slug-' + id)?.value || '').trim().toLowerCase();
+  if (decision === 'publish' && !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug)) { alert('The web address can only use lowercase letters, numbers and single dashes.'); return; }
+  const cfg = {
+    publish: { title: 'Publish this article?', body: `It goes live at <b>yoodle.ca/blog/${esc(slug)}</b> and the writer gets an email that it's live. ${document.getElementById('bq-idx-' + id)?.checked !== false ? 'Google <b>can index</b> it.' : 'Google <b>won\'t index</b> it (readers can still open it; it stays out of the sitemap).'}`,
+      reason: 'optional', reasonLabel: 'Note to the writer', word: 'PUBLISH', button: 'Publish', danger: false },
+    needs_changes: { title: 'Ask for changes?', body: 'The writer gets an email with your note and can edit and send it again.',
+      reason: 'required', reasonLabel: 'What should they change?', word: 'CHANGES', button: 'Send back to writer', danger: false },
+    reject: { title: 'Reject this article?', body: 'It won\'t be published. The writer gets an email, with your note if you add one.',
+      reason: 'optional', reasonLabel: 'Reason for the writer', word: 'REJECT', button: 'Reject article' }
+  }[decision];
+  const ok = await adminConfirm({ ...cfg, target: '📝 ' + esc(a.title) });
+  if (!ok) return;
+  const index = document.getElementById('bq-idx-' + id)?.checked !== false;   // default: indexed (Roman, 12 Dec)
+  const { data, error } = await sb.rpc('admin_blog_decide', { p_post_id: id, p_decision: decision, p_note: ok.reason, p_slug: decision === 'publish' ? slug : null, p_index: index });
+  if (error) return alert('Error: ' + error.message);
+  if (!data || !data.ok) return alert(data && data.error ? data.error : 'Could not update the article.');
+  adminToast(decision === 'publish' ? (data.indexed === false ? 'Published (not indexed)' : 'Published') : decision === 'needs_changes' ? 'Sent back to the writer' : 'Rejected');
+  if (decision === 'publish' && data.url) window.open(data.url, '_blank', 'noopener');
+  loadBlogQueue();
 }
 
 // ── KILL SWITCHES (27 Nov 2026) ──
