@@ -24,7 +24,7 @@ var YOODI={active:false,online:null,disabled:false,   // disabled: admin kill sw
   DRAFT_KEY:'yoodi_draft_land',BIO_KEY:'yoodi_bio_pending',
   THINK_S:90};          // after this long without a reply, the "thinking" bubble says it's taking longer
 // Links in Yoodi's replies that become buttons: her drafts, and helper / Pro profiles (?helper=<id>[&s=pro])
-var YOODI_LINK_RE=/https:\/\/yoodle\.ca\/\?(?:yoodi_draft=([0-9a-f-]{36})|helper=([0-9a-f-]{36})(&s=pro)?)/gi;
+var YOODI_LINK_RE=/https:\/\/yoodle\.ca\/\?(?:yoodi_draft=([0-9a-f-]{36})|helper=([0-9a-f-]{36})(&s=pro)?|task_id=([0-9a-f-]{36}))/gi;
 
 (function(){ // styles live here so index.html stays untouched
   var css=`
@@ -224,6 +224,7 @@ function yoodiMsgHtml(m,isMe){
   while((match=YOODI_LINK_RE.exec(body))){
     html+=linkify(esc(body.slice(last,match.index)));
     if(match[1])html+=`<button class="yd-draft" onclick="yoodiTakeDraft('${match[1]}')">${isBio?'✨ Open my bio draft':'📝 Open my job, filled in'}</button>`;
+    else if(match[4])html+=`<button class="yd-prof" onclick="yoodiOpenJob('${match[4]}')">View job ›</button>`;
     else html+=`<button class="yd-prof" onclick="yoodiOpenProfile('${match[2]}',${match[3]?'true':'false'})">${match[3]?'View Pro profile':'View profile &amp; message'} ›</button>`;
     last=match.index+match[0].length;
   }
@@ -282,6 +283,8 @@ async function yoodiSend(){
 
 // Helper / Pro intro → their profile, over the chat (openOtherProfile brings the chat back on close)
 function yoodiOpenProfile(id,pro){if(typeof openOtherProfile==='function')openOtherProfile(id,pro?'pro':undefined);}
+// Yoodi job search links (?task_id=): same path as email job links (js/messages.js): my chat on that job, else the job sheet if still open.
+function yoodiOpenJob(id){if(_ydReady()&&typeof openChatFromNotification==='function')openChatFromNotification(id);}
 
 // ---------- drafts (?yoodi_draft=<id>) ----------
 (function(){ // read the link before sign-in (Google sign-in reloads the page), like ?edit= / ?helper=
