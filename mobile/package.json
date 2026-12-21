@@ -6,7 +6,8 @@
     "build": "npm run build:www",
     "build:www": "node scripts/build-www.mjs",
     "sync": "npm run build:www && cap sync",
-    "sync:ios": "npm run build:www && cap sync ios"
+    "sync:ios": "npm run build:www && cap sync ios",
+    "sync:android": "npm run build:www && cap sync android"
   },
   "dependencies": {
     "@capacitor/android": "^8.6.2",

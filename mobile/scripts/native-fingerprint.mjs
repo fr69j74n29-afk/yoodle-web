@@ -29,6 +29,13 @@ function appVersion() {
     const m = pbx.match(/MARKETING_VERSION = ([0-9.]+);/);
     if (!m) throw new Error('MARKETING_VERSION not found in the Xcode project');
     v = m[1];
+    // Android: versionName must be the same app version, so one live-update bundle (min_native) fits both stores
+    const gradle = join(mobile, 'android/app/build.gradle');
+    if (existsSync(gradle)) {
+      const g = readFileSync(gradle, 'utf8').match(/versionName\s+"([0-9.]+)"/);
+      if (!g) throw new Error('versionName not found in android/app/build.gradle');
+      if (g[1] !== v) throw new Error(`Android versionName ${g[1]} doesn't match the iOS MARKETING_VERSION ${v}: set both to the same version`);
+    }
   }
   const [a, b] = v.split('.');
   return `${parseInt(a, 10) || 0}.${parseInt(b, 10) || 0}`;
