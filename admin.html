@@ -1350,6 +1350,10 @@ body::before {
     <div class="section-title lazy-h" onclick="toggleLazy('susp')">SUSPENDED ACCOUNTS <span id="susp-count" style="opacity:.8"></span> <span class="lazy-hint" id="lazy-hint-susp">▸ TAP TO LOAD</span></div>
     <div id="lazy-susp" style="display:none"><div id="suspended-list" class="breakdown-card" style="padding:8px 20px;margin-bottom:28px"></div></div>
 
+    <!-- SHADOWBANNED ACCOUNTS (21 Dec 2026, admin-only RPC admin_list_shadowbanned) -->
+    <div class="section-title lazy-h" onclick="toggleLazy('shadow')">SHADOWBANNED ACCOUNTS <span id="shadow-count" style="opacity:.8"></span> <span class="lazy-hint" id="lazy-hint-shadow">▸ TAP TO LOAD</span></div>
+    <div id="lazy-shadow" style="display:none"><div id="shadow-list" class="breakdown-card" style="padding:8px 20px;margin-bottom:28px"></div></div>
+
     <div class="dash-footer">
       <div class="last-updated" id="last-updated">-</div>
       <button class="btn-out" onclick="signOut()">Sign out</button>
@@ -1455,9 +1459,18 @@ function populateUser(user) {
 // One shared admin_list_suspended() call per refresh (was 4 separate calls: stats, suspended list,
 // recent activity, live conversations). Pass force=true after a change or on ↻ Refresh.
 var _suspCache = null;  // var (not let): no TDZ error if an earlier script block fails
+// Shadow ban (21 Dec 2026): admin_list_shadowbanned() loads with the suspended list, so every place that awaits
+// getSuspended() can also show Shadowban / Lift shadow ban (shadowBtn reads _shadowIds).
+var _shadowRows = [], _shadowIds = new Set();
 function getSuspended(force) {
   if (force || !_suspCache) {
-    _suspCache = sb.rpc('admin_list_suspended').then(r => { if (r.error) _suspCache = null; return r; });
+    _suspCache = Promise.all([
+      sb.rpc('admin_list_suspended'),
+      sb.rpc('admin_list_shadowbanned').then(s => {
+        if (!s.error) { _shadowRows = s.data || []; _shadowIds = new Set(_shadowRows.map(x => x.user_id)); }
+        return s;
+      })
+    ]).then(([r]) => { if (r.error) _suspCache = null; return r; });
   }
   return _suspCache;
 }
@@ -1477,7 +1490,7 @@ function refreshAll() {
 // Regions (+ admin-geo.js ≈300 KB, all profiles + all job locations), onboarding, shares, taps, agency, search
 // load only when their heading is tapped: not on every open of admin.html.
 const LAZY = { blog: loadBlogQueue, blogtraffic: loadBlogTraffic, feedback: loadFeedback, regions: loadRegions, onboard: loadOnboardStats, landing: loadLandingStats, webhits: loadWebHitsStats, referrers: loadReferrerStats, share: loadShareStats, yoodi: loadYoodiStats, tap: loadTapStats, protap: loadProTapStats, agency: loadAgencyStats, search: loadSearchStats, sugg: loadServiceSuggestions,
-  reports: loadReports, support: loadSupport, pros: loadPros, idv: loadIdvList, rtw: loadRtwCats, users: loadRecentUsers, activity: loadRecentActivity, amb: loadAmbassadors, susp: loadSuspended, notify: nfCount };
+  reports: loadReports, support: loadSupport, pros: loadPros, idv: loadIdvList, rtw: loadRtwCats, users: loadRecentUsers, activity: loadRecentActivity, amb: loadAmbassadors, susp: loadSuspended, shadow: loadShadowbanned, notify: nfCount };
 // After an admin action: reload a section only if it's open; a closed one reloads fresh the next time it's opened.
 function lazyReload(k) {
   if (_lazyOpen[k]) return LAZY[k]();
@@ -1906,7 +1919,8 @@ async function loadReports() {
   el.innerHTML = '<div style="text-align:center;padding:16px;color:var(--muted)"><div class="loader-ring" style="margin:0 auto"></div></div>';
   const [{ data, error }, { data: openRows }] = await Promise.all([
     sb.rpc('admin_list_reports', { p_status: reportTab }),
-    sb.rpc('admin_list_reports', { p_status: 'open' })
+    sb.rpc('admin_list_reports', { p_status: 'open' }),
+    getSuspended()   // loads _shadowIds for the Shadowban buttons
   ]);
   const cnt = document.getElementById('rep-open-count');
   if (cnt) cnt.textContent = openRows ? openRows.length : '';
@@ -1926,7 +1940,7 @@ async function loadReports() {
         <span style="display:flex;gap:8px;align-items:center">${statusChip}<span style="font-family:var(--mono);font-size:10px;color:var(--muted)">${esc(timeAgo(r.created_at))}</span></span>
       </div>
       <div style="font-size:13px;color:var(--muted);line-height:1.7">
-        <div><b style="color:var(--text)">Reported:</b> ${esc(r.reported_name || '?')} · ${esc(r.reported_email || '')} · ${r.reported_report_count} report(s)${r.reported_suspended ? ' · <span style="color:var(--pink);font-weight:800">SUSPENDED</span>' : ''}</div>
+        <div><b style="color:var(--text)">Reported:</b> ${esc(r.reported_name || '?')} · ${esc(r.reported_email || '')} · ${r.reported_report_count} report(s)${r.reported_suspended ? ' · <span style="color:var(--pink);font-weight:800">SUSPENDED</span>' : ''}${_shadowIds.has(r.reported_id) ? ' · <span style="color:var(--yellow);font-weight:800">SHADOWBANNED</span>' : ''}</div>
         <div><b style="color:var(--text)">By:</b> ${esc(r.reporter_name || '?')} · ${esc(r.reporter_email || '')}</div>
         ${r.task_title ? `<div><b style="color:var(--text)">Job:</b> ${esc(r.task_title)} (${esc(r.task_status || '')})</div>` : ''}
         ${r.details ? `<div style="margin-top:6px;color:var(--text)">“${esc(r.details)}”</div>` : ''}
@@ -1942,6 +1956,7 @@ async function loadReports() {
         ${protectedIds.has(r.reported_id) ? '' : r.reported_suspended
           ? `<button class="btn-out" style="margin:0" onclick="suspendUser('${r.reported_id}',false)">Unsuspend user</button>`
           : `<button class="btn-out" style="margin:0;color:var(--pink);border-color:rgba(236,72,153,.4)" onclick="suspendUser('${r.reported_id}',true)">Suspend user</button>`}
+        ${shadowBtn(r.reported_id, 'btn-out', 'margin:0')}
       </div>
     </div>`;
   }).join('');
@@ -2061,9 +2076,68 @@ async function suspendUser(userId, suspend) {
 // Suspend / Unsuspend button for activity cards (admin accounts can't be suspended: the RPC refuses)
 function suspendBtn(userId, suspendedIds) {
   if (!userId || protectedIds.has(userId)) return '';
-  return suspendedIds.has(userId)
+  return (suspendedIds.has(userId)
     ? `<button class="btn-admin-msg" onclick="suspendUser('${userId}',false)">Unsuspend</button>`
-    : `<button class="btn-admin-msg btn-admin-danger" onclick="suspendUser('${userId}',true)">⛔ Suspend</button>`;
+    : `<button class="btn-admin-msg btn-admin-danger" onclick="suspendUser('${userId}',true)">⛔ Suspend</button>`) + shadowBtn(userId);
+}
+
+// ── SHADOW BAN (21 Dec 2026) ──
+// The member sees Yoodle as normal, but nothing they do reaches anyone else (messages, jobs, pin, applications,
+// ratings, pushes, emails). Lifting it deletes the messages they sent while shadowbanned. Server: admin_shadowban_user()
+// (supabase/migrations/20261221_001_shadow_ban.sql). _shadowIds is loaded by getSuspended().
+function shadowBtn(userId, cls, style, label) {
+  if (!userId || protectedIds.has(userId)) return '';
+  const on = _shadowIds.has(userId), who = label ? ' ' + label : '';
+  return `<button class="${cls || 'btn-admin-msg'}" style="${style || ''}" onclick="shadowbanUser('${userId}',${!on})">${on ? 'Lift shadow ban' + who : '👻 Shadowban' + who}</button>`;
+}
+async function shadowbanUser(userId, ban) {
+  const name = await _profileName(userId);
+  const held = (_shadowRows.find(x => x.user_id === userId) || {}).held_messages || 0;
+  const ok = await adminConfirm(ban ? {
+    title: 'Shadowban this account?', target: '👤 ' + esc(name),
+    body: 'They <b>won’t be told</b> and Yoodle keeps working for them as normal. But nothing they do reaches anyone else: their <b>messages are never delivered</b> (no push or email), and their <b>map pin, jobs, applications, ratings and reactions are hidden</b> from other members. Messages to the Yoodle team still arrive.<br>Usage data and safety signals are still collected.',
+    reason: 'required', reasonLabel: 'Reason (admins only)',
+    word: 'SHADOWBAN', button: 'Shadowban account'
+  } : {
+    title: 'Lift the shadow ban?', target: '👤 ' + esc(name),
+    body: `Other members can see them again. The <b>${held} message${held === 1 ? '' : 's'}</b> they sent while shadowbanned ${held === 1 ? 'is' : 'are'} <b>deleted</b>, not delivered. Messages from before the ban show again.`,
+    word: 'LIFT', button: 'Lift shadow ban', danger: false
+  });
+  if (!ok) return;
+  const { error } = await sb.rpc('admin_shadowban_user', { p_user_id: userId, p_ban: ban, p_reason: ban ? ok.reason : null });
+  if (error) return alert('Error: ' + error.message);
+  adminToast(ban ? 'Account shadowbanned' : 'Shadow ban lifted');
+  getSuspended(true);
+  lazyReload('reports');
+  lazyReload('shadow');
+  lazyReload('activity');
+  loadStats();   // also reloads Live conversations
+}
+async function loadShadowbanned() {
+  const el = document.getElementById('shadow-list');
+  const cnt = document.getElementById('shadow-count');
+  if (!el) return;
+  el.innerHTML = '<div style="text-align:center;padding:16px;color:var(--muted)"><div class="loader-ring" style="margin:0 auto"></div></div>';
+  const { data, error } = await sb.rpc('admin_list_shadowbanned');
+  if (error) {
+    if (cnt) cnt.textContent = '';
+    el.innerHTML = `<div style="padding:14px 0;color:var(--muted);font-size:13px">Could not load shadowbanned accounts: ${esc(error.message)}</div>`;
+    return;
+  }
+  const rows = data || [];
+  _shadowRows = rows; _shadowIds = new Set(rows.map(x => x.user_id));
+  if (cnt) cnt.textContent = '(' + rows.length + ')';
+  if (!rows.length) { el.innerHTML = '<div style="padding:14px 0;color:var(--muted);font-size:13px">No shadowbanned accounts.</div>'; return; }
+  el.innerHTML = rows.map((u, i) => {
+    const date = u.banned_at ? new Date(u.banned_at).toLocaleString('en-CA', { year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '-';
+    return `<div style="display:flex;justify-content:space-between;align-items:center;gap:16px;padding:12px 0;${i ? 'border-top:1px solid var(--border);' : ''}">
+      <div style="min-width:0">
+        <div style="font-size:14px;font-weight:700;color:var(--text);word-break:break-all">${esc(u.name || '-')} · ${esc(u.email || '-')}</div>
+        <div style="font-size:12.5px;color:var(--muted);margin-top:2px">${esc(u.reason || 'No reason given')} · ${esc(date)} · ${esc(timeAgo(u.banned_at))} · ${u.held_messages} held message${u.held_messages == 1 ? '' : 's'}</div>
+      </div>
+      <button class="btn-out" style="margin:0;white-space:nowrap" onclick="shadowbanUser('${u.user_id}',false)">Lift shadow ban</button>
+    </div>`;
+  }).join('');
 }
 // Cancel a job from Recent Activity / Live conversations (open/claimed → cancelled via admin_remove_task, then reason sent to poster)
 async function adminCancelJob(taskId, title) {
@@ -2399,9 +2473,10 @@ async function loadConvOverview() {
 function convSuspendBtn(userId, name, role, suspendedIds) {
   if (!userId || protectedIds.has(userId)) return '';
   const who = esc(name || role);
-  return suspendedIds.has(userId)
+  return (suspendedIds.has(userId)
     ? `<button class="btn-admin-msg" onclick="suspendUser('${userId}',false)">Unsuspend ${who}</button>`
-    : `<button class="btn-admin-msg btn-admin-danger" onclick="suspendUser('${userId}',true)">⛔ Suspend ${who} <span style="opacity:.75;font-weight:600">(${role})</span></button>`;
+    : `<button class="btn-admin-msg btn-admin-danger" onclick="suspendUser('${userId}',true)">⛔ Suspend ${who} <span style="opacity:.75;font-weight:600">(${role})</span></button>`)
+    + shadowBtn(userId, '', '', who);
 }
 
 // ── HOW NEW MEMBERS JOINED (admin-only RPC over profiles.onboard_path) ──
