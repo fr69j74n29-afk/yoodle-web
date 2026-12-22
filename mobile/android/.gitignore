@@ -99,3 +99,6 @@ app/src/main/assets/public
 app/src/main/assets/capacitor.config.json
 app/src/main/assets/capacitor.plugins.json
 app/src/main/res/xml/config.xml
+
+# Firebase config for Android push (21 Dec 2026): kept out of the public repo; CI writes it from a secret if needed
+app/google-services.json
