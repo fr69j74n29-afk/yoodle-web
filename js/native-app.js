@@ -41,6 +41,8 @@ var AU_EVERY_MS = 10 * 60 * 1000; // resume checks: at most every 10 minutes (Su
   var P = C.Plugins || {};
   var U = P.CapacitorUpdater;
   if (P.App) P.App.addListener('resume', function () { auCheck(false); });
+  // Android back button (21 Dec 2026): with a listener, Android no longer closes the app on its own (iOS has no back button)
+  if (P.App && C.getPlatform && C.getPlatform() === 'android') P.App.addListener('backButton', function () { nativeBack(P.App); });
   if (!U) { auCheck(true); return; }
   AU.plugin = U;
   // First, before anything else can fail: this bundle started fine, keep it.
@@ -54,6 +56,45 @@ var AU_EVERY_MS = 10 * 60 * 1000; // resume checks: at most every 10 minutes (Su
   else auCheck(true);
   auShowVersion();
 })();
+
+// ---- Android back button: close the top sheet, else go back to the map, else leave the app (to the background) ----
+// Sheets are the ones closeAllMemberOverlays() (js/session.js) knows. Those with clean-up of their own use their close
+// function (the chat stops Yoodi / support / contact state, another member's profile reopens the chat it came from).
+// Required screens (Update required, Terms, suspended, choose your area) are never closed by Back: the app goes to the
+// background instead, as it would from the map.
+var NB_SHEETS = '.modal-ov.open,.hs-ov.open,.op-ov.open,.del-ov.open,.live-ov.open,.ref-modal.open,.loc-suggestions.open';
+var NB_CLOSE = {
+  'chat-modal': function () { if (typeof closeChat === 'function') closeChat(); else closeOv('chat-modal'); },
+  'op-modal': function () { if (typeof closeOtherProfile === 'function') closeOtherProfile(); else closeOv('op-modal'); },
+  'report-modal': function () { if (typeof closeReport === 'function') closeReport(); else closeOv('report-modal'); }
+};
+function nbShown(id) { var el = document.getElementById(id); return !!el && el.style.display !== 'none' && getComputedStyle(el).display !== 'none'; }
+function nativeBack(App) {
+  try {
+    var leave = function () { if (App.minimizeApp) App.minimizeApp(); else App.exitApp(); };
+    // 1. Screens the member has to deal with: Back doesn't skip them
+    if (AU.blocked || ['terms-gate', 'suspended-gate', 'home-gate'].some(nbShown)) return leave();
+    // 2. The top open sheet: highest z-index, then the last one in the page
+    var open = Array.prototype.slice.call(document.querySelectorAll(NB_SHEETS));
+    if (open.length) {
+      var top = open.reduce(function (a, b) {
+        var za = parseInt(getComputedStyle(a).zIndex, 10) || 0, zb = parseInt(getComputedStyle(b).zIndex, 10) || 0;
+        return zb >= za ? b : a;
+      });
+      if (NB_CLOSE[top.id]) NB_CLOSE[top.id](); else top.classList.remove('open');
+      return;
+    }
+    // 3. Signed out (landing page): the sign-in sheet, then the guest job form
+    if (document.getElementById('ga-sheet') && document.getElementById('ga-sheet').classList.contains('open')) { closeAuthSheet(); return; }
+    var gp = document.getElementById('ga-post');
+    if (gp && !gp.hidden && typeof closeGuestPost === 'function') { closeGuestPost(); return; }
+    // 4. Another tab: back to the map (or list), Yoodle's home
+    var view = document.querySelector('.app-view.active');
+    if (view && view.id !== 'app-map' && view.id !== 'app-list' && !window._appGuest && typeof nav === 'function') { nav('browse'); return; }
+    // 5. Home already: leave, like other Android apps
+    leave();
+  } catch (e) { console.warn('back button', e); }
+}
 
 function auChannel() {
   try { return localStorage.getItem('yoodle_update_channel') === 'staging' ? 'staging' : 'production'; } catch (e) { return 'production'; }
