@@ -40,7 +40,7 @@ begin
     case when p_tz_offset between -900 and 900 then p_tz_offset end,
     nullif(left(btrim(coalesce(p_language, '')), 35), ''),
     nullif(left(btrim(coalesce(p_screen, '')), 30), ''),
-    case when p_platform in ('web','pwa','ios','android') then p_platform else 'web' end  -- 'android' (21 Dec 2026),
+    case when p_platform in ('web','pwa','ios','android') then p_platform else 'web' end,  -- 'android' (21 Dec 2026)
     case when p_reason in ('signin','daily','changed') then p_reason else 'daily' end,
     case when v_ip ~ '^[0-9a-fA-F:.]{3,45}$' then v_ip::inet end,
     v_ua
