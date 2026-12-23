@@ -17,6 +17,7 @@ create table if not exists public.shadow_banned_users (
   banned_at timestamptz not null default now()
 );
 alter table public.shadow_banned_users enable row level security;
+revoke all on table public.shadow_banned_users from anon, authenticated; -- live already has no grants (checked 23 Dec 2026)
 
 -- For triggers and SECURITY DEFINER code only (no auth context needed)
 create or replace function public._is_shadow_banned(p uuid)
@@ -247,6 +248,7 @@ CREATE OR REPLACE FUNCTION public.send_unread_message_emails()
  RETURNS void
  LANGUAGE plpgsql
  SECURITY DEFINER
+ SET search_path TO 'public' -- added 23 Dec 2026 (site check); every call inside is schema-qualified or built in
 AS $function$
 DECLARE
   r RECORD;
@@ -713,3 +715,8 @@ begin
 end $$;
 revoke all on function public.admin_list_shadowbanned() from public, anon;
 grant execute on function public.admin_list_shadowbanned() to authenticated;
+
+-- Follow-up, 23 Dec 2026 (site check on PR #66): the live send_unread_message_emails had no search_path (copied from
+-- the live definition above). Run once on the live database; the CREATE above already includes it for fresh installs:
+--   alter function public.send_unread_message_emails() set search_path = public;
+-- Check: select proconfig from pg_proc where proname = 'send_unread_message_emails';  → {search_path=public}
