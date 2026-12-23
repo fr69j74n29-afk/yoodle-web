@@ -71,6 +71,9 @@ function _iapProduct(){
     .catch(e=>{console.warn('iap products',e);_iapProd=null;return null;});
   return _iapProd;
 }
+// Map "Stay safe" card in the app (22 Dec 2026, Roman): index.html hides it in the app unless <html> has .iap-idv, added here
+// once the store returns the product. App 1.0 (no plugin) and storefronts without the product never get the class.
+if(_iap())_iapProduct().then(p=>{if(p)document.documentElement.classList.add('iap-idv');});
 let _idvRow=null;
 async function loadIdvRow(){
   const pid=myProfileId||me?.id;
