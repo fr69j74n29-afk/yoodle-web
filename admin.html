@@ -1445,10 +1445,10 @@ async function checkAdmin(user) {
 // ── POPULATE USER UI ──
 function populateUser(user) {
   const name = user.user_metadata?.full_name || user.email?.split('@')[0] || 'Admin';
-  const avatar = user.user_metadata?.avatar_url;
+  const pic = user.user_metadata?.avatar_url, avatar = typeof pic === 'string' && /^https:\/\//i.test(pic) ? pic : '';
   const avEl = document.getElementById('dash-avatar');
   if (avatar) {
-    avEl.innerHTML = `<img src="${avatar}" alt="">`;
+    const im = new Image(); im.alt = ''; im.src = avatar; avEl.replaceChildren(im);
   } else {
     avEl.textContent = name[0].toUpperCase();
   }
@@ -2869,7 +2869,7 @@ async function _actJobsHtml(suspendedIds) {
     return `<div class="activity-card">
       <div class="ac-top">
         <div class="ac-title">${esc(j.title || 'Untitled')}</div>
-        <span class="ac-badge ${statusClass}">${statusClass}</span>
+        <span class="ac-badge ${esc(statusClass)}">${esc(statusClass)}</span>
       </div>
       <div class="ac-meta">
         <span>👤 ${esc(poster.name || 'Unknown')}</span>
@@ -2912,7 +2912,7 @@ async function _actRequestsHtml(suspendedIds) {
     return `<div class="activity-card">
       <div class="ac-top">
         <div class="ac-title">${esc(r.title || 'Help request')}</div>
-        <span class="ac-badge ${statusClass}">${statusClass}</span>
+        <span class="ac-badge ${esc(statusClass)}">${esc(statusClass)}</span>
       </div>
       <div class="ac-meta">
         <span>👤 ${esc(from.name || 'Unknown')} → 🙋 ${esc(to.name || 'Unknown')}</span>
@@ -2947,8 +2947,8 @@ async function _actHelpersHtml(suspendedIds) {
     helpers.forEach(h => { const l = by[h.id] || {}; h.helper_address = l.helper_address || null; h.phone = l.phone || null; });
   } catch (e) {}
   return helpers.map(h => {
-    const color = h.avatar_color || '#9B59D4';
-    const initial = (h.name || '?')[0].toUpperCase();
+    const color = /^#[0-9a-f]{3,8}$/i.test(h.avatar_color || '') ? h.avatar_color : '#9B59D4';
+    const initial = esc((h.name || '?')[0].toUpperCase());
     const about = h.helper_bio || h.bio;
     const cats = (h.helper_categories || []).join(' · ');
     return `<div class="activity-card">
@@ -2993,8 +2993,8 @@ function renderAmbCard(a) {
   return `<div class="activity-card" id="amb-${a.id}">
     <div class="ac-top">
       <div class="ac-title">${esc(a.name)}</div>
-      <span class="ac-badge ${tierClass}">${a.tier}</span>
-      <span class="ac-badge ${statusClass}">${statusClass}</span>
+      <span class="ac-badge ${esc(tierClass)}">${esc(a.tier || '')}</span>
+      <span class="ac-badge ${esc(statusClass)}">${esc(statusClass)}</span>
     </div>
     <div class="ac-meta">
       <span>📧 ${esc(a.email)}</span>
@@ -3252,11 +3252,11 @@ async function loadBlogQueue() {
       </div>
       <div class="bq-who">By <b>${escAttr(a.byline_name || a.author_name || 'Member')}</b>${a.byline_name && a.author_name && a.byline_name !== a.author_name ? ` (writer: ${escAttr(a.author_name)})` : ''}
         ${a.member_email ? ` · <a href="mailto:${escAttr(a.member_email)}?subject=${encodeURIComponent('Your Yoodle Blog article')}">${escAttr(a.member_email)}</a>` : ''}
-        ${a.author_website ? ` · <a href="${escAttr(a.author_website)}" target="_blank" rel="noopener nofollow">website</a>` : ''}
+        ${/^https?:\/\//i.test(a.author_website || '') ? ` · <a href="${escAttr(a.author_website)}" target="_blank" rel="noopener nofollow">website</a>` : ''}
         <small>Member since ${escAttr(since(a.member_since))} · sent ${escAttr(fmt(a.submitted_at))}${a.review_note ? ' · last note: ' + escAttr(a.review_note) : ''}</small>
         ${a.author_bio ? `<small>Bio: ${escAttr(a.author_bio)}</small>` : ''}</div>
       ${halo}
-      ${links.length ? `<div class="bq-links">Links: ${links.map(l => `<a href="${escAttr(l.url.startsWith('/') ? 'https://yoodle.ca' + l.url : l.url)}" target="_blank" rel="noopener nofollow">${escAttr(l.url)}</a>`).join(' · ')}</div>` : ''}
+      ${links.length ? `<div class="bq-links">Links: ${links.map(l => !/^(https?:\/\/|\/)/i.test(l.url) ? escAttr(l.url) : `<a href="${escAttr(l.url.startsWith('/') ? 'https://yoodle.ca' + l.url : l.url)}" target="_blank" rel="noopener nofollow">${escAttr(l.url)}</a>`).join(' · ')}</div>` : ''}
       <button class="bq-toggle" onclick="blogToggle('${id}','art')">Read article</button>
       <div class="bq-article" id="bq-art-${id}"><h2 style="margin-top:0">${escAttr(a.title)}</h2>${_blogMd(a.body_md)}</div>
       <div class="bq-actions">

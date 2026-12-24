@@ -126,8 +126,8 @@ async function setAvatar(){
   if(!me)return;
   const av=document.getElementById('top-av');
   if(!av)return;
-  const url=me.user_metadata?.avatar_url;
-  if(url){av.innerHTML=`<img src="${url}" alt="" style="width:100%;height:100%;object-fit:cover">`;return;}
+  const pic=avatarImg(me.user_metadata?.avatar_url);
+  if(pic){av.innerHTML=pic;return;}
   if(sb){
     const{data}=await sb.from('profiles').select('name,avatar_color').eq('id',myProfileId||me.id).maybeSingle();
     const name=data?.name||me.email?.split('@')[0]||'Y';
