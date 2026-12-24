@@ -26,6 +26,12 @@ function hasOutsideLink(s){return(String(s||'').match(/(https?:\/\/|www\.)[^\s<>
 function linkify(s){return s.replace(/(https?:\/\/[^\s<&]+(?:&amp;[^\s<&]+)*|www\.[^\s<&]+(?:&amp;[^\s<&]+)*)/gi,function(url){const href=url.startsWith('www.')?'https://'+url:url;return'<a href="'+href+'" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline;word-break:break-all">'+url+'</a>';});}
 // Avatar standard: black fill, white border, white initial: everywhere except map pins.
 // Signature unchanged for call-site compatibility; color/border params are intentionally ignored.
+// The account's own picture as an <img>, or '' if there's none. The address comes from account data that a member can change,
+// so only https addresses, always escaped.
+function avatarImg(url){
+  if(typeof url!=='string'||!/^https:\/\//i.test(url))return '';
+  return `<img src="${esc(url)}" alt="" style="width:100%;height:100%;object-fit:cover">`;
+}
 function avatarCircle(name,color,size='36px',fontSize='14px',border=true,bg='#5C8A6A'){
   const initial=((name||'?')[0]).toUpperCase();
   return`<div style="width:${size};height:${size};border-radius:50%;background:${bg};border:1.5px solid #fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:${fontSize};color:#fff;flex-shrink:0;font-family:'Nunito',sans-serif">${esc(initial)}</div>`;
