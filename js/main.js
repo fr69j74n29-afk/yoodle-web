@@ -9,6 +9,7 @@ window.addEventListener('DOMContentLoaded', () => {
   const _notifConvId = _notifParams.get('conv_id');
   const _chatId = _notifParams.get('chat_id'); // new chat (js/new-chats.js)
   const _refCode = _notifParams.get('ref');
+  if(window.cnLand)cnLand(_notifParams.get('connect')); // invitation link or QR code (js/connect.js)
   const _openEmail = _notifParams.get('open')==='email-settings';
   // Email/push "Keep my job up" / "Keep me listed" one-tap renew link: ?renew={token}. Handled after sb is created.
   const _renewTok = _notifParams.get('renew');
@@ -106,6 +107,7 @@ window.addEventListener('DOMContentLoaded', () => {
       if(window.trackLandingVisit)trackLandingVisit(); // landing visitors → sign-in rate (js/landing-visits.js); app guests never see the landing page
       if(window.guestPreviewInit)guestPreviewInit();
     }
+    if(window.cnGuest)cnGuest(); // came from an invitation: "Roman invited you to connect" (js/connect.js)
     // Signed out and came from the expiry email: edit → ask to sign in; post → open the guest post form
     try{
       const d=JSON.parse(localStorage.getItem('yoodle_job_land')||'null');

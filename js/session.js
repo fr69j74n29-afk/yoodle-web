@@ -95,6 +95,7 @@ async function showApp(){
   loadPoints();
   loadNotifications(); // bell count in the top bar
   if(window.ncInit)ncInit(); // new chats, if switched on for this member (js/new-chats.js)
+  if(window.cnResume)cnResume(); // opened an invitation or scanned a QR code (?connect=, js/connect.js)
   if(window._openBell){window._openBell=false;openNotifications();} // tapped an admin notification push (?nt=1, js/main.js)
   setTimeout(async()=>{
     let tid=window._pendingNotifTaskId||null;
