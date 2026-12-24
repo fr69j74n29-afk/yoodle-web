@@ -200,7 +200,7 @@ function oneSignalLogout(){
   if(IS_NATIVE){try{npLogout();}catch(e){}return;} // app: native SDK (js/native-push.js)
   try{if(oneSignalReady&&window.OneSignalDeferred)window.OneSignalDeferred.push(async(os)=>{try{await os.logout();}catch(e){}});}catch(e){}
 }
-async function signOut(){oneSignalLogout();if(window.ctReset)ctReset(); // Contacts tab (js/contacts.js)
+async function signOut(){oneSignalLogout();if(window.ctReset)ctReset(); // Contacts (js/contacts.js)
   tabClearAll(); // saved Messages / Activity lists (js/core-state.js): the next person on this phone never sees them
   // scope 'local' (20 Dec 2026): ends only this device's session. Supabase's default ('global') also signed the member out
   // of the iOS app and every other device. Account deletion (js/settings.js) keeps the global sign-out on purpose.
