@@ -1284,6 +1284,7 @@ body.theme-sage-dark .safety-tip{--tip-bg:#2A2110;--tip-bd:#5A4520;--tip-tx:#F0C
         <div class="section-h" style="margin-bottom:0">Messages</div>
         <div style="display:flex;align-items:center;gap:8px">
         <button class="vw-btn sh-btn" id="sh-btn" onclick="openShieldPanel()" aria-label="Yoodle Shield: messages held for review"><span id="sh-ic" aria-hidden="true"></span><span id="sh-n">0</span></button>
+        <button class="theme-btn ct-btn" id="ct-btn" onclick="ctOpen()" aria-label="Contacts" title="Contacts"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6z"/><path d="M3 7.5h3M3 12h3M3 16.5h3"/><circle cx="13" cy="10" r="2.3"/><path d="M9.3 16.5a3.8 3.8 0 0 1 7.4 0"/></svg><span class="nt-badge" id="ct-badge"></span></button><!-- js/contacts.js, shown where the new chats are on -->
         <button class="theme-btn nt-btn" id="nt-btn" onclick="openNotifications()" aria-label="Notifications" title="Notifications">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
           <span class="nt-badge" id="nt-badge"></span>
@@ -1291,6 +1292,17 @@ body.theme-sage-dark .safety-tip{--tip-bg:#2A2110;--tip-bd:#5A4520;--tip-tx:#F0C
         </div>
       </div>
       <div id="conversations-list"><div class="loading"><div class="spinner"></div></div></div>
+    </div>
+  </div>
+
+  <!-- CONTACTS SCREEN (js/contacts.js): opened from the address-book icon in Messages -->
+  <div class="app-view" id="app-contacts">
+    <div class="myjobs-inner">
+      <div class="ct-head">
+        <button class="ct-back" onclick="nav('messages')" aria-label="Back to Messages"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+        <div class="section-h" style="margin-bottom:0">Contacts</div>
+      </div>
+      <div id="ct-list"></div>
     </div>
   </div>
 
@@ -1905,13 +1917,13 @@ body.theme-sage-dark .safety-tip{--tip-bg:#2A2110;--tip-bd:#5A4520;--tip-tx:#F0C
 <script src="js/navigation.js?v=20261206a"></script>
 <script src="js/landing.js?v=20261212b"></script>
 <script src="js/guest-map.js?v=20261212a"></script>
-<script src="js/auth.js?v=20261220a"></script>
+<script src="js/auth.js?v=20261223s"></script>
 <script src="js/settings.js?v=20261202a"></script>
 <script src="js/tutor-link.js?v=20261125a"></script>
-<script src="js/notifications.js?v=20261206a"></script>
+<script src="js/notifications.js?v=20261223s"></script>
 <script src="js/session.js?v=20261223n"></script>
 <script src="js/push-web.js?v=20261130a"></script>
-<script src="js/realtime.js?v=20261223n"></script>
+<script src="js/realtime.js?v=20261223s"></script>
 <script src="js/job-detail.js?v=20261201d"></script>
 <script src="js/job-expiry.js?v=20261201d"></script>
 <script src="js/job-post.js?v=20261201d"></script>
@@ -1920,7 +1932,8 @@ body.theme-sage-dark .safety-tip{--tip-bg:#2A2110;--tip-bd:#5A4520;--tip-tx:#F0C
 <script src="js/profile.js?v=20261201b"></script>
 <script src="js/messages.js?v=20261223r"></script>
 <script src="js/chat.js?v=20261223n"></script>
-<script src="js/new-chats.js?v=20261223p"></script>
+<script src="js/new-chats.js?v=20261223s"></script>
+<script src="js/contacts.js?v=20261223s"></script>
 <script src="js/reactions.js?v=20261125a"></script>
 <script src="js/id-verification.js?v=20261213b"></script>
 <script src="js/ready-to-work.js?v=20261201d"></script>

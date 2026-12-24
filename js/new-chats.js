@@ -33,7 +33,9 @@ function ncInit(){
   NC.ready=sb.rpc('new_chats_enabled').then(({data,error})=>{
     if(NC.owner!==pid)return; // signed out or switched account meanwhile
     NC.on=!error&&data===true;
+    if(window.ctBadge)ctBadge(); // address-book icon (js/contacts.js)
     if(!NC.on)return;
+    if(window.ctRefresh)ctRefresh();
     tabDirty('messages');refreshUnreadCount(); // the list may have loaded before the answer came
     if(document.getElementById('app-messages')?.classList.contains('active'))loadMessages();
   },()=>{});
@@ -43,6 +45,7 @@ function ncReset(){
   ncOnClose();
   Object.keys(NC.live).forEach(_ncStopLive);
   NC.on=false;NC.ready=null;NC.owner=null;NC.rows=[];
+  if(window.ctReset)ctReset(); // js/contacts.js
 }
 
 // ---------- list and unread dot ----------
@@ -105,8 +108,9 @@ function _ncMenu(){
   b.textContent=NC.chat.muted?'Unmute':'Mute';
 }
 
-async function ncOpen(id){
-  const row=NC.rows.find(c=>c.chat_id===id);
+// fallback: the row to use if the chat isn't listed (opened from Contacts, js/contacts.js)
+async function ncOpen(id,fallback){
+  const row=NC.rows.find(c=>c.chat_id===id)||fallback;
   if(!row||!sb||!me)return;
   if(window.ctChatReset)ctChatReset();
   if(window.yoodiOnClose)yoodiOnClose();
