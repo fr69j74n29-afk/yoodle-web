@@ -103,7 +103,9 @@ function _nativeAuthStorage(){
   });
 }
 // App only: finish sign-in when Supabase redirects to ca.yoodle.app://auth (app already open, or launched by the link).
-// ?code= → PKCE exchange; #access_token= (older links) → setSession. onAuthStateChange then starts the app as on the website.
+// Only ?code= is accepted: it works just on the phone that asked for it (PKCE, see createClient in js/main.js).
+// Don't add other kinds of sign-in link here (24 Dec 2026).
+// onAuthStateChange then starts the app as on the website.
 function _nativeAuthInit(){
   const P=window.Capacitor.Plugins;
   if(!P||!P.App)return;
@@ -128,8 +130,7 @@ function _nativeAuthInit(){
     if(err)return toast('❌ '+err);
     const code=q.get('code');
     if(code){const{error}=await sb.auth.exchangeCodeForSession(code);if(error)toast('❌ '+error.message);return;}
-    const at=h.get('access_token'),rt=h.get('refresh_token');
-    if(at&&rt){const{error}=await sb.auth.setSession({access_token:at,refresh_token:rt});if(error)toast('❌ '+error.message);}
+    toast('This sign-in link doesn\'t work in the app. Use the 6-digit code from the email');
   };
   P.App.addListener('appUrlOpen',e=>handle(e&&e.url));
   if(P.App.getLaunchUrl)P.App.getLaunchUrl().then(r=>handle(r&&r.url,true)).catch(()=>{});
