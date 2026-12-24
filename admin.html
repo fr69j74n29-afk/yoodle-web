@@ -5,7 +5,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Yoodle · Internal Dashboard</title>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.5.1/chart.umd.min.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
@@ -1152,6 +1152,10 @@ body::before {
       <div id="conv-rows" style="display:none;margin-top:12px"></div>
     </div>
 
+    <!-- NEW CHATS (23 Dec 2026, Yoodle Connect): chats between contacts, without a job. admin_new_chats() (is_admin checked in the database). -->
+    <div class="section-title lazy-h" onclick="toggleLazy('newchats')">NEW CHATS <span class="lazy-hint" id="lazy-hint-newchats">▸ TAP TO LOAD</span></div>
+    <div id="lazy-newchats" style="display:none"><div id="nc-wrap" class="breakdown-card" style="padding:8px 20px;margin-bottom:28px"></div></div>
+
     <!-- KILL SWITCHES (27 Nov 2026, Rhea): feature_flags via admin_feature_flags() / admin_set_feature_flag().
          Yoodi off: hidden in the app and on the site (newer code), and the database refuses messages to and from her
          and her drafts (all builds). Migration 20261127_005. -->
@@ -1489,7 +1493,7 @@ function refreshAll() {
 // ── TAP-TO-LOAD SECTIONS (15 Oct 2026) ──
 // Regions (+ admin-geo.js ≈300 KB, all profiles + all job locations), onboarding, shares, taps, agency, search
 // load only when their heading is tapped: not on every open of admin.html.
-const LAZY = { blog: loadBlogQueue, blogtraffic: loadBlogTraffic, feedback: loadFeedback, regions: loadRegions, onboard: loadOnboardStats, landing: loadLandingStats, webhits: loadWebHitsStats, referrers: loadReferrerStats, share: loadShareStats, yoodi: loadYoodiStats, tap: loadTapStats, protap: loadProTapStats, agency: loadAgencyStats, search: loadSearchStats, sugg: loadServiceSuggestions,
+const LAZY = { newchats: loadNewChats, blog: loadBlogQueue, blogtraffic: loadBlogTraffic, feedback: loadFeedback, regions: loadRegions, onboard: loadOnboardStats, landing: loadLandingStats, webhits: loadWebHitsStats, referrers: loadReferrerStats, share: loadShareStats, yoodi: loadYoodiStats, tap: loadTapStats, protap: loadProTapStats, agency: loadAgencyStats, search: loadSearchStats, sugg: loadServiceSuggestions,
   reports: loadReports, support: loadSupport, pros: loadPros, idv: loadIdvList, rtw: loadRtwCats, users: loadRecentUsers, activity: loadRecentActivity, amb: loadAmbassadors, susp: loadSuspended, shadow: loadShadowbanned, notify: nfCount };
 // After an admin action: reload a section only if it's open; a closed one reloads fresh the next time it's opened.
 function lazyReload(k) {
@@ -1942,7 +1946,7 @@ async function loadReports() {
       <div style="font-size:13px;color:var(--muted);line-height:1.7">
         <div><b style="color:var(--text)">Reported:</b> ${esc(r.reported_name || '?')} · ${esc(r.reported_email || '')} · ${r.reported_report_count} report(s)${r.reported_suspended ? ' · <span style="color:var(--pink);font-weight:800">SUSPENDED</span>' : ''}${_shadowIds.has(r.reported_id) ? ' · <span style="color:var(--yellow);font-weight:800">SHADOWBANNED</span>' : ''}</div>
         <div><b style="color:var(--text)">By:</b> ${esc(r.reporter_name || '?')} · ${esc(r.reporter_email || '')}</div>
-        ${r.task_title ? `<div><b style="color:var(--text)">Job:</b> ${esc(r.task_title)} (${esc(r.task_status || '')})</div>` : ''}
+        ${r.task_title ? `<div><b style="color:var(--text)">${r.task_id ? 'Job' : 'Chat'}:</b> ${esc(r.task_title)}${r.task_status ? ` (${esc(r.task_status)})` : ''}</div>` : ''}
         ${r.details ? `<div style="margin-top:6px;color:var(--text)">“${esc(r.details)}”</div>` : ''}
         ${r.admin_note ? `<div style="margin-top:6px"><b style="color:var(--text)">Note:</b> ${esc(r.admin_note)}</div>` : ''}
       </div>
@@ -2468,6 +2472,25 @@ async function loadConvOverview() {
       </div>
     </div>`;
   }).join('') : '<div style="color:var(--muted);font-size:12px">No live conversations.</div>';
+}
+// ── NEW CHATS (Yoodle Connect): admin_new_chats() with the last 2 messages of each, newest first ──
+async function loadNewChats() {
+  const wrap = document.getElementById('nc-wrap'); if (!wrap) return;
+  wrap.innerHTML = '<div style="text-align:center;padding:16px"><div class="loader-ring" style="margin:0 auto"></div></div>';
+  const [{ data, error }, { data: suspRows }] = await Promise.all([sb.rpc('admin_new_chats', { p_limit: 100 }), getSuspended()]);
+  if (error) { wrap.innerHTML = `<div class="ks-note" style="padding:12px 0">Could not load: ${esc(error.message)}</div>`; return; }
+  const susp = new Set((suspRows || []).map(x => x.user_id)), rows = data.rows || [];
+  if (!rows.length) { wrap.innerHTML = '<div class="ks-note" style="padding:12px 0">No new chats yet.</div>'; return; }
+  wrap.innerHTML = `<div class="ks-note" style="padding:12px 0">${data.total} chat${data.total === 1 ? '' : 's'} · ${data.recent7} active in the last 7 days</div>` + rows.map(r => {
+    const m = r.members || [], who = m.map(x => esc(x.name || '?')).join(r.kind === 'direct' ? ' ↔ ' : ', ');
+    const hist = (r.last2 || []).map(x => `<div style="font-size:12.5px;line-height:1.5;padding:3px 0;color:var(--text)"><b>${esc(x.sender || '?')}:</b> ${esc(x.body || '')} <span style="font-family:var(--mono);font-size:10px;color:var(--muted)">${esc(timeAgo(x.at))}</span></div>`).join('');
+    return `<div style="padding:10px 0;border-top:1px solid var(--border);font-size:12.5px">
+      <div style="font-weight:700;color:var(--text)">${r.name ? esc(r.name) + ': ' : ''}${who}</div>
+      <div style="color:var(--muted)">${r.msgs} msg${r.msgs === 1 ? '' : 's'} · ${r.last_msg ? 'last ' + esc(timeAgo(r.last_msg)) : 'no messages yet'}</div>
+      ${hist ? `<div style="margin-top:6px;padding:6px 10px;background:var(--surface2);border-radius:8px">${hist}</div>` : ''}
+      <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">${m.filter(x => x.status === 'active').map(x => convSuspendBtn(x.id, x.name, 'member', susp)).join('')}</div>
+    </div>`;
+  }).join('');
 }
 // Suspend / Unsuspend button for one side of a live conversation (admin accounts are refused by the RPC)
 function convSuspendBtn(userId, name, role, suspendedIds) {
@@ -3349,7 +3372,9 @@ async function blogDecide(id, decision) {
 const KS_INFO = {
   yoodi: { name: 'Yoodi', on: 'On: members can chat with Yoodi.',
            off: 'Off: Yoodi is hidden in the app and on the site, and nobody can message her (her replies are stopped too). Members see Contact support in her place.' },
-  ready_to_work: { name: 'Ready to work', on: 'On.', off: 'Off.' }
+  ready_to_work: { name: 'Ready to work', on: 'On.', off: 'Off.' },
+  new_chats: { name: 'New chats', on: 'On: contacts can message each other without a job.', off: 'Off: only test accounts can use the new chats. Nothing is deleted.',
+               warn: 'Turn this on only when the new chats are on yoodle.ca and in the app.' }
 };
 async function loadKillSwitches() {
   const wrap = document.getElementById('ks-wrap'); if (!wrap) return;
@@ -3366,7 +3391,7 @@ async function loadKillSwitches() {
 }
 async function toggleKillSwitch(key, enable) {
   const i = KS_INFO[key] || { name: key };
-  if (!confirm(enable ? `Turn ${i.name} back on for everyone?` : `Turn ${i.name} OFF for everyone?\n\n${i.off || ''}`)) return;
+  if (!confirm(enable ? `Turn ${i.name} on for everyone?${i.warn ? '\n\n' + i.warn : ''}` : `Turn ${i.name} OFF for everyone?\n\n${i.off || ''}`)) return;
   const { error } = await sb.rpc('admin_set_feature_flag', { p_key: key, p_enabled: enable });
   if (error) { alert('Could not change it: ' + error.message); return; }
   loadKillSwitches();

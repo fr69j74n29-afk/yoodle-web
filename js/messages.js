@@ -9,14 +9,14 @@ async function loadMessages(){
   tabBegin('messages',el); // last list stays on screen while this reloads (js/core-state.js)
   const lid=tabCache.messages.seq;
 
-  let{data,error}=await sb.rpc('get_conversations',{user_id:pid});
+  let[{data,error},nc]=await Promise.all([sb.rpc('get_conversations',{user_id:pid}),window.ncRows?ncRows():[]]); // nc: new chats (js/new-chats.js), [] while switched off
   if(!tabCurrent('messages',lid))return; // a newer load started meanwhile: its result wins
   if(error){tabError('messages',el,emptyState('😕','Error loading messages',esc(error.message)));return;}
   data=data||[];
-  tabCache.messages.sig=tabConvSig(data); // all rows, as refreshUnreadCount() compares (js/core-state.js)
+  tabCache.messages.sig=tabConvSig(data)+(nc.length?ncSig(nc):''); // all rows, as refreshUnreadCount() compares (js/core-state.js)
   data=convReachable(data); // Yoodi switched off by an admin (js/yoodi.js): her chat isn't listed or counted
   // nav dot from the same data, every listed chat counted (contact chats too). Set before the "no chats" return, or a stale dot stays on.
-  _setMessageBadge(data.some(c=>c.has_unread));
+  _setMessageBadge(data.some(c=>c.has_unread)||nc.some(c=>c.has_unread));
 
   // Contact chats (task_type 'direct') aren't in Chats: they're shown in the Contacts tab (js/contacts.js), which
   // loads its friend list only when tapped (Rhea, 27 Nov; idea board #9). task_type comes from get_conversations
@@ -32,9 +32,9 @@ async function loadMessages(){
     ctSetChats(data.filter(isDirect)); // last message + unread for each contact, and the Contacts tab dot
     data=data.filter(t=>!isDirect(t));
   }
-  if(!data.length){tabShow('messages',el,emptyState('💬','No conversations yet',window.ctSetChats?'Express interest in a job to start messaging. Chats with your contacts are under Contacts.':'Express interest in a job to start messaging'));return;}
+  if(!data.length&&!nc.length){tabShow('messages',el,emptyState('💬','No conversations yet',window.ctSetChats?'Express interest in a job to start messaging. Chats with your contacts are under Contacts.':'Express interest in a job to start messaging'));return;}
 
-  const html=data.map(t=>{
+  const rows=data.map(t=>{
     const isPoster=t.poster_id===pid;
     const otherName=t.other_name||'Someone';
     const title=t.title;
@@ -52,7 +52,7 @@ async function loadMessages(){
       else if(window.supportOwnsChat&&supportOwnsChat(t.poster_id,t.other_id,t.title)) statusTag=''; // Contact support (js/support-chat.js)
       else if(t.app_status==='assigned'||t.task_status==='claimed') statusTag=`<span style="font-size:11.5px;color:var(--teal);font-weight:800;margin-left:6px">Assigned</span>`;
     }
-    return `<div class="conv-row" style="${rowBg}" data-conv="${t.conversation_id}" data-task="${t.task_id}" data-poster="${t.poster_id}" data-other="${t.other_id||''}" onclick="openChat('${t.task_id}','${escJs(title)}','${escJs(otherName)}','${t.poster_id}','${t.other_id||''}','${otherRating||''}','${t.conversation_id}')">
+    return{at:t.last_msg_created_at,html:`<div class="conv-row" style="${rowBg}" data-conv="${t.conversation_id}" data-task="${t.task_id}" data-poster="${t.poster_id}" data-other="${t.other_id||''}" onclick="openChat('${t.task_id}','${escJs(title)}','${escJs(otherName)}','${t.poster_id}','${t.other_id||''}','${otherRating||''}','${t.conversation_id}')">
       ${window.yoodiAvatar&&yoodiOwnsChat(t.poster_id,t.other_id)?yoodiAvatar():window.supportAvatar&&supportOwnsChat(t.poster_id,t.other_id,t.title)?supportAvatar():window.teamAvatar&&teamOwnsChat(t.other_id)?teamAvatar():avatarCircle(otherName,null,'28px','12px')}
       <div class="conv-body">
         <div class="conv-top">
@@ -62,8 +62,9 @@ async function loadMessages(){
         <div class="conv-title" style="display:flex;align-items:center;gap:4px">${esc(t.title)}${statusTag}</div>
         <div class="conv-preview" style="${isUnread?'color:var(--text);font-weight:800':'color:#666'}">${preview}</div>
       </div>
-    </div>`;
-  }).join('');
+    </div>`};
+  });
+  const html=window.ncMerge?ncMerge(rows,nc):rows.map(r=>r.html).join(''); // one inbox: new chats among the job chats, newest first
   if(tabShow('messages',el,html)&&window.swInit)swInit(el); // redraw only if changed; swipe-left actions (js/swipe-actions.js)
 }
 
@@ -73,9 +74,11 @@ let activeChatTaskId=null, activeChatPosterId=null, activeChatDoerId=null, activ
 let activeChatSafetyTip=false;
 const SAFETY_KEY='yoodle_safety_seen_v2';
 function _tipSeen(cid){try{return (JSON.parse(localStorage.getItem(SAFETY_KEY)||'[]')||[]).includes(cid);}catch(e){return false;}}
+function _tipChat(){return activeChatConvId||(window.ncChatId?ncChatId():null);} // the chat on screen: a job chat or a new chat (js/new-chats.js)
 function dismissSafetyTip(){
-  if(!activeChatConvId)return;
-  try{let a=JSON.parse(localStorage.getItem(SAFETY_KEY)||'[]')||[];if(!a.includes(activeChatConvId))a.push(activeChatConvId);localStorage.setItem(SAFETY_KEY,JSON.stringify(a.slice(-200)));}catch(e){}
+  const cid=_tipChat();
+  if(!cid)return;
+  try{let a=JSON.parse(localStorage.getItem(SAFETY_KEY)||'[]')||[];if(!a.includes(cid))a.push(cid);localStorage.setItem(SAFETY_KEY,JSON.stringify(a.slice(-200)));}catch(e){}
   loadChatMessages(true);
 }
 // Profile → ID verification (the block shows the right state, incl. verified). Used by the chat card ("get yours") and the map "Stay safe" card.
@@ -87,13 +90,14 @@ function openIdvFromChat(){closeChat();openIdvFromMap();}
 // "get yours": website, and the app where the ID check can be bought in it (html.iap-idv, js/id-verification.js; 23 Dec 2026).
 function safetyTipHtml(){
   if(!activeChatSafetyTip)return'';
-  if(_tipSeen(activeChatConvId))return`<div class="safety-mini" style="text-align:center;margin:0 0 14px"><span style="display:inline-block;font-size:12.5px;color:var(--muted);font-weight:700;background:var(--surface2);padding:5px 14px;border-radius:100px">🛡️ Ask for ID verification${IS_NATIVE&&!document.documentElement.classList.contains('iap-idv')?'':' or <button class="st-link" onclick="openIdvFromChat()">get yours</button>'} · <button class="st-link st-rep2" onclick="reportFromChat()">Report</button></span></div>`;
+  if(_tipSeen(_tipChat()))return`<div class="safety-mini" style="text-align:center;margin:0 0 14px"><span style="display:inline-block;font-size:12.5px;color:var(--muted);font-weight:700;background:var(--surface2);padding:5px 14px;border-radius:100px">🛡️ Ask for ID verification${IS_NATIVE&&!document.documentElement.classList.contains('iap-idv')?'':' or <button class="st-link" onclick="openIdvFromChat()">get yours</button>'} · <button class="st-link st-rep2" onclick="reportFromChat()">Report</button></span></div>`;
   return`<div class="safety-tip"><b>🛡️ Stay safe on Yoodle</b><p>Before you agree, make sure you both understand the job and how payment will work.</p><p>Keep chatting here until it feels right. Don't share your phone, email or address before then.</p><p>Never send money back, buy gift cards or share verification codes.</p><div class="st-foot"><button class="st-rep" onclick="reportFromChat()">Report</button><button class="st-got" onclick="dismissSafetyTip()">Got it</button></div></div>`;
 }
 function closeChat(){
   if(window.yoodiOnClose)yoodiOnClose(); // js/yoodi.js
   if(window.ctChatReset)ctChatReset(); // js/contacts.js
   if(window.supportOnClose)supportOnClose(); // js/support-chat.js
+  if(window.ncOnClose)ncOnClose(); // js/new-chats.js
   closeOv('chat-modal');
   activeChatConvId=null;
   const msgView=document.getElementById('app-messages');
