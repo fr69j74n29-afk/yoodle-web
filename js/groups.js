@@ -213,7 +213,7 @@ function grHead(){if(grActive())grPeople();} // tap on "4 people" or the picture
 function _grPeopleOpen(){return !!document.getElementById('gr-people')&&!!document.getElementById('ct-sheet')?.classList.contains('open');}
 // Who is in the group, asked again if the last try failed
 async function _grReady(){
-  if(grActive()&&!GR.info)await ncLoad(true);
+  if(grActive()&&!GR.info)await ncLoad(!document.querySelector('#chat-messages .spinner')); // still loading: a failure must be shown
   if(grActive()&&!GR.info)toast('Check your connection and try again');
   return grActive()&&GR.info;
 }
