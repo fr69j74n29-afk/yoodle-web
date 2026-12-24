@@ -41,6 +41,9 @@
 </script>
 <!-- Libraries load with defer: they download while the page paints and run (in order) before DOMContentLoaded,
      where all supabase / maplibregl use starts. Don't use either at the top level of the inline script. -->
+<!-- App only, first in the defer order: it tells the updater "this version started" (10 s limit), so it must not wait for the
+     libraries below on a slow connection. It uses neither of them at load. -->
+<script src="js/native-app.js?v=20261223x" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0" defer></script>
 <!-- MapLibre CSS loads without blocking the first paint (preload → stylesheet; its 2nd load = applied). #map stays hidden until it
      has applied (html.ml-css), so pins/controls never show unstyled. 3 s fallback in the DOMContentLoaded handler. -->
@@ -67,7 +70,6 @@
 <script>if(!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform())){var _os=document.createElement('script');_os.src='https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js';_os.defer=true;document.head.appendChild(_os);}</script>
 <!-- Standard services (17 Nov 2026): own file, classic deferred script; bump ?v= on every change -->
 <script src="js/home-services.js?v=20261201d" defer></script>
-<script src="js/native-app.js?v=20261205b" defer></script>
 <script src="js/native-push.js?v=20261223n" defer></script>
 <!-- Yoodi Live (23 Nov 2026): Yoodi, Yoodle's AI assistant, floating on the map; own file, classic deferred script; bump ?v= on every change -->
 <script src="js/yoodi.js?v=20261214a" defer></script>
@@ -879,8 +881,9 @@ body.theme-sage-dark .map-legend{background:rgba(20,26,22,.93)}
 .map-idv-cta .mic-h{font-size:10.5px;font-weight:800;letter-spacing:1px;color:var(--idv);text-transform:uppercase}
 .map-idv-cta .mic-t{font-size:13.5px;font-weight:900;color:var(--text);line-height:1.25}
 body.theme-sage-dark .map-idv-cta{background:rgba(20,26,22,.93)}
-/* iOS app: no paid ID verification offers (Apple in-app purchase rules; Roman, decisions note §4). Badges still show. */
-html.native-app .map-idv-cta{display:none}
+/* App: the Stay safe card shows only where the ID check can be bought in the app (1.1+, a storefront with the product: html.iap-idv,
+   set by js/id-verification.js). App 1.0 and other storefronts keep it hidden (Apple in-app purchase rules; Roman, 22 Dec 2026). Badges still show. */
+html.native-app:not(.iap-idv) .map-idv-cta{display:none}
 /* iOS app: no "Become a PRO" sign-up link; Pro plans are sold on pro.yoodle.ca (Apple 3.1.1; Roman, decision 1, 4 Dec 2026). Pro pins and listings still show. */
 html.native-app .fs-become{display:none}
 body.theme-sage-dark .map-idv-cta .mic-av,body.theme-sage-dark .map-idv-cta .idv-tick{border-color:#141A16}
@@ -1931,13 +1934,13 @@ body.theme-sage-dark .safety-tip{--tip-bg:#2A2110;--tip-bd:#5A4520;--tip-tx:#F0C
 <script src="js/my-jobs.js?v=20261201d"></script>
 <script src="js/job-edit.js?v=20261201d"></script>
 <script src="js/profile.js?v=20261201b"></script>
-<script src="js/messages.js?v=20261223w"></script>
+<script src="js/messages.js?v=20261223x"></script>
 <script src="js/chat.js?v=20261223w"></script>
 <script src="js/new-chats.js?v=20261223w"></script>
 <script src="js/contacts.js?v=20261223w"></script>
 <script src="js/connect.js?v=20261223w"></script>
 <script src="js/reactions.js?v=20261125a"></script>
-<script src="js/id-verification.js?v=20261213b"></script>
+<script src="js/id-verification.js?v=20261223x"></script>
 <script src="js/ready-to-work.js?v=20261201d"></script>
 <script src="js/helper-profile.js?v=20261201d"></script>
 <script src="js/share.js?v=20261201d"></script>
