@@ -115,6 +115,7 @@ async function saveRating(taskId,ratedId,score){
   const{error}=await sb.from('ratings').insert({task_id:taskId,rater_id:pid,rated_id:ratedId,score});
   if(error)return error.code==='23505'?'dup':(error.message||'Could not save rating');
   await sb.rpc('update_profile_rating',{profile_id:ratedId});
+  if(window.pnRated)pnRated(); // the plan's card (js/plans.js)
   if(window.ctAfterRating)ctAfterRating(taskId,ratedId,score).catch(()=>{}); // "Connect for next time?" (js/connect.js)
   return 'ok';
 }
