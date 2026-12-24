@@ -7,6 +7,7 @@ window.addEventListener('DOMContentLoaded', () => {
   const _notifParams = new URLSearchParams(window.location.search);
   const _notifTaskId = _notifParams.get('task_id');
   const _notifConvId = _notifParams.get('conv_id');
+  const _chatId = _notifParams.get('chat_id'); // new chat (js/new-chats.js)
   const _refCode = _notifParams.get('ref');
   const _openEmail = _notifParams.get('open')==='email-settings';
   // Email/push "Keep my job up" / "Keep me listed" one-tap renew link: ?renew={token}. Handled after sb is created.
@@ -48,7 +49,11 @@ window.addEventListener('DOMContentLoaded', () => {
       try{localStorage.setItem('yoodle_chat_land', JSON.stringify({t:_notifTaskId, c:(_notifConvId&&/^[0-9a-f-]{36}$/i.test(_notifConvId))?_notifConvId:null, ts:Date.now()}));}catch(e){}
     }
   }
-  if(_notifTaskId || _refCode || _openEmail || _landHelper || window._idvReturn || window._renewToken || window._readyLand || _editLand || _postLand){
+  if(_chatId && /^[0-9a-f-]{36}$/i.test(_chatId)){
+    window._pendingChatId = _chatId;
+    try{localStorage.setItem('yoodle_chat_land', JSON.stringify({n:_chatId, ts:Date.now()}));}catch(e){} // keep through sign-in, like the job chat links
+  }
+  if(_notifTaskId || _chatId || _refCode || _openEmail || _landHelper || window._idvReturn || window._renewToken || window._readyLand || _editLand || _postLand){
     window.history.replaceState({}, '', '/');
   }
   if(window.navigator.standalone===true||window.matchMedia('(display-mode:standalone)').matches){
@@ -68,6 +73,10 @@ window.addEventListener('DOMContentLoaded', () => {
       const data=event.notification.additionalData;
       const taskId=data?.task_id;
       const convId=data?.conversation_id;
+      if(data?.chat_id){ // new chat (js/new-chats.js)
+        if(me&&sb&&window.ncOpenFromLink)await ncOpenFromLink(data.chat_id);else window._pendingChatId=data.chat_id;
+        return;
+      }
       if(!taskId)return;
       if(me&&sb){
         await openChatFromNotification(taskId,convId);

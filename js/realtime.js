@@ -23,10 +23,10 @@ function _setMessageBadge(hasUnread){
 async function refreshUnreadCount(){
   if(!sb||!me)return;
   const pid=myProfileId||me.id;
-  const{data}=await sb.rpc('get_conversations',{user_id:pid});
-  const hasAny=convReachable(data).some(c=>c.has_unread); // only chats the member can open (js/core-state.js), or the dot could never clear
+  const[{data},nc]=await Promise.all([sb.rpc('get_conversations',{user_id:pid}),window.ncRows?ncRows():[]]); // nc: new chats (js/new-chats.js), [] while switched off
+  const hasAny=convReachable(data).some(c=>c.has_unread)||nc.some(c=>c.has_unread); // only chats the member can open (js/core-state.js), or the dot could never clear
   _setMessageBadge(hasAny);
-  if(data&&tabConvSig(data)!==tabCache.messages.sig)tabDirty('messages'); // Messages list is out of date: reload on the next visit
+  if(data&&tabConvSig(data)+(nc.length?ncSig(nc):'')!==tabCache.messages.sig)tabDirty('messages'); // Messages list is out of date: reload on the next visit
 }
 function clearMessageBadge(){_setMessageBadge(false);}
 
@@ -118,6 +118,7 @@ function _scheduleRtResubscribe(){
 function _catchUpMessages(){
   if(!sb||!me)return;
   refreshUnreadCount();
+  if(window.ncCatchUp)ncCatchUp(); // new chat on screen (js/new-chats.js)
   if(activeChatConvId){
     const pid=myProfileId||me.id;
     loadChatMessages(true);
