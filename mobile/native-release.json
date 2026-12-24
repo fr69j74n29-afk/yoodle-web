@@ -1,5 +1,5 @@
 {
-  "native": "1.0",
+  "native": "1.1",
   "plugins": {
     "@capacitor/android": "8.6.2",
     "@capacitor/app": "8.1.2",
@@ -12,6 +12,7 @@
     "@capacitor/status-bar": "8.0.4",
     "@capgo/capacitor-social-login": "8.7.13",
     "@capgo/capacitor-updater": "8.54.2",
+    "@capgo/native-purchases": "8.11.2",
     "@onesignal/capacitor-plugin": "1.2.3"
   }
 }

@@ -124,11 +124,13 @@ function auPickBundle(m, native) {
 }
 
 async function auLiveUpdate(U, b, cur, native) {
-  if (!b || !b.version || !b.url) return; // no live update published: keep the bundle that's running
+  // "bundle": null (Roll back to "none"), or an update older than the installed app (Roll back to 1.0.x on app 1.1):
+  // go back to the code built into the app. Without this a phone already on a bad update would keep it.
+  if (b === null || (b && b.version && auCmp(b.version, native) < 0)) return auUseBuiltIn(U, cur);
+  if (!b || !b.version || !b.url) return; // nothing readable in the file: keep the bundle that's running
   if (b.min_native && auCmp(native, b.min_native) < 0) return; // made for a newer app build: this phone needs the store update first
   // Bundles are numbered <app major.minor>.<run>. One below the installed app version (e.g. 1.0.57 on app 1.1) is older
-  // than the bundle built into this app, so never go back to it (same rule as Capgo's "no bundles below native").
-  if (auCmp(b.version, native) < 0) return;
+  // than the code built into this app, so it's never installed (same rule as Capgo's "no bundles below native"; above).
   if (cur.bundle && cur.bundle.version === b.version) return; // already running it
   if (auFailed().indexOf(b.version) >= 0) return; // rolled back on this phone before
   var next = U.getNextBundle ? await U.getNextBundle() : null;
@@ -143,6 +145,16 @@ async function auLiveUpdate(U, b, cur, native) {
   }
   await U.next({ id: have.id });
   console.info('Live update ' + b.version + ' (' + auChannel() + ') ready; it starts the next time the app goes to the background');
+}
+
+// Back to the code built into the app, the next time it goes to the background (id "builtin" in the plugin's docs).
+// Nothing to do if that's what runs now and no other update is waiting, or if it's already queued.
+async function auUseBuiltIn(U, cur) {
+  var next = U.getNextBundle ? await U.getNextBundle() : null;
+  var waiting = next && next.id, running = cur && cur.bundle && cur.bundle.id;
+  if ((waiting || running || 'builtin') === 'builtin') return;
+  await U.next({ id: 'builtin' });
+  console.info('Live update removed (' + auChannel() + '): the built-in version starts the next time the app goes to the background');
 }
 
 // ---- App version check: "Update required" screen and "New version available" banner ----
