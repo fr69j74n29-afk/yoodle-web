@@ -8,7 +8,7 @@ let realtimeChannel=null;
 let _msgUnread=false; // last known unread-messages state; the dot also shows for unread notifications
 function _setMessageBadge(hasUnread){
   _msgUnread=!!hasUnread;
-  hasUnread=_msgUnread||_notifs.some(x=>!x.read_at)||!!(window.ctAsks&&ctAsks()); // ctAsks: someone wants to connect (js/contacts.js)
+  hasUnread=_msgUnread||_notifs.some(x=>!x.read_at)||!!(window.ctAsks&&ctAsks())||!!(window.grAsks&&grAsks()); // ctAsks: someone wants to connect (js/contacts.js); grAsks: invited to a group (js/groups.js)
   const btn=document.getElementById('ni-messages');if(!btn)return;
   const existing=btn.querySelector('.msg-badge');
   if(hasUnread&&!existing){

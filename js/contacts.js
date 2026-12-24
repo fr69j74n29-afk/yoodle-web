@@ -119,6 +119,7 @@ function ctRender(){
   if(ask.length)h+=`<div class="ct-sec"><h2 class="ct-h">Wants to connect</h2>`+ask.map(r=>`<div class="ct-row ask">${who(r,ctAsked(r),false)}<button type="button" class="ct-pill" onclick="ctCard('${escJs(r.other_id)}')">Respond</button></div>`).join('')+'</div>';
   if(mine.length)h+=`<div class="ct-sec"><h2 class="ct-h">Your contacts</h2>`+mine.map(r=>`<div class="ct-row">${who(r,ctSub(r),true,!r.can_message)}${r.can_message?`<button type="button" class="ct-msg" aria-label="Message ${esc(r.name)}" onclick="ctMessage('${escJs(r.other_id)}')">${CT_CHAT}</button>`:''}</div>`).join('')+'</div>';
   if(sent.length)h+=`<div class="ct-sec"><h2 class="ct-h">Waiting for a reply</h2>`+sent.map(r=>`<div class="ct-row">${who(r,`Asked ${ctDay(r.since)}`,false)}<button type="button" class="ct-pill line" onclick="tapConfirm(this,'Tap again',()=>ctRemove('${escJs(r.other_id)}'))">Cancel</button></div>`).join('')+'</div>';
+  if(mine.length&&window.grNewBtn)h=grNewBtn()+h; // js/groups.js
   el.innerHTML=(h||emptyState('👥','No contacts yet','People you agree to stay in touch with show up here, so you can message them without a new job.'))+(window.cnInviteBtn?cnInviteBtn():'');
 }
 
