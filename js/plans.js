@@ -159,7 +159,7 @@ function pnCard(p){
   }
   if(p.status==='agreed'&&a){
     const plan=box('pn-on','Handshake: it’s a plan',a.title,_pnFacts(p,a)
-      +(a.address?'':p.i_help?`<div class="pn-hint" style="margin:0">${n} hasn’t added the exact address yet.</div>`:`<div class="pn-two">${btn('','Add the address',`pnAddress('${q}')`)}</div><div class="pn-hint" style="margin:0">So ${n} knows where to come. Other members can’t see it.</div>`)
+      +(a.address?'':p.i_help?`<div class="pn-hint" style="margin:0">${n} hasn’t added the exact address yet.</div>`:`<div class="pn-two">${btn('','Add the address',`pnAddress('${q}')`)}</div><div class="pn-hint" style="margin:0">So ${n} knows where to come. ${n} can also share it with a group that helps.</div>`)
       +_pnSigns(true,true)
       +(!p.i_help&&_pnPast(a)?btn('btn-primary','✅ Mark as done',`pnDone('${q}')`):'')+btn('pn-more',p.i_help?'Change or cancel ›':'Done, change or cancel ›',`pnOptions('${q}')`),_pnDaysTo(a)>1?'We’ll remind you both the day before.':'')+(window.gjPlan?gjPlan(p):''); // share with a group, who is coming (js/group-jobs.js)
     if(!w)return plan;
@@ -217,7 +217,7 @@ function pnForm(id){
       <div>${fl('Where (optional)','pn-where',`maxlength="300" autocomplete="off" value="${esc(where)}"`)}<div class="pn-hint" id="pn-hint"></div></div>
       ${p&&!own?fl(`Message to ${n} (optional)`,'pn-msg','maxlength="500" autocomplete="off"'):''}
       <button type="submit" class="btn-primary" id="pn-go">${p?(own?'Save':`Send to ${n}`):'Send Handshake'}</button>
-      <div class="ct-foot">${p?(p.status==='agreed'?`The plan stays as it is until ${n} agrees.`:`It’s booked once ${n} agrees.`):'This stays between you two. It never appears on the map.'}</div>
+      <div class="ct-foot">${p?(p.status==='agreed'?`The plan stays as it is until ${n} agrees.`:`It’s booked once ${n} agrees.`):'This never appears on the map.'}</div>
     </form>`);
   pnFormChanged();
 }
@@ -235,7 +235,7 @@ function pnFormChanged(){
   $('pn-price').disabled=$('pn-free').checked;
   const w=$('pn-where'),area=pnArea(w.value),n=esc(_pnName());
   w.placeholder=f.iHelp?'Near Maple Street':'12 Maple Street, Toronto';
-  $('pn-hint').innerHTML=f.iHelp?'':!w.value.trim()?`${n} sees only the area until you both agree.`:`${n} sees “${esc(area||'Address after you agree')}” until you both agree. Then the full address.`;
+  $('pn-hint').innerHTML=f.iHelp?'':!w.value.trim()?`${n} sees only the area until you both agree.`:`${n} sees “${esc(area||'Address after you agree')}” until you both agree. Then the full address, and ${n} can share it with a group that helps.`;
   if(f.v){ // what's different gets an orange edge, as on the other person's card
     const m={'pn-title':f.v.title,'pn-date':f.v.date,'pn-time':f.v.time,'pn-price':f.v.price==null?'':String(+f.v.price),'pn-where':f.where};
     Object.keys(m).forEach(k=>$(k).classList.toggle('chg',$(k).value.trim()!==m[k]));
@@ -297,7 +297,7 @@ function pnAddress(id){
   const p=_pnPlan(id),a=p&&p.agreed;if(!a||p.i_help||p.status!=='agreed')return;
   const n=esc(_pnName()),t=a.address?'Change the address':'Add the address';
   cnSheet(t,`<div class="modal-title" style="margin-bottom:0">${t}</div><div class="ct-sub">${esc(a.title)}, ${esc(pnWhen(a))}</div>
-    <form class="pn-f" onsubmit="event.preventDefault();pnAddressGo('${escJs(id)}')"><div><label class="l" for="pn-addr">Address</label><input id="pn-addr" maxlength="300" autocomplete="street-address" placeholder="12 Maple Street, Toronto" value="${esc(a.address||'')}"><div class="pn-hint">${n} sees it right away. Other members can’t.</div></div>
+    <form class="pn-f" onsubmit="event.preventDefault();pnAddressGo('${escJs(id)}')"><div><label class="l" for="pn-addr">Address</label><input id="pn-addr" maxlength="300" autocomplete="street-address" placeholder="12 Maple Street, Toronto" value="${esc(a.address||'')}"><div class="pn-hint">${n} sees it right away, and can share it with a group that helps.</div></div>
     <button type="submit" class="btn-primary" id="pn-a">Save</button></form><button type="button" class="ct-quiet" onclick="closeOv('ct-sheet')">Close</button>`);
 }
 async function pnAddressGo(id){
