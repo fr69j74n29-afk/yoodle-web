@@ -26,6 +26,9 @@
       "autoUpdate": "off",
       "allowModifyUrl": true,
       "statsUrl": ""
+    },
+    "NativePurchases": {
+      "autoFinishTransactions": false
     }
   }
 }
