@@ -10,7 +10,7 @@
 //  * When both agree the database makes a private job: it's in My Jobs (pnJobCard), never on the map or job pages.
 //  * Where: the person being helped types the address. The other one sees only the area (pnArea) until both agree.
 //    After agreeing, that person can still add or correct the address (chat_plan_address): it saves without a new agreement.
-//  * The day after, the person helped is asked once to mark it done; 14 days after its time a forgotten plan closes by itself.
+//  * An agreed plan expires when its set date is over. The person helped can still mark it done for 14 days, and is asked once.
 //  * Dates and times are the job's own local time (plan.tz), whatever zone the phone is in.
 // Classic script, same global scope as the other js/ files. Others call it through guarded hooks (if(window.pnX)…).
 
@@ -166,7 +166,10 @@ function pnCard(p){
   const v=a||b;if(!v)return '';
   if(p.status==='done')return box('pn-on','Done',v.title,_pnFacts(p,v)+(p.rated?`<div class="pn-fact"><span>You rated ${n}. Thank you!</span></div>`
     :`<div class="pn-signs" style="display:block">How ${p.i_help?`was it helping ${n}`:`did ${n} do`}?<div class="pn-stars">${[1,2,3,4,5].map(i=>`<button type="button" aria-label="${i} star${i>1?'s':''}" onclick="pnRate('${q}',${i})">☆</button>`).join('')}</div></div>`));
-  if(p.status==='closed')return box('pn-off','Closed',v.title,`<div class="pn-fact" style="color:var(--muted)"><span>${esc(pnWhen(v))}<small>Nobody marked it done, so it closed by itself.</small></span></div>`);
+  if(p.status==='closed'){ // its date is over; for 14 days the person helped can still say it happened (chat_plan_done)
+    const late=!p.i_help&&Date.now()-Date.parse(p.closed_at)<14*864e5;
+    return box('pn-off','Expired',v.title,`<div class="pn-fact" style="color:var(--muted)"><span>${esc(pnWhen(v))}</span></div>`+(late?`<div class="pn-two">${btn('','It happened, mark as done',`pnDone('${q}')`)}</div>`:''));
+  }
   const who=p.closed_by_me===true?'you':p.closed_by_me===false?n:'';
   return box('pn-off',p.status==='declined'?(p.closed_by_me?'You said no thanks':`${n} said no thanks`):'Cancelled'+(who?' by '+who:''),v.title,`<div class="pn-fact" style="color:var(--muted)"><span>${esc(pnWhen(v))}</span></div>`);
 }
