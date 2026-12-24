@@ -41,6 +41,9 @@
 </script>
 <!-- Libraries load with defer: they download while the page paints and run (in order) before DOMContentLoaded,
      where all supabase / maplibregl use starts. Don't use either at the top level of the inline script. -->
+<!-- App only, first in the defer order: it tells the updater "this version started" (10 s limit), so it must not wait for the
+     libraries below on a slow connection. It uses neither of them at load. -->
+<script src="js/native-app.js?v=20261223x" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0" defer></script>
 <!-- MapLibre CSS loads without blocking the first paint (preload → stylesheet; its 2nd load = applied). #map stays hidden until it
      has applied (html.ml-css), so pins/controls never show unstyled. 3 s fallback in the DOMContentLoaded handler. -->
@@ -67,7 +70,6 @@
 <script>if(!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform())){var _os=document.createElement('script');_os.src='https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js';_os.defer=true;document.head.appendChild(_os);}</script>
 <!-- Standard services (17 Nov 2026): own file, classic deferred script; bump ?v= on every change -->
 <script src="js/home-services.js?v=20261201d" defer></script>
-<script src="js/native-app.js?v=20261205b" defer></script>
 <script src="js/native-push.js?v=20261223n" defer></script>
 <!-- Yoodi Live (23 Nov 2026): Yoodi, Yoodle's AI assistant, floating on the map; own file, classic deferred script; bump ?v= on every change -->
 <script src="js/yoodi.js?v=20261214a" defer></script>
@@ -1938,7 +1940,7 @@ body.theme-sage-dark .safety-tip{--tip-bg:#2A2110;--tip-bd:#5A4520;--tip-tx:#F0C
 <script src="js/contacts.js?v=20261223w"></script>
 <script src="js/connect.js?v=20261223w"></script>
 <script src="js/reactions.js?v=20261125a"></script>
-<script src="js/id-verification.js?v=20261223a"></script>
+<script src="js/id-verification.js?v=20261223x"></script>
 <script src="js/ready-to-work.js?v=20261201d"></script>
 <script src="js/helper-profile.js?v=20261201d"></script>
 <script src="js/share.js?v=20261201d"></script>
