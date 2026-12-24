@@ -4,6 +4,7 @@
 
 async function openChat(taskId,title,otherName,posterId,otherId,otherRating,convId){
   if(window.ctChatReset)ctChatReset(); // Connect button (js/contacts.js): forget the previous chat
+  if(window.ncOnClose)ncOnClose(); // a job, Yoodi or support chat: leave the new chat (js/new-chats.js)
   document.getElementById('chat-modal').classList.remove('team-chat'); // set again below for Yoodle team chats
   if(window.yoodiOwnsChat&&yoodiOwnsChat(posterId,otherId))return yoodiOpenChat(convId,taskId); // Yoodi chat (js/yoodi.js)
   if(window.supportOwnsChat&&supportOwnsChat(posterId,otherId,title))return supportOpenChat(convId,taskId); // Contact support chat (js/support-chat.js)
@@ -92,6 +93,7 @@ async function openChat(taskId,title,otherName,posterId,otherId,otherRating,conv
 }
 
 async function loadChatMessages(quiet){
+  if(window.ncLoadHook&&ncLoadHook(quiet))return; // new chats read chat_messages (js/new-chats.js)
   const el=document.getElementById('chat-messages');if(!quiet)el.innerHTML=spin();
   if(!sb||!me||!activeChatConvId)return;
   const pid=myProfileId||me.id;
@@ -132,6 +134,7 @@ async function loadChatMessages(quiet){
 async function sendMessage(){
   if(window.yoodiSendHook&&yoodiSendHook())return; // Yoodi chat sends through yoodi_ask (js/yoodi.js)
   if(window.supportSendHook&&supportSendHook())return; // Contact support sends through support_send (js/support-chat.js)
+  if(window.ncSendHook&&ncSendHook())return; // new chats send through chat_send (js/new-chats.js)
   const inp=document.getElementById('chat-input');
   const content=inp.value.trim();
   if(!content||!activeChatTaskId||!activeChatConvId||!sb)return;

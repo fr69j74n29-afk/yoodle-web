@@ -110,6 +110,11 @@ function npOnClick(n) {
     else { window._pendingNotifTaskId = taskId; window._pendingNotifConvId = convId; }
     return;
   }
+  if (data.chat_id) { // new chat (js/new-chats.js)
+    if (typeof me !== 'undefined' && me && typeof sb !== 'undefined' && sb && window.ncOpenFromLink) { ncOpenFromLink(data.chat_id); }
+    else { window._pendingChatId = data.chat_id; }
+    return;
+  }
   var link = n.launchURL || data.url;
   if (!link) return;
   var u; try { u = new URL(link); } catch (e) { return; }
