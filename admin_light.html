@@ -739,7 +739,7 @@ body::before {
 const SUPABASE_URL  = 'https://pyzugtltkbpcxvokdmps.supabase.co';
 const SUPABASE_ANON = 'sb_publishable_9qnjqRwusYBArg79bBv81w_kauJZPBZ';
 
-const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON);
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON, { auth: { flowType: 'pkce' } });
 
 // ── SCREEN HELPERS ──
 function show(id) {
