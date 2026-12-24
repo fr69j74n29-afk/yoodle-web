@@ -2,6 +2,7 @@
 // Part of the app's main code (split out of index.html, 25 Nov 2026). Classic script, same global scope as the
 // other js/ files: see js/README.md for the load order and how to add code.
 
+let _chatOpenSeq=0; // goes up when a chat opens or closes, so a slow answer for an earlier one can be dropped
 async function openChat(taskId,title,otherName,posterId,otherId,otherRating,convId){
   if(window.ctChatReset)ctChatReset(); // Connect button (js/contacts.js): forget the previous chat
   if(window.ncOnClose)ncOnClose(); // a job, Yoodi or support chat: leave the new chat (js/new-chats.js)
@@ -22,6 +23,10 @@ async function openChat(taskId,title,otherName,posterId,otherId,otherRating,conv
   const otherEl=document.getElementById('chat-other');
   otherEl.innerHTML=`${esc(otherName)}${idvChip(otherId,true)}${esc(ratingStr)}<span style="font-size:11.5px;opacity:.5;margin-left:4px">›</span>`;
   openOv('chat-modal');
+  const seq=++_chatOpenSeq,cur=()=>seq===_chatOpenSeq&&activeChatTaskId===taskId&&activeChatDoerId===otherId; // still this chat? A slow answer must not land in another one
+  document.getElementById('chat-messages').innerHTML=spin(); // not the previous chat's messages and buttons
+  const actionsEl=document.getElementById('chat-actions');
+  actionsEl.innerHTML='';actionsEl.style.display='none';
 
   // if we don't have a convId yet, look it up
   if(!activeChatConvId&&sb&&me){
@@ -29,6 +34,7 @@ async function openChat(taskId,title,otherName,posterId,otherId,otherRating,conv
     const isP=posterId===pid;
     const applicantId=isP?otherId:pid;
     const{data:conv}=await sb.from('conversations').select('id').eq('task_id',taskId).eq('applicant_id',applicantId).eq('status','active').maybeSingle();
+    if(!cur())return;
     if(conv)activeChatConvId=conv.id;
   }
 
@@ -37,17 +43,16 @@ async function openChat(taskId,title,otherName,posterId,otherId,otherRating,conv
     const pid=myProfileId||me.id;
     await sb.rpc('mark_conversation_read',{p_conversation_id:activeChatConvId,p_user_id:pid});
     refreshUnreadCount();
+    if(!cur())return;
   }
 
   loadChatMessages();
 
   // fetch task status for action buttons
-  const actionsEl=document.getElementById('chat-actions');
-  actionsEl.innerHTML='';actionsEl.style.display='none';
   if(!sb||!me)return;
   const pid=myProfileId||me.id;
   const{data:task}=await sb.from('tasks').select('status,poster_id,doer_id,type').eq('id',taskId).single();
-  if(!task)return;
+  if(!task||!cur())return;
   // "Yoodle team" thread: no job buttons; the member can hide it
   if(task.type==='admin_note'){
     if(task.doer_id===pid&&task.status==='claimed'){
@@ -85,7 +90,7 @@ async function openChat(taskId,title,otherName,posterId,otherId,otherRating,conv
     if(btns){actionsEl.innerHTML=btns;actionsEl.style.display='flex';}
   } else if((task.status==='open'||task.status==='paused')&&!isPoster){ // paused: applicant can still withdraw
     const{data:app}=await sb.from('applications').select('id,status').eq('task_id',taskId).eq('applicant_id',pid).maybeSingle();
-    if(app&&app.status==='pending'){
+    if(app&&app.status==='pending'&&cur()){
       actionsEl.innerHTML=withdrawBtn;
       actionsEl.style.display='flex';
     }
@@ -97,11 +102,13 @@ async function loadChatMessages(quiet){
   const el=document.getElementById('chat-messages');if(!quiet)el.innerHTML=spin();
   if(!sb||!me||!activeChatConvId)return;
   const pid=myProfileId||me.id;
+  const conv=activeChatConvId,task=activeChatTaskId;
 
   const{data,error}=await sb.from('messages')
     .select('id,body,sender_id,created_at')
     .eq('conversation_id',activeChatConvId)
     .order('created_at',{ascending:true});
+  if(activeChatConvId!==conv)return; // another chat was opened meanwhile
   if(error){el.innerHTML=safetyTipHtml()+emptyState('💬','Start the conversation','Send a message below');return;}
   if(!data?.length){el.innerHTML=safetyTipHtml()+emptyState('💬','Start the conversation','Send a message below');return;}
 
@@ -122,7 +129,8 @@ async function loadChatMessages(quiet){
   if(window.supportAfterRender)supportAfterRender(data); // Contact support: intro (js/support-chat.js)
 
   // lock input if task is completed
-  const{data:taskStatus}=await sb.from('tasks').select('status').eq('id',activeChatTaskId).single();
+  const{data:taskStatus}=await sb.from('tasks').select('status').eq('id',task).single();
+  if(activeChatConvId!==conv)return;
   const inputBar=document.getElementById('chat-input-bar');
   if(taskStatus?.status==='completed'){
     inputBar.style.display='none';

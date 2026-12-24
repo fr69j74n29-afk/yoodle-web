@@ -76,8 +76,10 @@ async function ctLoad(){
 }
 // js/new-chats.js once the switch is known, js/realtime.js when a request or an answer arrives
 function ctRefresh(){return ctLoad();}
-// js/realtime.js, back in the app: at most once a minute
-function ctStale(){if(Date.now()-CT.at>60000)ctLoad();}
+// js/realtime.js, with the unread check (every minute) and back in the app
+function ctStale(){if(Date.now()-CT.at>50000)ctLoad();}
+// js/realtime.js: requests waiting for me also light the dot on the Messages tab (nothing goes to the bell: Roman, 23 Dec)
+function ctAsks(){return _ctOn()&&CT.rows.some(r=>r.state==='incoming');}
 // Signed out (js/new-chats.js ncReset, js/auth.js)
 function ctReset(){
   CT.rows=[];CT.at=0;CT.loaded=false;CT.sheet=null;CT.seq++;
@@ -90,6 +92,7 @@ function ctBadge(){
   b.classList.toggle('on',_ctOn());
   const n=CT.rows.filter(r=>r.state==='incoming').length,c=document.getElementById('ct-badge');
   c.textContent=n>9?'9+':n;c.style.display=n?'block':'none';
+  _setMessageBadge(_msgUnread); // redraw the Messages tab dot
   b.setAttribute('aria-label',n?`Contacts, ${n} ${n===1?'person wants':'people want'} to connect`:'Contacts');
 }
 
@@ -125,7 +128,7 @@ function _ctSheetEl(){
   let el=document.getElementById('ct-sheet');
   if(!el){
     el=document.createElement('div');el.className='modal-ov';el.id='ct-sheet';
-    el.onclick=e=>{if(e.target===el)closeOv('ct-sheet');};
+    el.onclick=e=>{if(e.target===el){closeOv('ct-sheet');if(window.cnDismiss)cnDismiss();}};
     el.innerHTML='<div class="modal-sheet" role="dialog" aria-modal="true"><div class="modal-handle"></div><div id="ct-body"></div></div>';
     document.getElementById('op-modal').before(el); // under the profile card, so a profile opened from here is on top
   }
@@ -166,7 +169,9 @@ async function ctPick(v){
 }
 let _ctBusy=false;
 async function ctRespond(yes){
-  const r=_ctRow(CT.sheet);if(!r||_ctBusy)return;
+  const r=_ctRow(CT.sheet);
+  if(!r){closeOv('ct-sheet');return toast('This request is no longer available');} // taken back while the card was open
+  if(_ctBusy)return;
   _ctBusy=true;const btn=document.getElementById('ct-yes');if(btn)btn.disabled=true;
   const{data,error}=await sb.rpc('contact_respond',{p_id:r.friendship_id,p_accept:yes,p_consent:CT.pick});
   _ctBusy=false;
@@ -201,5 +206,5 @@ async function ctMessage(id){
   _ctBusy=false;
   if(error)return toast('❌ '+error.message);
   closeOv('ct-sheet');
-  ncOpen(data,{chat_id:data,kind:'direct',name:r.name,other_id:id,muted:false}); // a chat I deleted isn't listed until a new message: open it empty
+  ncOpen(data,{chat_id:data,kind:'direct',name:r.name,other_id:id}); // a chat I deleted isn't listed until a new message: open it empty
 }
