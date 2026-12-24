@@ -185,7 +185,7 @@ async function cnQrOpen(){
     _ctSheetEl().before(el);
   }
   cnQrClose();
-  const q=CN.qr={at:Date.now(),next:0,busy:false,timer:0};
+  const q=CN.qr={seen:CT.loaded?_cnScans().map(_cnScanKey):null,next:0,busy:false,timer:0};
   document.getElementById('cn-qr-c').innerHTML=spin();document.getElementById('cn-qr-t').textContent='';
   openOv('cn-qr');
   getMyName().then(n=>{if(CN.qr===q&&n)document.getElementById('cn-qr-n').textContent=n;});
@@ -214,9 +214,13 @@ async function cnQrTick(q){
 }
 function cnQrClose(){if(CN.qr)clearInterval(CN.qr.timer);CN.qr=null;closeOv('cn-qr');}
 // js/contacts.js, after each load: someone just scanned the code on screen, so show their request straight away
+// New = not in the list when the code was opened (no clocks: a phone's clock can be wrong).
+function _cnScans(){return CT.rows.filter(x=>x.state==='incoming'&&x.via==='qr');}
+function _cnScanKey(r){return r.friendship_id+' '+r.since;}
 function cnScanned(){
   if(!CN.qr)return;
-  const r=CT.rows.find(x=>x.state==='incoming'&&x.via==='qr'&&new Date(x.since).getTime()>CN.qr.at-5000);
+  if(!CN.qr.seen){CN.qr.seen=_cnScans().map(_cnScanKey);return;}
+  const r=_cnScans().find(x=>!CN.qr.seen.includes(_cnScanKey(x)));
   if(r){cnQrClose();ctCard(r.other_id);}
 }
 
@@ -276,11 +280,14 @@ async function cnResume(){
   document.getElementById('cn-later').onclick=()=>{_cnForget();closeOv('ct-sheet');};
   document.getElementById('cn-yes').onclick=()=>cnAccept(t,data.name);
 }
+// Tapped outside the confirm sheet (js/contacts.js): same as Not now. The link itself still works if opened again.
+function cnDismiss(){if(document.getElementById('cn-yes'))_cnForget();}
 async function cnAccept(t,name){
   const b=document.getElementById('cn-yes');if(!b||b.disabled)return;
   b.disabled=true;
   const{data,error}=await sb.rpc('connect_link_accept',{p_token:t,p_consent:CT.pick});
-  if(error){b.disabled=false;return toast(error.hint==='yoodle_new_chats_off'?'Connecting isn\'t open to everyone yet. Keep your link and try again soon.':'❌ '+error.message);}
+  if(error&&error.hint==='yoodle_new_chats_off'){_cnForget();closeOv('ct-sheet');return toast('Connecting isn\'t open to everyone yet. Keep your link and try again soon.');}
+  if(error){b.disabled=false;return toast('❌ '+error.message);}
   _cnForget();closeOv('ct-sheet');
   const res=data?.result;
   toast((res==='connected'?`You and ${name} are now contacts`:res==='sent'?`Almost there. ${name} confirms next`:res==='already_contacts'?`${name} is already a contact`:'This invitation has expired or was already used')+(data?.referral?'. 10 points for each of you!':''));
