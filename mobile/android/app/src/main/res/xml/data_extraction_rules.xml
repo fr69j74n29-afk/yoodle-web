@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- No backups or phone-to-phone copies of the app's data (24 Dec 2026). The WebView's storage holds the member's
+     Supabase sign-in (access and refresh tokens); a restored copy on another phone would open signed in.
+     allowBackup="false" in the manifest covers Android 11 and older; this file covers Android 12+. After moving to
+     a new phone, members sign in again. -->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="root" />
+        <exclude domain="file" />
+        <exclude domain="database" />
+        <exclude domain="sharedpref" />
+        <exclude domain="external" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="root" />
+        <exclude domain="file" />
+        <exclude domain="database" />
+        <exclude domain="sharedpref" />
+        <exclude domain="external" />
+    </device-transfer>
+</data-extraction-rules>

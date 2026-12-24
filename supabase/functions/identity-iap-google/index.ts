@@ -118,8 +118,10 @@ Deno.serve(async (req) => {
     }
 
     const livemode = p.purchaseType == null;   // 0 = licence tester, 1 = promo code, 2 = rewarded; absent = real money
-    const { data: row } = await sb.from("identity_verifications").select("status").eq("profile_id", user.id).maybeSingle();
-    if (row?.status !== "verified") {   // never touch an already verified member's badge
+    const { data: row } = await sb.from("identity_verifications").select("status, stripe_checkout_id").eq("profile_id", user.id).maybeSingle();
+    // Tries are given once per purchase. If the payment row below failed to save, the app retries this request on every
+    // resume and start; without this check each retry would reset attempts_used to 0 (free tries from one purchase).
+    if (row?.status !== "verified" && row?.stripe_checkout_id !== ref) {   // never touch an already verified member's badge
       const fields = { paid_at: now(), attempts_used: 0, max_attempts: MAX_ATTEMPTS, stripe_checkout_id: ref, livemode, updated_at: now() };
       const { error: e1 } = row
         ? await sb.from("identity_verifications").update({ ...fields, status: row.status === "processing" ? "processing" : "none" }).eq("profile_id", user.id)
@@ -127,6 +129,7 @@ Deno.serve(async (req) => {
       if (e1) throw new Error(e1.message);
     }
     // Recorded after the tries (same order as identity-iap): if anything above failed, the app retries and nothing is half-done.
+    // A retry after a failed save skips the tries (check above) and only records and consumes.
     const amt = await getAmount(tok, p.orderId);
     const { error: e2 } = await sb.from("identity_payments").insert({
       checkout_session_id: ref, source: "google", google_order_id: p.orderId, google_purchase_token: purchaseToken, profile_id: user.id,

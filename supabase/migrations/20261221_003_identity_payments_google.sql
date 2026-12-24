@@ -1,7 +1,9 @@
 -- Google Play purchases of ID verification (Android app, 21 Dec 2026).
 -- identity-iap-google records them like identity-iap records Apple's: checkout_session_id = 'google:' || orderId.
 -- Refunds: identity-iap-google-voided, run daily by the cron job below (sets refunded_at, removes tries / badge).
--- Run AFTER deploying both Edge Functions. Not yet run.
+-- Run BEFORE deploying identity-iap-google: it saves google_order_id, google_purchase_token and source = 'google', which
+-- only exist after this file. Deploy both functions right after (the daily refund job's first run is at 09:23 UTC). Not yet run.
+-- (Was "run after deploying" until 24 Dec 2026: that order made every Android purchase fail to save.)
 
 alter table public.identity_payments
   add column if not exists google_order_id text,
