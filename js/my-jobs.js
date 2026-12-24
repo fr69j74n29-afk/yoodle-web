@@ -50,6 +50,7 @@ async function loadMyJobs(){
   const appCards=apps.map(app=>{
     const j=app.tasks;
     if(!j)return'';
+    if(j.from_offer&&window.pnJobCard)return pnJobCard(j,j.profiles?.name||'your contact',true); // a Handshake plan
     const cat=(j.category||'other').toLowerCase();
     const color=CAT_COLOR[cat]||'#3D6B50';
     let appBadge,actionBtn='',appMenu='';
@@ -110,6 +111,7 @@ async function loadMyJobs(){
   // jobs I posted
   const data2=posted.map(j=>({...j,category:(j.category||'other').toLowerCase()}));
   const postedCards=data2.map(j=>{
+    if(j.from_offer&&j.status==='claimed'&&window.pnJobCard)return pnJobCard(j,doerNames[j.doer_id]||'your contact',false); // a Handshake plan
     const color=CAT_COLOR[j.category]||'#3D6B50';
     const daysLeft=j.expires_at?Math.ceil((new Date(j.expires_at)-now)/(1000*60*60*24)):null;
 

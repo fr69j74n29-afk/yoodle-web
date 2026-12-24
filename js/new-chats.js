@@ -117,6 +117,7 @@ async function ncOpen(id,fallback){
   if(window.supportOnClose)supportOnClose();
   const name=row.name||'Someone';
   NC.chat={...row};
+  if(window.pnClose)pnClose();
   activeChatTaskId=null;activeChatPosterId=null;activeChatConvId=null;
   activeChatDoerId=row.other_id;activeChatOtherName=name;activeChatSafetyTip=true; // doer = the other person: header, report and block use it
   const modal=document.getElementById('chat-modal');modal.classList.remove('team-chat');modal.classList.add('nc-chat');
@@ -136,6 +137,7 @@ async function ncOpen(id,fallback){
 function ncOnClose(){
   if(!NC.chat)return;
   NC.chat=null;
+  if(window.pnClose)pnClose();
   document.getElementById('chat-modal')?.classList.remove('nc-chat');
   document.getElementById('chat-input')?.removeAttribute('maxlength');
 }
@@ -148,18 +150,22 @@ async function ncLoad(quiet,at){
   const seq=++_ncLoadSeq;
   const el=document.getElementById('chat-messages');
   if(!quiet)el.innerHTML=spin();
-  const{data,error}=await sb.from('chat_messages').select('id,kind,body,sender_id,created_at')
-    .eq('chat_id',id).order('created_at',{ascending:false}).limit(NC_SHOW);
+  const[{data,error},plans]=await Promise.all([
+    sb.from('chat_messages').select('id,kind,body,sender_id,created_at').eq('chat_id',id).order('created_at',{ascending:false}).limit(NC_SHOW),
+    window.pnLoad?pnLoad(id):null]); // Handshake plans (js/plans.js)
   if(ncChatId()!==id||seq!==_ncLoadSeq)return false; // another chat was opened, or a newer load is on its way
   if(error){if(!quiet)el.innerHTML=emptyState('😕','Could not load this chat','Check your connection and try again');return false;}
   if(at)NC.chat.last_at=at;
   const pid=_ncPid();
   const msgs=(data||[]).reverse();
-  el.innerHTML=safetyTipHtml()+(msgs.length?msgs.map(m=>ncMsgHtml(m,m.sender_id===pid)).join(''):emptyState('💬','Start the conversation','Send a message below'));
+  if(window.pnSet)pnSet(plans);
+  const rest=window.pnRest?pnRest(msgs):'';
+  el.innerHTML=safetyTipHtml()+(msgs.length||rest?msgs.map(m=>ncMsgHtml(m,m.sender_id===pid)).join('')+rest+(window.pnTip?pnTip(msgs,pid):''):emptyState('💬','Start the conversation','Send a message below'));
   el.scrollTop=el.scrollHeight;
   return true;
 }
 function ncMsgHtml(m,isMe){
+  if(m.kind!=='text'&&window.pnMsgHtml){const h=pnMsgHtml(m,isMe);if(h)return h;}
   if(m.kind==='system')return `<div style="text-align:center;margin:10px 0"><span style="font-size:13.5px;color:var(--muted);font-weight:700;background:var(--surface2);padding:5px 14px;border-radius:100px">${esc(m.body||'')}</span></div>`;
   return `<div style="display:flex;justify-content:${isMe?'flex-end':'flex-start'};margin-bottom:10px"><div style="max-width:75%;padding:10px 14px;border-radius:${isMe?'18px 18px 4px 18px':'18px 18px 18px 4px'};background:${isMe?'var(--btn-a)':'var(--surface2)'};color:${isMe?'#fff':'var(--text)'};font-size:14px;font-weight:600;line-height:1.4"><div style="white-space:pre-wrap;overflow-wrap:anywhere">${linkifyYoodle(esc(m.body||''))}</div><div style="font-size:11.5px;opacity:.6;margin-top:4px;text-align:right">${timeAgo(m.created_at)}</div></div></div>`;
 }
@@ -210,6 +216,8 @@ async function ncOpenFromLink(id){
   const[{data:held},{data:mem}]=await Promise.all([sb.rpc('my_suspended_contacts'),sb.from('chat_members').select('profile_id').eq('chat_id',id)]);
   const ids=(held||[]).map(r=>typeof r==='string'?r:r?.my_suspended_contacts);
   if((mem||[]).some(m=>ids.includes(m.profile_id))&&window.openShieldPanel)return openShieldPanel(true);
+  const other=(mem||[]).find(m=>m.profile_id!==(myProfileId||me.id));
+  if(other&&window.pnOpenChat)return pnOpenChat(other.profile_id); // quiet for weeks or deleted, but still a contact: a plan's notification must lead somewhere
   toast('This chat isn\'t available');
 }
 

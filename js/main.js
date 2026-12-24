@@ -2,6 +2,16 @@
 // Part of the app's main code (split out of index.html, 25 Nov 2026). Classic script, same global scope as the
 // other js/ files: see js/README.md for the load order and how to add code.
 
+// Back from a sign-in (Google, or a link in an old email) but still signed out: say so and tidy the address.
+function _signInUnfinished(){
+  if(IS_NATIVE)return;
+  const u=new URL(location.href),q=u.searchParams;
+  if(!q.has('code')&&!q.has('error_code')&&q.get('error')!=='access_denied'&&!/[#&](access_token|error_code|error)=/.test(u.hash))return;
+  ['code','error','error_code','error_description'].forEach(k=>q.delete(k));
+  history.replaceState({},'',u.pathname+u.search);
+  toast('Sign-in didn\'t finish. Please try again, or ask for a code by email');
+}
+
 window.addEventListener('DOMContentLoaded', () => {
   // Read URL params (notification deep-link + referral code)
   const _notifParams = new URLSearchParams(window.location.search);
@@ -88,12 +98,13 @@ window.addEventListener('DOMContentLoaded', () => {
     });
   });
 
-  // App: PKCE flow, so the deep link carries a one-time ?code= (exchanged below) instead of tokens in the URL. Website: unchanged.
+  // App: PKCE flow, so the deep link carries a one-time ?code= (exchanged below) instead of tokens in the URL. Website: the same since Milestone 3;
+  // the code only works in the browser that started the sign-in. Every page on yoodle.ca shares one session, so keep all of them on this.
   // App (24 Nov 2026): the session is kept in native storage (@capacitor/preferences), which iOS never clears, instead of
   // the web view's localStorage, which iOS can clear when the phone is low on space. App builds without the plugin keep localStorage.
   sb = IS_NATIVE
     ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON, {auth:{flowType:'pkce',detectSessionInUrl:false,...(_nativeAuthStorage()?{storage:_nativeAuthStorage()}:{})}})
-    : window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON);
+    : window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON, {auth:{flowType:'pkce'}});
   if(IS_NATIVE)_nativeAuthInit();
   if(window._renewToken)handleRenewLink(window._renewToken);
   loadVerifiedIds(); // ID verified badges (public list, signed in or not)
@@ -102,6 +113,7 @@ window.addEventListener('DOMContentLoaded', () => {
   // (showApp() is ≈24 API calls + a map recentre).
   sb.auth.getSession().then(({data:{session}})=>{
     if(session)return _startApp(session);
+    _signInUnfinished();
     // iOS app (and staging ?app=1): guest mode on the full map (Step 6); website: guest map preview on the landing page (js/guest-map.js)
     if(!(window.appGuestStart&&appGuestStart())){
       if(window.trackLandingVisit)trackLandingVisit(); // landing visitors → sign-in rate (js/landing-visits.js); app guests never see the landing page
