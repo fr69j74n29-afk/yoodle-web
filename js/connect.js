@@ -10,7 +10,7 @@
 //
 //  * 1 to 4 show only where the new chats are on (NC.on). 5 works for anyone holding a link; the database decides.
 //  * The database makes every decision (contact_request, connect_link_create, connect_qr, connect_link_open,
-//    connect_link_accept). No emails: a bell notice and a push.
+//    connect_link_accept). No emails and nothing in the bell: requests show as the count on the address-book icon.
 //  * QR drawing: qrcode-generator, locked to 2.0.4 with a file check (integrity), loaded only when the QR screen opens.
 // Classic script, same global scope as the other js/ files (js/README.md). Prefix cn; ctChatReset, ctChatTask, ctChatMsgs
 // and ctAfterRating are hooks called from js/chat.js, js/messages.js, js/session.js and js/ratings.js.
@@ -95,10 +95,9 @@ async function cnRequest(conv,name){
   CN.busy=false;
   if(error){toast('❌ '+error.message);return false;}
   const res=data?.result;
-  toast({sent:`Request sent to ${name}`,already_sent:`You already asked ${name}`,connected:`You and ${name} are now contacts`,already_contacts:`${name} is already a contact`,too_many:'You\'ve sent 10 requests today. Try again tomorrow.'}[res]||`You can't connect with ${name} right now`);
+  toast({sent:`Request sent to ${name}`,already_sent:`You asked ${name} recently. You can ask again later`,connected:`You and ${name} are now contacts`,already_contacts:`${name} is already a contact`,too_many:'You\'ve sent 10 requests today. Try again tomorrow.'}[res]||`You can't connect with ${name} right now`);
   await ctLoad();
-  if(res==='sent')_cnAskPush('Get notified when they answer');
-  else if(res==='connected')_cnAskPush('Get notified when they write');
+  if(res==='connected')_cnAskPush('Get notified when they write');
   return res!=='too_many'&&res!=='not_available';
 }
 
@@ -185,7 +184,7 @@ async function cnQrOpen(){
     _ctSheetEl().before(el);
   }
   cnQrClose();
-  const q=CN.qr={seen:CT.loaded?_cnScans().map(_cnScanKey):null,next:0,busy:false,timer:0};
+  const q=CN.qr={seen:CT.loaded?_cnScans().map(_cnScanKey):null,next:0,n:0,busy:false,timer:0};
   document.getElementById('cn-qr-c').innerHTML=spin();document.getElementById('cn-qr-t').textContent='';
   openOv('cn-qr');
   getMyName().then(n=>{if(CN.qr===q&&n)document.getElementById('cn-qr-n').textContent=n;});
@@ -193,6 +192,7 @@ async function cnQrOpen(){
 }
 async function cnQrTick(q){
   if(CN.qr!==q||q.busy||document.hidden)return;
+  if(++q.n%3===0&&!q.look){q.look=true;ctLoad().finally(()=>{q.look=false;});} // has someone scanned it? One look at a time
   const left=Math.ceil((q.next-Date.now())/1000);
   if(left>0){document.getElementById('cn-qr-t').textContent=`New code in ${left} second${left===1?'':'s'}`;return;}
   q.busy=true;
@@ -295,7 +295,6 @@ async function cnAccept(t,name){
   await ctLoad();
   if((res==='connected'||res==='already_contacts')&&_cnOn())ctOpen();
   if(res==='connected')_cnAskPush('Get notified when they write');
-  else if(res==='sent')_cnAskPush('Get notified when they answer');
 }
 // Signed out (js/contacts.js ctReset)
 function cnReset(){ctChatReset();CN.link=null;CN.busy=false;cnQrClose();}
