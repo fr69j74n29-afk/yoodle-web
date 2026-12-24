@@ -1441,6 +1441,7 @@ body.theme-sage-dark .safety-tip{--tip-bg:#2A2110;--tip-bd:#5A4520;--tip-tx:#F0C
     <div id="chat-actions" style="display:none;gap:8px;padding:10px 16px;border-bottom:1px solid var(--border);flex-shrink:0;background:var(--surface)"></div>
     <div id="chat-messages" style="flex:1;overflow-y:auto;padding:16px;-webkit-overflow-scrolling:touch"></div>
     <div id="chat-input-bar" style="padding:12px 16px;border-top:1px solid var(--border);display:flex;gap:8px;flex-shrink:0;background:var(--surface)">
+      <button type="button" id="pn-btn" onclick="pnForm()">+ Plan</button>
       <input id="chat-input" type="text" placeholder="Type a message…" onkeydown="if(event.key==='Enter')sendMessage()"
         style="flex:1;padding:12px 16px;border-radius:100px;background:var(--surface2);border:1.5px solid var(--border);color:var(--text);font-family:'Nunito',sans-serif;font-size:16px;font-weight:600;outline:none">
       <button onclick="sendMessage()" style="width:44px;height:44px;border-radius:50%;background:linear-gradient(135deg,var(--btn-a),var(--btn-b));border:none;color:white;font-size:20px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0">↑</button>
@@ -1930,20 +1931,21 @@ body.theme-sage-dark .safety-tip{--tip-bg:#2A2110;--tip-bd:#5A4520;--tip-tx:#F0C
 <script src="js/job-detail.js?v=20261224b"></script>
 <script src="js/job-expiry.js?v=20261201d"></script>
 <script src="js/job-post.js?v=20261201d"></script>
-<script src="js/my-jobs.js?v=20261201d"></script>
+<script src="js/my-jobs.js?v=20261224m"></script>
 <script src="js/job-edit.js?v=20261201d"></script>
 <script src="js/profile.js?v=20261224b"></script>
 <script src="js/messages.js?v=20261223x"></script>
 <script src="js/chat.js?v=20261223w"></script>
-<script src="js/new-chats.js?v=20261223w"></script>
+<script src="js/new-chats.js?v=20261224m"></script>
 <script src="js/contacts.js?v=20261224a"></script>
 <script src="js/connect.js?v=20261224a"></script>
+<script src="js/plans.js?v=20261224m"></script>
 <script src="js/reactions.js?v=20261125a"></script>
 <script src="js/id-verification.js?v=20261223x"></script>
 <script src="js/ready-to-work.js?v=20261201d"></script>
 <script src="js/helper-profile.js?v=20261224b"></script>
 <script src="js/share.js?v=20261201d"></script>
-<script src="js/ratings.js?v=20261224b"></script>
+<script src="js/ratings.js?v=20261224m"></script>
 <script src="js/push-prompts.js?v=20261201d"></script>
 <script src="js/referrals.js?v=20261201d"></script>
 <script src="js/feedback.js?v=20261127d"></script>
