@@ -9,6 +9,7 @@
 //    drawn at the latest step (plan.message_id); earlier steps are a small line. App versions without this file show the text.
 //  * When both agree the database makes a private job: it's in My Jobs (pnJobCard), never on the map or job pages.
 //  * Where: the person being helped types the address. The other one sees only the area (pnArea) until both agree.
+//    After agreeing, that person can still add or correct the address (chat_plan_address): it saves without a new agreement.
 //  * Dates and times are the job's own local time (plan.tz), whatever zone the phone is in.
 // Classic script, same global scope as the other js/ files. Others call it through guarded hooks (if(window.pnX)…).
 
@@ -23,8 +24,7 @@ function _pnIc(k){return `<svg viewBox="0 0 24 24" fill="none" stroke="currentCo
 (function(){
   const s=document.createElement('style');
   s.textContent=`
-#pn-btn{display:none;min-height:44px;padding:0 14px;flex-shrink:0;border:none;border-radius:100px;background:var(--surface2);color:var(--lime);font:800 14px 'Nunito',sans-serif;cursor:pointer}
-#chat-modal.nc-chat #pn-btn{display:block}
+#pn-btn{min-height:44px;padding:0 14px;flex-shrink:0;border:none;border-radius:100px;background:var(--surface2);color:var(--lime);font:800 14px 'Nunito',sans-serif;cursor:pointer}
 #chat-modal.nc-chat #chat-input{min-width:0}
 .pn-card{background:var(--surface);border:2px solid var(--border);border-radius:18px;overflow:hidden;margin:12px 0;color:var(--text);font-family:'Nunito',sans-serif}
 .pn-head{display:flex;align-items:center;gap:8px;padding:9px 16px;background:var(--surface2);font-size:15px;font-weight:800;overflow-wrap:anywhere}
@@ -87,6 +87,11 @@ function pnWhen(v){
   return t;
 }
 function _pnPrice(v){return v.price==null?'No price, neighbours helping':'$'+(Number.isInteger(+v.price)?+v.price:(+v.price).toFixed(2));}
+// whole days from today to the plan's day, in the job's own time zone (as the reminder counts them)
+function _pnDaysTo(v){
+  let t;try{t=new Date().toLocaleDateString('en-CA',{timeZone:v.tz});}catch(e){t=_pnDay(new Date());}
+  return Math.round((Date.parse(v.date)-Date.parse(t))/864e5);
+}
 function _pnPast(v){return Date.parse(v.starts_at)<Date.now();}
 // The area the other person sees before both agree: "12 Maple Street, Toronto, ON M4B 1B3" → "Near Maple Street, Toronto".
 // The form shows it, so the person can see exactly what is shared.
@@ -97,6 +102,9 @@ function pnArea(a){
   const cut=s!==(parts[0]||'')||parts.length!==String(a).split(',').filter(x=>x.trim()).length;
   const city=(parts[1]||'').replace(/\b[a-z]\d[a-z]\s*\d[a-z]\d\b/ig,'').replace(/\b\d{5}(-\d{4})?\b/g,'').trim();
   s+=city?', '+city:'';
+  // A number that isn't part of a street's name could be the house, the unit or a door code: then share nothing early
+  const left=s.replace(/^\d+ (street|avenue)\b(?! (road|rd)\b)/i,'').replace(/\b\d+(st|nd|rd|th) (street|st|avenue|ave|road|rd|line|concession|sideroad)\b/ig,'').replace(/\b(highway|hwy|route|concession|line|sideroad) \d+/ig,'');
+  if(/[\d¼½¾]/.test(left)||/\b(unit|apt|apartment|suite|ste|ph|penthouse)\b/i.test(s)||/, [a-z]$/i.test(s))return '';
   return ((cut&&!/^near\b/i.test(s)?'Near ':'')+s).slice(0,120);
 }
 
@@ -146,8 +154,10 @@ function pnCard(p){
       _pnPast(w)?'':'Nothing is booked until you agree.');
   }
   if(p.status==='agreed'&&a){
-    const plan=box('pn-on','Handshake: it’s a plan',a.title,_pnFacts(p,a)+_pnSigns(true,true)
-      +(!p.i_help&&_pnPast(a)?btn('btn-primary','✅ Mark as done',`pnDone('${q}')`):'')+btn('pn-more',p.i_help?'Change or cancel ›':'Done, change or cancel ›',`pnOptions('${q}')`));
+    const plan=box('pn-on','Handshake: it’s a plan',a.title,_pnFacts(p,a)
+      +(a.address?'':p.i_help?`<div class="pn-hint" style="margin:0">${n} hasn’t added the exact address yet.</div>`:`<div class="pn-two">${btn('','Add the address',`pnAddress('${q}')`)}</div><div class="pn-hint" style="margin:0">So ${n} knows where to come. Other members can’t see it.</div>`)
+      +_pnSigns(true,true)
+      +(!p.i_help&&_pnPast(a)?btn('btn-primary','✅ Mark as done',`pnDone('${q}')`):'')+btn('pn-more',p.i_help?'Change or cancel ›':'Done, change or cancel ›',`pnOptions('${q}')`),_pnDaysTo(a)>1?'We’ll remind you both the day before.':'');
     if(!w)return plan;
     if(w.mine)return plan+box('','You suggested a change',w.title,title(w,a)+_pnFacts(p,w,a)+`<div class="pn-two">${btn('q','Take it back',`pnDecline('${q}')`)}</div>`,`The plan stays as it is until ${n} agrees.`);
     return plan+box('',`${n} suggests a change`,w.title,title(w,a)+_pnFacts(p,w,a)+_pnAnswer(p,w,'Keep it as it is'),'The plan stays as it is until you agree.');
@@ -193,7 +203,7 @@ function pnForm(id){
     `<div class="modal-title" style="margin-bottom:0">${p?(own?'Change your plan':'Suggest a change'):'Plan something'}</div><div class="ct-sub">With ${n}</div>
     <form class="pn-f" onsubmit="event.preventDefault();pnSend()" oninput="pnFormChanged()">
       ${fl('What','pn-title',`maxlength="120" autocomplete="off" placeholder="Clean the gutters" value="${esc(v?v.title:'')}"`)}
-      <div class="pn-grid">${fl('Date','pn-date',`type="date" min="${_pnDay(new Date())}" max="${_pnDay(last)}" value="${esc(date)}"`)}${fl('Time','pn-time',`type="time" value="${esc(time)}"`)}</div>
+      <div class="pn-grid">${fl('Date','pn-date',`type="date" min="${_pnDay(new Date())}" max="${_pnDay(last)}" value="${esc(date)}"`)}${fl('Time'+(v&&/ \((.+)\)$/.test(pnWhen(v))?' ('+esc(/ \((.+)\)$/.exec(pnWhen(v))[1])+')':''),'pn-time',`type="time" value="${esc(time)}"`)}</div>
       ${p?'':`<div role="group" aria-labelledby="pn-who"><div class="l" id="pn-who">Who is helping?</div><div class="pn-seg"><button type="button" id="pn-they" aria-pressed="true" onclick="pnWho(false)">${n} helps me</button><button type="button" id="pn-me" aria-pressed="false" onclick="pnWho(true)">I help ${n}</button></div></div>`}
       <div>${fl('How much ($)','pn-price',`inputmode="decimal" autocomplete="off" placeholder="80" value="${v&&v.price!=null?esc(String(+v.price)):''}"${v&&v.price==null?' disabled':''}`)}
         <label class="pn-chk"><input type="checkbox" id="pn-free"${v&&v.price==null?' checked':''}>No price, just neighbours helping</label></div>
@@ -226,7 +236,7 @@ function pnFormChanged(){
 }
 async function pnSend(){
   const f=PN.form,$=i=>document.getElementById(i);if(!f||PN.busy)return;
-  const title=$('pn-title').value.trim(),free=$('pn-free').checked,raw=$('pn-price').value.replace(/[$,\s]/g,''),where=$('pn-where').value.trim();
+  const title=$('pn-title').value.trim(),free=$('pn-free').checked,raw=$('pn-price').value.replace(/[$\s]/g,'').replace(/,(\d{1,2})$/,'.$1').replace(/,/g,''),where=$('pn-where').value.trim();
   if(!title){$('pn-title').focus();return toast('Say what the plan is');}
   if(!$('pn-date').value||!$('pn-time').value)return toast('Pick a date and time');
   if(!free&&!/^\d+(\.\d{1,2})?$/.test(raw)){$('pn-price').focus();return toast('Enter a price, or tick “No price”');}
@@ -235,7 +245,7 @@ async function pnSend(){
   else if(f.v&&where===f.where)d.place=f.v.place||'';                                // unchanged: the saved address stays
   else{d.address=where;d.place=where?(pnArea(where)||'Address after you agree'):'';}
   const ok=await _pnCall(f.id?'chat_plan_change':'chat_plan_send',f.id?{p_plan:f.id,p_version:f.version,p:d,p_note:$('pn-msg')?.value||null}:{p_chat:f.chat,p_i_help:f.iHelp,p:d},$('pn-go'));
-  if(!ok)return;
+  if(!ok||PN.form!==f)return;
   PN.form=null;closeOv('ct-sheet');
   toast(!f.id?'🤝 Handshake sent':f.own?'Saved':'Sent to '+_pnName());
   maybeAskPushAfterSend();
@@ -245,15 +255,19 @@ async function pnSend(){
 // One call at a time; whatever happens the chat is read again, so the cards always show what the database says.
 async function _pnCall(fn,args,btn){
   if(PN.busy||!sb||!me)return false;
+  const chat=ncChatId();
   PN.busy=true;if(btn)btn.disabled=true;
-  let r;try{r=await sb.rpc(fn,args);}catch(e){r={error:e};}
-  PN.busy=false;if(btn)btn.disabled=false;
+  let r;
+  try{
+  try{r=await sb.rpc(fn,args);}catch(e){r={error:e};}
+  tabDirty('messages');tabDirty('myjobs');refreshUnreadCount();
   if(r.error)toast('❌ '+(r.error.message||'Could not save. Check your connection'));
+  if(ncChatId()!==chat)return false; // another chat was opened meanwhile: leave its screen alone
   const h=r.error&&r.error.hint;
   if(h==='yoodle_plan_changed'||h==='yoodle_plan_closed'||h==='yoodle_plan_gone'){PN.form=null;closeOv('ct-sheet');}
-  tabDirty('messages');tabDirty('myjobs');refreshUnreadCount();
   if(ncActive())await ncLoad(true);
-  return !r.error;
+  return !r.error&&ncChatId()===chat;
+  }finally{PN.busy=false;if(btn)btn.disabled=false;}
 }
 async function pnAgree(id){const p=_pnPlan(id);if(p&&p.waiting&&await _pnCall('chat_plan_agree',{p_plan:id,p_version:p.waiting.version}))toast('🤝 It’s a plan');}
 async function pnDecline(id){const p=_pnPlan(id);if(p&&p.waiting)await _pnCall('chat_plan_decline',{p_plan:id,p_version:p.waiting.version});}
@@ -267,8 +281,22 @@ function pnOptions(id){
   cnSheet(a.title,`<div class="modal-title" style="margin-bottom:2px;overflow-wrap:anywhere">${esc(a.title)}</div><div class="ct-sub" style="margin-bottom:16px">${esc(pnWhen(a))}, with ${n}</div>`
     +(p.i_help?'':o('','check','Mark as done',`Then you can rate ${n}`,`tapConfirm(this,'Tap again if it’s done',()=>pnDone('${q}'))`))
     +(p.waiting?'':o('','cal','Change the plan',`This plan stays until ${n} agrees`,`pnForm('${q}')`))
+    +(p.i_help||!a.address?'':o('','pin','Change the address',`${n} sees it right away`,`pnAddress('${q}')`))
     +o('bad','close','Cancel the plan',`${n} is told right away`,`pnCancel('${q}')`)
     +`<button type="button" class="ct-quiet" onclick="closeOv('ct-sheet')">Close</button>`);
+}
+// The exact address after both agreed: saved right away, the other one is told
+function pnAddress(id){
+  const p=_pnPlan(id),a=p&&p.agreed;if(!a||p.i_help||p.status!=='agreed')return;
+  const n=esc(_pnName()),t=a.address?'Change the address':'Add the address';
+  cnSheet(t,`<div class="modal-title" style="margin-bottom:0">${t}</div><div class="ct-sub">${esc(a.title)}, ${esc(pnWhen(a))}</div>
+    <form class="pn-f" onsubmit="event.preventDefault();pnAddressGo('${escJs(id)}')"><div><label class="l" for="pn-addr">Address</label><input id="pn-addr" maxlength="300" autocomplete="street-address" placeholder="12 Maple Street, Toronto" value="${esc(a.address||'')}"><div class="pn-hint">${n} sees it right away. Other members can’t.</div></div>
+    <button type="submit" class="btn-primary" id="pn-a">Save</button></form><button type="button" class="ct-quiet" onclick="closeOv('ct-sheet')">Close</button>`);
+}
+async function pnAddressGo(id){
+  const v=document.getElementById('pn-addr').value.trim();
+  if(!v)return toast('Type the address first');
+  if(await _pnCall('chat_plan_address',{p_plan:id,p_address:v,p_place:pnArea(v)||'Address after you agree'},document.getElementById('pn-a'))){closeOv('ct-sheet');toast('Address saved');}
 }
 function pnCancel(id){
   const p=_pnPlan(id),v=p&&(p.agreed||p.waiting);if(!v)return;
