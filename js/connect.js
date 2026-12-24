@@ -6,7 +6,7 @@
 //  3. "Invite to connect" in Contacts: a link that works once, for 7 days.
 //  4. Opening a link (?connect=...): an invitation page when signed out, a confirm sheet when signed in.
 //     The invitation is kept in localStorage so it survives sign-in (Google sign-in reloads the page).
-//     On an iPhone the page also has "Open in the Yoodle app" (step 8): ca.yoodle.app://connect?c=<code>, the link type the app
+//     On an iPhone the second button is "I have the Yoodle app" (step 8; 24 Dec: "I already use Yoodle" there led app users to the website): ca.yoodle.app://connect?c=<code>, the link type the app
 //     already uses for sign-in. App updates before 1.1.2 open without showing the invitation.
 //
 //  * 1 to 3 show only where the new chats are on (NC.on). 4 works for anyone holding a link; the database decides.
@@ -233,7 +233,9 @@ async function cnGuest(tap){
     const li=(d,t)=>`<div><span class="cn-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg></span>${t}</div>`;
     el.innerHTML=`<div class="cn-page">${logo}<div class="cn-mid">${avatarCircle(data.name,null,'76px','31px').replace('style="','style="margin:0 auto;')}<h1>${qr?`Connect with ${n} on Yoodle`:`${n} invited you to connect on Yoodle`}</h1><p class="ct-p">Yoodle is where neighbours help each other with everyday jobs.</p></div>`
       +`<div class="cn-box">${li('<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',`Message ${n} and plan things together`)}${li('<path d="M12 21s7-6.200 7-11.500A7 7 0 0 0 5 9.500C5 14.800 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.500"/>','Find help, or offer it, near you')}${li('<path d="M12 3v18M16.500 7.500C15.500 6.300 13.900 6 12 6c-2.500 0-4 1.200-4 3s1.500 2.500 4 3 4.500 1.200 4.500 3.200S14.500 18 12 18c-2.200 0-3.900-.5-5-2"/>','Free to join, and helpers keep 100%')}</div>`
-      +`<div style="margin-top:auto"><button type="button" class="btn-primary" onclick="cnGuestGo(true)">Join and connect with ${n}</button><button type="button" class="cn-line" onclick="cnGuestGo(false)">I already use Yoodle</button>${_cnCanOpenApp()?`<button type="button" class="cn-line cn-btn" onclick="cnOpenApp()"><img src="icon-192.png" alt="" width="24" height="24" style="border-radius:6px">Open in the Yoodle app</button><div class="ct-foot" id="cn-noapp" style="margin-top:8px" hidden><span></span> <a href="${CN_STORE}" target="_blank" rel="noopener" style="color:var(--lime);font-weight:800">Get or update Yoodle in the App Store</a>, then open this link again. Or join here.</div>`:''}<div class="ct-foot" style="margin-top:10px">${qr?`${n} confirms too before you're connected.`:'This link works once and expires after 7 days.'} Your phone and email aren't shared with ${n}.</div></div></div>`;
+      +`<div style="margin-top:auto"><button type="button" class="btn-primary" onclick="cnGuestGo(true)">Join and connect with ${n}</button>${_cnCanOpenApp()
+        ?`<button type="button" class="cn-line cn-btn" onclick="cnOpenApp()"><img src="icon-192.png" alt="" width="24" height="24" style="border-radius:6px">I have the Yoodle app</button><div class="ct-foot" id="cn-noapp" style="margin-top:8px" hidden><span></span> <a href="${CN_STORE}" target="_blank" rel="noopener" style="color:var(--lime);font-weight:800">Get or update Yoodle in the App Store</a>, then open this link again. Or join here.</div><button type="button" class="ct-quiet" onclick="cnGuestGo(false)">Sign in on the website</button>`
+        :`<button type="button" class="cn-line" onclick="cnGuestGo(false)">I already use Yoodle</button>`}<div class="ct-foot" style="margin-top:10px">${qr?`${n} confirms too before you're connected.`:'This link works once and expires after 7 days.'} Your phone and email aren't shared with ${n}.</div></div></div>`;
     el.dataset.n=data.name;el.dataset.t=t;
   }
   document.body.appendChild(el);
