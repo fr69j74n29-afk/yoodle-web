@@ -116,7 +116,7 @@ async function pnLoad(chat){
   if(error)console.warn('plans',error.message);
   return Array.isArray(data)?data:null;
 }
-function pnSet(rows){if(rows)PN.rows=rows;}
+function pnSet(rows){PN.failed=!rows;if(rows)PN.rows=rows;}
 function _pnPlan(id){return PN.rows.find(p=>p.id===id);}
 // A message of kind 'handshake' (or a system note about a plan): the card at the latest step, a small line for earlier ones
 function pnMsgHtml(m,isMe){
@@ -127,6 +127,7 @@ function pnMsgHtml(m,isMe){
 }
 // Open plans (and expired ones I can still mark done) whose step isn't among the messages shown (chat deleted for me, or more than 200 messages ago)
 function pnRest(msgs){
+  if(PN.failed&&!PN.rows.length)return msgs.some(m=>m.kind==='handshake')?`<button type="button" class="pn-line" style="width:100%;margin:8px 0" onclick="ncLoad(true)">Couldn’t load your plans. Tap to try again</button>`:'';
   const ids=new Set(msgs.map(m=>m.id));
   return PN.rows.filter(p=>(p.status==='proposed'||p.status==='agreed'||_pnLate(p))&&!ids.has(p.message_id)).map(pnCard).join('');
 }
@@ -183,7 +184,7 @@ function _pnAnswer(p,w,no){
 
 // ---------- the first-time tip ----------
 function pnTip(msgs,pid){
-  if(PN.rows.length||!msgs.some(m=>m.sender_id===pid)||!msgs.some(m=>m.sender_id&&m.sender_id!==pid))return '';
+  if(PN.failed||PN.rows.length||!msgs.some(m=>m.sender_id===pid)||!msgs.some(m=>m.sender_id&&m.sender_id!==pid))return '';
   try{if(localStorage.getItem(PN_TIP))return '';}catch(e){return '';}
   return `<button type="button" class="pn-tip" onclick="pnTipDone();pnForm()"><b>Ready to agree?</b>Tap Plan to send ${esc(_pnName())} a Handshake.</button>`;
 }
@@ -332,7 +333,8 @@ function pnJobCard(j,other,iHelp){
 }
 
 async function pnOpenChat(id){
-  if(!CT.loaded)await ctLoad();
+  for(let i=0;i<3&&!CT.loaded;i++)await ctLoad(); // a newer load can drop this one's answer
+  if(!CT.loaded)return toast('Check your connection and try again');
   if(!_ctRow(id))return toast('This chat isn\'t available');
   ctMessage(id);
 }
