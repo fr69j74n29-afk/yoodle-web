@@ -125,7 +125,7 @@ function _catchUpMessages(){
     sb.rpc('mark_conversation_read',{p_conversation_id:activeChatConvId,p_user_id:pid}).then(()=>refreshUnreadCount(),()=>{});
   }
   if(document.getElementById('app-messages')?.classList.contains('active')){loadMessages();if(window.ctRefresh)ctRefresh();} // requests missed while the live link was down
-  else if(window.ctStale)ctStale();
+  else if(window.ctStale)ctStale(); // the count on the address-book icon, at most once a minute
 }
 // A new notification arrived live: bell count; contact requests / accepts also update Contacts and Messages.
 function _onNewNotification(n){
