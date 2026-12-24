@@ -34,6 +34,7 @@ function reportJob(){
   openReport(activeJob.poster_id,window._mPosterName||'the poster',activeJob.id,null);
 }
 function reportFromChat(){
+  if(window.grActive&&grActive())return grReport(); // a group: first who it's about (js/groups.js)
   if(!activeChatDoerId)return;
   window._mJobTitle=document.getElementById('chat-title').textContent;
   openReport(activeChatDoerId,activeChatOtherName,null,activeChatConvId);
@@ -64,7 +65,9 @@ async function doBlock(userId){
   iBlockedIds.add(userId);hiddenUserIds.add(userId);
   // close anything showing this person and refresh lists
   if(activeChatDoerId===userId){closeOv('chat-modal');activeChatConvId=null;if(window.ncOnClose)ncOnClose();}
+  const back=window.grActive&&grActive()&&(_opParentModal?.id==='chat-modal'||document.getElementById('chat-modal').classList.contains('open')); // really in the group, not just left open behind another tab
   closeOv('op-modal');_opParentModal=null;
+  if(back){closeOv('ct-sheet');openOv('chat-modal');ncLoad(true);} // blocked from a group: back to it, without their messages
   closeOv('modal');
   loadJobs();loadMessages();refreshUnreadCount();loadBlockedList();
   return true;

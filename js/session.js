@@ -104,15 +104,18 @@ async function showApp(){
     window._pendingNotifTaskId=null;
     window._pendingNotifConvId=null;
     window._pendingChatId=null;
+    let gid=window._pendingGroupId||null;window._pendingGroupId=null; // group chat (js/groups.js)
     // Deep link saved before sign-in (yoodle_chat_land): used once, 7-day limit
     try{
       const d=JSON.parse(localStorage.getItem('yoodle_chat_land')||'null');
       localStorage.removeItem('yoodle_chat_land');
       if(!tid&&d&&d.t&&Date.now()-(d.ts||0)<7*24*60*60*1000){tid=d.t;cid=d.c||null;}
       if(!tid&&!nid&&d&&d.n&&Date.now()-(d.ts||0)<7*24*60*60*1000)nid=d.n;
+      if(!tid&&!nid&&!gid&&d&&d.g&&Date.now()-(d.ts||0)<7*24*60*60*1000)gid=d.g;
     }catch(e){}
     if(tid)await openChatFromNotification(tid,cid);
     else if(nid&&window.ncOpenFromLink)await ncOpenFromLink(nid);
+    else if(gid&&window.grOpenFromLink)await grOpenFromLink(gid);
   },1500);
   loadPendingRatings();
   refreshUnreadCount();

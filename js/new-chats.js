@@ -12,7 +12,7 @@
 //  * Live updates: a private Realtime channel per chat ('chat:<id>') that carries ids only; the message is then read
 //    through the normal access rules. A chat's first message is picked up by the 60 s check or its push.
 //  * Push only, never email (Roman). A push opens ?chat_id=<id>.
-//  * Only 'direct' chats are listed for now. Groups and teams come with Milestones 4 and 5.
+//  * Groups (kind 'group') use the same list and chat screen; what only they have is in js/groups.js. Teams come with Milestone 5.
 // Classic script, same global scope as the other js/ files (js/README.md). Others call it through guarded hooks
 // (if(window.ncX)…): if this file fails to load, the app works as before.
 
@@ -46,6 +46,7 @@ function ncReset(){
   Object.keys(NC.live).forEach(_ncStopLive);
   NC.on=false;NC.ready=null;NC.owner=null;NC.rows=[];
   if(window.ctReset)ctReset(); // js/contacts.js
+  if(window.grReset)grReset(); // js/groups.js
 }
 
 // ---------- list and unread dot ----------
@@ -53,31 +54,33 @@ function ncReset(){
 async function ncRows(){
   if(!NC.on||!sb||!me)return[];
   const pid=_ncPid();
+  if(window.grLoad)grLoad(); // invitations to groups (js/groups.js), drawn on their own
   const{data,error}=await sb.rpc('my_chats');
   if(NC.owner!==pid)return[];
   if(error){console.warn('new chats',error.message);return NC.rows;}
-  NC.rows=(data||[]).filter(c=>c.kind==='direct');
+  NC.rows=(data||[]).filter(c=>c.kind==='direct'||(c.kind==='group'&&window.grActive));
   _ncSyncLive();
   if(NC.chat&&_ncOnScreen(NC.chat.chat_id)){ // the open chat has something newer than what's shown (a live message was missed)
     const c=NC.rows.find(r=>r.chat_id===NC.chat.chat_id);
     if(c&&c.last_at!==NC.chat.last_at)ncLoad(true,c.last_at).then(ok=>{if(ok&&c.has_unread)_ncRead(c.chat_id);});
   }
+  if(window.grActive&&grActive()&&_ncOnScreen(NC.chat.chat_id)&&!NC.rows.some(r=>r.chat_id===NC.chat.chat_id))ncLoad(true); // removed from the group on screen? group_info says
   return NC.rows;
 }
 function ncSig(rows){return (rows||[]).map(c=>'|nc'+c.chat_id+':'+(c.last_at||'')+':'+(c.has_unread?1:0)).join('');}
 
 // One row, same look as a job chat. data-chat (not data-conv): its swipe action is Delete (ncSwipe), not the job actions.
 function ncRowHtml(c){
-  const un=c.has_unread===true,name=c.name||'Someone';
-  const preview=c.last_body?(c.last_sender_id===_ncPid()?'You: ':'')+c.last_body:'Say hello';
+  const un=c.has_unread===true,name=c.name||'Someone',g=c.kind==='group';
+  const preview=c.last_body?(g&&c.last_kind==='system'?'':c.last_sender_id===_ncPid()?'You: ':g&&c.last_sender_name?c.last_sender_name+': ':'')+c.last_body:'Say hello';
   return `<div class="conv-row" style="${un?'background:rgba(236,72,153,.08);border-color:rgba(236,72,153,.3)':''}" data-chat="${esc(c.chat_id)}" onclick="ncOpen('${escJs(c.chat_id)}')">
-      ${avatarCircle(name,null,'28px','12px')}
+      ${g?grIcon('28px'):avatarCircle(name,null,'28px','12px')}
       <div class="conv-body">
         <div class="conv-top">
-          <span class="conv-name">${esc(name)}${idvChip(c.other_id,true)}${un?'<span style="display:inline-block;margin-left:6px;padding:2px 7px;border-radius:100px;background:var(--pink);color:#fff;font-size:10.5px;font-weight:800;letter-spacing:.5px;vertical-align:middle;flex-shrink:0">NEW</span>':''}</span>
+          <span class="conv-name">${esc(name)}${g?'':idvChip(c.other_id,true)}${un?'<span style="display:inline-block;margin-left:6px;padding:2px 7px;border-radius:100px;background:var(--pink);color:#fff;font-size:10.5px;font-weight:800;letter-spacing:.5px;vertical-align:middle;flex-shrink:0">NEW</span>':''}</span>
           <span class="conv-time" style="${un?'color:var(--pink);font-weight:800':''}">${c.last_at?timeAgo(c.last_at):''}</span>
         </div>
-        <div class="conv-title">Contact</div>
+        <div class="conv-title">${g?'Group, '+(c.members===1?'1 person':c.members+' people'):'Contact'}</div>
         <div class="conv-preview" style="${un?'color:var(--text);font-weight:800':'color:#666'}">${esc(preview.slice(0,60))}</div>
       </div>
     </div>`;
@@ -115,15 +118,17 @@ async function ncOpen(id,fallback){
   if(window.ctChatReset)ctChatReset();
   if(window.yoodiOnClose)yoodiOnClose();
   if(window.supportOnClose)supportOnClose();
-  const name=row.name||'Someone';
+  const name=row.name||'Someone',g=row.kind==='group';
   NC.chat={...row};
   if(window.pnClose)pnClose();
+  if(window.grClose)grClose();
   activeChatTaskId=null;activeChatPosterId=null;activeChatConvId=null;
-  activeChatDoerId=row.other_id;activeChatOtherName=name;activeChatSafetyTip=true; // doer = the other person: header, report and block use it
-  const modal=document.getElementById('chat-modal');modal.classList.remove('team-chat');modal.classList.add('nc-chat');
+  activeChatDoerId=g?null:row.other_id;activeChatOtherName=name;activeChatSafetyTip=true; // doer = the other person: header, report and block use it (a group has none: js/groups.js)
+  const modal=document.getElementById('chat-modal');modal.classList.remove('team-chat');modal.classList.add('nc-chat');modal.classList.toggle('gr-chat',g);
   document.getElementById('chat-title').textContent=name;
   document.getElementById('chat-av').textContent=name[0].toUpperCase();
-  document.getElementById('chat-other').innerHTML=`Contact${idvChip(row.other_id,true)}<span style="font-size:11.5px;opacity:.5;margin-left:4px">›</span>`;
+  if(g){document.getElementById('chat-av').innerHTML=GR_ICON;document.getElementById('chat-other').textContent='Group';grMenu();}
+  else document.getElementById('chat-other').innerHTML=`Contact${idvChip(row.other_id,true)}<span style="font-size:11.5px;opacity:.5;margin-left:4px">›</span>`;
   const acts=document.getElementById('chat-actions');acts.innerHTML='';acts.style.display='none';
   document.getElementById('chat-input-bar').style.display='flex';
   const inp=document.getElementById('chat-input');inp.value='';inp.maxLength=NC_MAX;
@@ -138,7 +143,8 @@ function ncOnClose(){
   if(!NC.chat)return;
   NC.chat=null;
   if(window.pnClose)pnClose();
-  document.getElementById('chat-modal')?.classList.remove('nc-chat');
+  if(window.grClose)grClose();
+  document.getElementById('chat-modal')?.classList.remove('nc-chat','gr-chat');
   document.getElementById('chat-input')?.removeAttribute('maxlength');
 }
 function _ncRead(id){return sb.rpc('chat_mark_read',{p_chat:id}).then(()=>refreshUnreadCount(),()=>{});}
@@ -150,24 +156,33 @@ async function ncLoad(quiet,at){
   const seq=++_ncLoadSeq;
   const el=document.getElementById('chat-messages');
   if(!quiet)el.innerHTML=spin();
-  const[{data,error},plans]=await Promise.all([
+  const g=NC.chat.kind==='group';
+  const[{data,error},plans,info]=await Promise.all([
     sb.from('chat_messages').select('id,kind,body,sender_id,created_at').eq('chat_id',id).order('created_at',{ascending:false}).limit(NC_SHOW),
-    window.pnLoad?pnLoad(id):null]); // Handshake plans (js/plans.js)
+    window.pnLoad&&!g?pnLoad(id):null, // Handshake plans (js/plans.js)
+    g?grInfo(id):null]); // who is in the group (js/groups.js)
   if(ncChatId()!==id||seq!==_ncLoadSeq)return false; // another chat was opened, or a newer load is on its way
   if(error){if(!quiet)el.innerHTML=emptyState('😕','Could not load this chat','Check your connection and try again');return false;}
   if(at)NC.chat.last_at=at;
   const pid=_ncPid();
   const msgs=(data||[]).reverse();
+  if(g){
+    if(!await grSet(id,info,msgs)||seq!==_ncLoadSeq)return false;
+    const end=!quiet||el.scrollHeight-el.scrollTop-el.clientHeight<120||msgs[msgs.length-1]?.sender_id===pid; // reading older messages: don't jump
+    el.innerHTML=safetyTipHtml()+(msgs.length?msgs.map((m,i)=>ncMsgHtml(m,m.sender_id===pid,grFrom(m,msgs[i-1],m.sender_id===pid))).join(''):grEmpty());
+    if(end)el.scrollTop=el.scrollHeight;
+    return true;
+  }
   if(window.pnSet)pnSet(plans);
   const rest=window.pnRest?pnRest(msgs):'';
   el.innerHTML=safetyTipHtml()+(msgs.length||rest?msgs.map(m=>ncMsgHtml(m,m.sender_id===pid)).join('')+rest+(window.pnTip?pnTip(msgs,pid):''):emptyState('💬','Start the conversation','Send a message below'));
   el.scrollTop=el.scrollHeight;
   return true;
 }
-function ncMsgHtml(m,isMe){
+function ncMsgHtml(m,isMe,from){ // from: who wrote it, in a group
   if(m.kind!=='text'&&window.pnMsgHtml){const h=pnMsgHtml(m,isMe);if(h)return h;}
   if(m.kind==='system')return `<div style="text-align:center;margin:10px 0"><span style="font-size:13.5px;color:var(--muted);font-weight:700;background:var(--surface2);padding:5px 14px;border-radius:100px">${esc(m.body||'')}</span></div>`;
-  return `<div style="display:flex;justify-content:${isMe?'flex-end':'flex-start'};margin-bottom:10px"><div style="max-width:75%;padding:10px 14px;border-radius:${isMe?'18px 18px 4px 18px':'18px 18px 18px 4px'};background:${isMe?'var(--btn-a)':'var(--surface2)'};color:${isMe?'#fff':'var(--text)'};font-size:14px;font-weight:600;line-height:1.4"><div style="white-space:pre-wrap;overflow-wrap:anywhere">${linkifyYoodle(esc(m.body||''))}</div><div style="font-size:11.5px;opacity:.6;margin-top:4px;text-align:right">${timeAgo(m.created_at)}</div></div></div>`;
+  return `<div style="display:flex;justify-content:${isMe?'flex-end':'flex-start'};margin-bottom:10px"><div style="max-width:75%;padding:10px 14px;border-radius:${isMe?'18px 18px 4px 18px':'18px 18px 18px 4px'};background:${isMe?'var(--btn-a)':'var(--surface2)'};color:${isMe?'#fff':'var(--text)'};font-size:14px;font-weight:600;line-height:1.4">${from||''}<div style="white-space:pre-wrap;overflow-wrap:anywhere">${linkifyYoodle(esc(m.body||''))}</div><div style="font-size:11.5px;opacity:.6;margin-top:4px;text-align:right">${timeAgo(m.created_at)}</div></div></div>`;
 }
 
 // js/chat.js: true when the new chats handled it
@@ -201,7 +216,10 @@ async function ncDelete(id){
   loadMessages();refreshUnreadCount();
 }
 // js/swipe-actions.js: the buttons behind a new chat's row
-function ncSwipe(id){return[{label:'Delete',cls:'sw-bad',run:()=>ncDelete(id)}];}
+function ncSwipe(id){
+  if(window.grLeaveAsk&&NC.rows.some(c=>c.chat_id===id&&c.kind==='group'))return[{label:'Leave',cls:'sw-bad',run:()=>grLeaveAsk(id)}];
+  return[{label:'Delete',cls:'sw-bad',run:()=>ncDelete(id)}];
+}
 
 // ---------- links: a push opens ?chat_id=<id> ----------
 async function ncOpenFromLink(id){
@@ -236,10 +254,10 @@ function _ncSyncLive(){
 }
 async function _ncOnLive(id,mid){
   if(!NC.on||!mid)return;
-  const{data:m}=await sb.from('chat_messages').select('sender_id').eq('id',mid).maybeSingle();
+  const{data:m}=await sb.from('chat_messages').select('sender_id,kind').eq('id',mid).maybeSingle();
   if(!m||!NC.on)return; // not readable for me (held back)
   const mine=m.sender_id===_ncPid();
-  if(!mine)playNotificationSound();
+  if(!mine&&!(m.kind==='system'&&m.sender_id))playNotificationSound(); // "Mike joined" is silent
   if(_ncOnScreen(id)){ncLoad(true);if(!mine)_ncRead(id);return;}
   tabDirty('messages');
   refreshUnreadCount();
