@@ -65,8 +65,8 @@ async function doBlock(userId){
   iBlockedIds.add(userId);hiddenUserIds.add(userId);
   // close anything showing this person and refresh lists
   if(activeChatDoerId===userId){closeOv('chat-modal');activeChatConvId=null;if(window.ncOnClose)ncOnClose();}
-  if(window.grActive&&grActive())ncLoad(true); // their messages in the group on screen are hidden now
   closeOv('op-modal');_opParentModal=null;
+  if(window.grActive&&grActive()){closeOv('ct-sheet');openOv('chat-modal');ncLoad(true);} // blocked from a group: back to it, without their messages
   closeOv('modal');
   loadJobs();loadMessages();refreshUnreadCount();loadBlockedList();
   return true;

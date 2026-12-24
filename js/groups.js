@@ -13,7 +13,7 @@
 //  * Not here yet: sharing a job with a group, and plans inside a group.
 // Classic script, same global scope as the other js/ files. Others call it through guarded hooks (if(window.grX)…). Prefix gr.
 
-var GR={invites:[],info:null,names:{},busy:false,seq:0};
+var GR={invites:[],info:null,names:{},wrote:[],busy:false,seq:0};
 var GR_MAX=10;
 var GR_ICON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c0-3.900 2.900-6 6.500-6s6.500 2.100 6.500 6"/><path d="M16 4.800a3.500 3.500 0 0 1 0 6.400M18 14.500c2.200.8 3.500 2.700 3.500 5.500"/></svg>';
 
@@ -50,14 +50,16 @@ function _grList(a){a=a.map(x=>esc(x));return a.length<2?a[0]||'':a.length<4?a.s
 
 // ---------- invitations, above the Messages list ----------
 // js/new-chats.js ncRows(), with every check of the list
+// Gives back its own answer even when a newer load draws the list: null if it failed.
 async function grLoad(){
-  if(!_grOn())return;
+  if(!_grOn())return null;
   const seq=++GR.seq,who=_ncPid();
   const{data,error}=await sb.rpc('my_group_invites');
-  if(seq!==GR.seq||who!==_ncPid()||!_grOn())return;
-  if(error){console.warn('group invitations',error.message);return;} // the last list stays
-  GR.invites=Array.isArray(data)?data:[];
-  grInvites();
+  if(who!==_ncPid()||!_grOn())return null;
+  if(error){console.warn('group invitations',error.message);return null;} // the last list stays
+  const rows=Array.isArray(data)?data:[];
+  if(seq===GR.seq){GR.invites=rows;grInvites();}
+  return rows;
 }
 function grAsks(){return _grOn()&&GR.invites.length>0;} // js/realtime.js: also lights the dot on the Messages tab
 function _grInvite(id){return GR.invites.find(x=>x.chat_id===id);}
@@ -96,9 +98,10 @@ async function grOpenFromLink(id){
   await NC.ready;
   if(!NC.on)return toast('This group isn\'t available');
   nav('messages');
-  await Promise.all([ncRows(),grLoad()]);
+  const[,inv]=await Promise.all([ncRows(),grLoad()]);
   if(NC.rows.some(c=>c.chat_id===id))return ncOpen(id);
-  const v=_grInvite(id);
+  const v=(inv||GR.invites).find(x=>x.chat_id===id);
+  if(!v&&!inv)return toast('Check your connection and try again');
   if(v)return cnSheet('Invitation to a group',`<div class="modal-title">Invitation to a group</div>${_grInvHtml(v)}<div class="ct-foot">You see messages from the moment you join. ${esc(v.by)} isn't told if you say no.</div>`);
   toast('This group isn\'t available');
 }
@@ -171,10 +174,14 @@ async function grInfo(id){
 async function grSet(id,info,msgs){
   if(info===null){grGone();return false;}
   if(info){GR.info=info;info.people.forEach(p=>{GR.names[p.id]=p.name;});}
-  const miss=[...new Set(msgs.filter(m=>m.kind!=='system'&&m.sender_id&&!GR.names[m.sender_id]).map(m=>m.sender_id))];
-  if(miss.length){const{data}=await sb.from('profiles').select('id,name').in('id',miss);(data||[]).forEach(p=>{GR.names[p.id]=p.name;});}
-  if(ncChatId()!==id)return false;
-  if(info)grHeader();
+  GR.wrote=[...new Set(msgs.filter(m=>m.kind!=='system'&&m.sender_id).map(m=>m.sender_id))];
+  if(info){grHeader();if(_grPeopleOpen())grPeople();}
+  const miss=GR.wrote.filter(x=>!GR.names[x]);
+  if(miss.length){
+    const{data}=await sb.from('profiles').select('id,name').in('id',miss);
+    if(ncChatId()!==id)return false; // another chat was opened meanwhile: these names aren't its
+    (data||[]).forEach(p=>{GR.names[p.id]=p.name;});
+  }
   return true;
 }
 function grHeader(){
@@ -193,7 +200,7 @@ function grGone(){
   toast('You\'re no longer in this group');
   tabDirty('messages');loadMessages();refreshUnreadCount();
 }
-function grClose(){GR.info=null;GR.names={};}
+function grClose(){GR.info=null;GR.names={};GR.wrote=[];}
 // "Leave group" in the chat's ⋮ menu
 function grMenu(){
   const menu=document.getElementById('chat-menu');if(!menu||menu.querySelector('.gr-menu'))return;
@@ -203,10 +210,17 @@ function grMenu(){
 
 // ---------- people ----------
 function grHead(){if(grActive())grPeople();} // tap on "4 people" or the picture (index.html)
-function grPeople(){
-  const i=GR.info;if(!grActive()||!i)return;
+function _grPeopleOpen(){return !!document.getElementById('gr-people')&&!!document.getElementById('ct-sheet')?.classList.contains('open');}
+// Who is in the group, asked again if the last try failed
+async function _grReady(){
+  if(grActive()&&!GR.info)await ncLoad(true);
+  if(grActive()&&!GR.info)toast('Check your connection and try again');
+  return grActive()&&GR.info;
+}
+async function grPeople(){
+  const i=GR.info||await _grReady();if(!grActive()||!i)return;
   const pid=_ncPid(),n=i.people.filter(p=>p.state==='in').length;
-  cnSheet(i.name,`<div class="ct-top">${grIcon('52px')}<div style="min-width:0"><b>${esc(i.name)}</b><span class="ct-sub">${_grCount(n)}</span></div></div>`
+  cnSheet(i.name,`<div class="ct-top" id="gr-people">${grIcon('52px')}<div style="min-width:0"><b>${esc(i.name)}</b><span class="ct-sub">${_grCount(n)}</span></div></div>`
     +i.people.map(p=>{const mine=p.id===pid,q=escJs(p.id),sub=p.organizer?'Organizer':p.state==='invited'?'Invited':'';
       return `<div class="ct-row"><${mine?'div':'button type="button"'} class="ct-who"${mine?' style="cursor:default"':` onclick="openOtherProfile('${q}')"`}>${avatarCircle(p.name,null,'40px','16px',true,p.state==='in'?undefined:'#8A948C')}<span><span class="ct-nm">${esc(p.name)}${mine?' (you)':''}</span>${sub?`<span class="ct-sub">${sub}</span>`:''}</span></${mine?'div':'button'}>${i.i_run_it&&!mine?`<button type="button" class="ct-pill line" aria-label="Remove ${esc(p.name)}" onclick="tapConfirm(this,'Tap again',()=>grRemove('${q}'))">Remove</button>`:''}</div>`;}).join('')
     +(i.i_run_it&&i.people.length<GR_MAX?`<button type="button" class="btn-primary" style="margin-top:8px" onclick="grAdd()">Add people</button>`:'')
@@ -216,8 +230,9 @@ async function grRemove(id){
   const chat=ncChatId();
   if(!await _grCall('group_remove',{p_chat:chat,p_person:id}))return;
   if(ncChatId()!==chat)return;
-  await ncLoad(true);
-  if(grActive()&&document.getElementById('ct-sheet')?.classList.contains('open'))grPeople();
+  if(GR.info)GR.info.people=GR.info.people.filter(p=>p.id!==id);
+  if(_grPeopleOpen())grPeople();
+  ncLoad(true); // redraws the sheet too (grSet)
 }
 // Also from the row in Messages (swipe), when the group isn't open
 function grLeaveAsk(id){
@@ -235,10 +250,9 @@ async function grLeave(id){
   tabDirty('messages');loadMessages();refreshUnreadCount();
 }
 // Report in a group (⋮ menu, safety card): first who it's about. js/report-block.js does the rest.
-function grReport(){
-  const i=GR.info,pid=_ncPid();if(!i)return toast('Check your connection and try again');
-  const ids=new Set(i.people.filter(p=>p.state==='in').map(p=>p.id));
-  const all=Object.keys(GR.names).filter(x=>x!==pid&&(ids.has(x)||!i.people.some(p=>p.id===x))); // also people who wrote and left
+async function grReport(){
+  const i=GR.info||await _grReady(),pid=_ncPid();if(!i)return;
+  const all=[...new Set(i.people.filter(p=>p.state==='in').map(p=>p.id).concat(GR.wrote))].filter(x=>x!==pid&&GR.names[x]); // also people who wrote and left
   if(!all.length)return toast('Nobody else is in this group yet');
   cnSheet('Report',`<div class="modal-title">Who do you want to report?</div>`+all.map(x=>`<div class="ct-row"><button type="button" class="ct-who" onclick="grReportGo('${escJs(x)}')">${avatarCircle(GR.names[x],null,'40px','16px')}<span><span class="ct-nm">${esc(GR.names[x])}</span></span></button></div>`).join('')
     +`<button type="button" class="ct-quiet" onclick="closeOv('ct-sheet')">Cancel</button>`);
@@ -248,4 +262,4 @@ function grReportGo(id){
   openReport(id,GR.names[id]||'this person',null,null);
   if(_report)_report.chatId=chat;
 }
-function grReset(){GR.seq++;GR.invites=[];GR.info=null;GR.names={};GR.busy=false;const e=document.getElementById('gr-invites');if(e){e._h='';e.innerHTML='';}} // signed out
+function grReset(){GR.seq++;GR.invites=[];GR.info=null;GR.names={};GR.wrote=[];GR.busy=false;const e=document.getElementById('gr-invites');if(e){e._h='';e.innerHTML='';}} // signed out
