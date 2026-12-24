@@ -8,7 +8,7 @@ let realtimeChannel=null;
 let _msgUnread=false; // last known unread-messages state; the dot also shows for unread notifications
 function _setMessageBadge(hasUnread){
   _msgUnread=!!hasUnread;
-  hasUnread=_msgUnread||_notifs.some(x=>!x.read_at);
+  hasUnread=_msgUnread||_notifs.some(x=>!x.read_at)||!!(window.ctAsks&&ctAsks()); // ctAsks: someone wants to connect (js/contacts.js)
   const btn=document.getElementById('ni-messages');if(!btn)return;
   const existing=btn.querySelector('.msg-badge');
   if(hasUnread&&!existing){
@@ -26,6 +26,7 @@ async function refreshUnreadCount(){
   const[{data},nc]=await Promise.all([sb.rpc('get_conversations',{user_id:pid}),window.ncRows?ncRows():[]]); // nc: new chats (js/new-chats.js), [] while switched off
   const hasAny=convReachable(data).some(c=>c.has_unread)||nc.some(c=>c.has_unread); // only chats the member can open (js/core-state.js), or the dot could never clear
   _setMessageBadge(hasAny);
+  if(window.ctStale)ctStale();
   if(data&&tabConvSig(data)+(nc.length?ncSig(nc):'')!==tabCache.messages.sig)tabDirty('messages'); // Messages list is out of date: reload on the next visit
 }
 function clearMessageBadge(){_setMessageBadge(false);}

@@ -57,11 +57,14 @@ async function ncRows(){
   if(NC.owner!==pid)return[];
   if(error){console.warn('new chats',error.message);return NC.rows;}
   NC.rows=(data||[]).filter(c=>c.kind==='direct');
-  if(NC.chat){const c=NC.rows.find(r=>r.chat_id===NC.chat.chat_id);if(c)NC.chat.muted=c.muted;}
   _ncSyncLive();
+  if(NC.chat&&_ncOnScreen(NC.chat.chat_id)){ // the open chat has something newer than what's shown (a live message was missed)
+    const c=NC.rows.find(r=>r.chat_id===NC.chat.chat_id);
+    if(c&&c.last_at!==NC.chat.last_at){NC.chat.last_at=c.last_at;ncLoad(true);if(c.has_unread)_ncRead(c.chat_id);}
+  }
   return NC.rows;
 }
-function ncSig(rows){return (rows||[]).map(c=>'|nc'+c.chat_id+':'+(c.last_at||'')+':'+(c.has_unread?1:0)+(c.muted?'m':'')).join('');}
+function ncSig(rows){return (rows||[]).map(c=>'|nc'+c.chat_id+':'+(c.last_at||'')+':'+(c.has_unread?1:0)).join('');}
 
 // One row, same look as a job chat. data-chat (not data-conv): its swipe action is Delete (ncSwipe), not the job actions.
 function ncRowHtml(c){
@@ -74,7 +77,7 @@ function ncRowHtml(c){
           <span class="conv-name">${esc(name)}${idvChip(c.other_id,true)}${un?'<span style="display:inline-block;margin-left:6px;padding:2px 7px;border-radius:100px;background:var(--pink);color:#fff;font-size:10.5px;font-weight:800;letter-spacing:.5px;vertical-align:middle;flex-shrink:0">NEW</span>':''}</span>
           <span class="conv-time" style="${un?'color:var(--pink);font-weight:800':''}">${c.last_at?timeAgo(c.last_at):''}</span>
         </div>
-        <div class="conv-title">Contact${c.muted?' · Muted':''}</div>
+        <div class="conv-title">Contact</div>
         <div class="conv-preview" style="${un?'color:var(--text);font-weight:800':'color:#666'}">${esc(preview.slice(0,60))}</div>
       </div>
     </div>`;
@@ -93,19 +96,16 @@ function ncChatId(){return ncActive()?NC.chat.chat_id:null;}
 // …and really in front of the member (tapping a tab closes the screen without closeChat())
 function _ncOnScreen(id){return ncChatId()===id&&document.visibilityState==='visible'&&!!document.getElementById('chat-modal')?.classList.contains('open');}
 
-(function(){ // "Mute" and "Delete chat" in the chat's ⋮ menu, shown for new chats only
+(function(){ // "Delete chat" in the chat's ⋮ menu, shown for new chats only
   const s=document.createElement('style');
-  s.textContent='#chat-modal:not(.nc-chat) #nc-mute,#chat-modal:not(.nc-chat) #nc-del{display:none}';
+  s.textContent='#chat-modal:not(.nc-chat) #nc-del{display:none}';
   document.head.appendChild(s);
 })();
 function _ncMenu(){
   const menu=document.getElementById('chat-menu');if(!menu||!NC.chat)return;
-  let b=document.getElementById('nc-mute');
-  if(!b){b=document.createElement('button');b.id='nc-mute';b.onclick=e=>{e.stopPropagation();closeAllCardMenus();ncToggleMute();};menu.insertBefore(b,menu.firstChild);}
   let d=document.getElementById('nc-del');
-  if(!d){d=document.createElement('button');d.id='nc-del';d.textContent='Delete chat';d.onclick=e=>{e.stopPropagation();tapConfirm(d,'Tap again to delete',()=>{closeAllCardMenus();ncDelete(ncChatId());});};b.after(d);}
+  if(!d){d=document.createElement('button');d.id='nc-del';d.textContent='Delete chat';d.onclick=e=>{e.stopPropagation();tapConfirm(d,'Tap again to delete',()=>{closeAllCardMenus();ncDelete(ncChatId());});};menu.insertBefore(d,menu.firstChild);}
   tapConfirmReset(d);
-  b.textContent=NC.chat.muted?'Unmute':'Mute';
 }
 
 // fallback: the row to use if the chat isn't listed (opened from Contacts, js/contacts.js)
@@ -128,6 +128,7 @@ async function ncOpen(id,fallback){
   const inp=document.getElementById('chat-input');inp.value='';inp.maxLength=NC_MAX;
   _ncMenu();
   openOv('chat-modal');
+  _ncSyncLive(); // also a chat that isn't in the list (deleted, or quiet for 21 days)
   _ncRead(id);
   await ncLoad();
 }
@@ -174,17 +175,8 @@ async function ncSend(){
   tabDirty('messages');
   if(ncChatId()!==id)return;
   ncLoad(true);
+  refreshUnreadCount(); // the chat may be new in the list
   maybeAskPushAfterSend();
-}
-async function ncToggleMute(){
-  const id=ncChatId();if(!id)return;
-  const to=!NC.chat.muted;
-  const{error}=await sb.rpc('chat_set_muted',{p_chat:id,p_muted:to});
-  if(error)return toast('❌ '+error.message);
-  const row=NC.rows.find(c=>c.chat_id===id);if(row)row.muted=to;
-  if(ncChatId()===id){NC.chat.muted=to;_ncMenu();}
-  tabDirty('messages');
-  toast(to?'Muted: no notifications from this chat':'Notifications are back on for this chat');
 }
 
 // Delete: removes the chat and its messages for me only (chat_clear). A newer message brings it back, without the old ones.
@@ -203,7 +195,8 @@ function ncSwipe(id){return[{label:'Delete',cls:'sw-bad',run:()=>ncDelete(id)}];
 // ---------- links: a push opens ?chat_id=<id> ----------
 async function ncOpenFromLink(id){
   if(!sb||!me||!/^[0-9a-f-]{36}$/i.test(id||''))return;
-  if(NC.ready)await NC.ready;
+  if(!NC.ready){window._pendingChatId=id;return;} // still starting (push tapped while the app was closed): js/session.js opens it
+  await NC.ready;
   if(!NC.on)return toast('This chat isn\'t available');
   nav('messages');
   await ncRows();
@@ -220,10 +213,12 @@ function _ncStopLive(id){const ch=NC.live[id];delete NC.live[id];if(ch&&sb)sb.re
 // One private channel for each of the newest chats. The library signs them in and rejoins them after a lost connection.
 function _ncSyncLive(){
   const want=NC.rows.slice(0,NC_LIVE_MAX).map(c=>c.chat_id);
+  if(NC.on&&NC.chat&&!want.includes(NC.chat.chat_id))want.push(NC.chat.chat_id);
   Object.keys(NC.live).forEach(id=>{if(!want.includes(id))_ncStopLive(id);});
   want.forEach(id=>{
     if(NC.live[id])return;
-    NC.live[id]=sb.channel('chat:'+id,{config:{private:true}}).on('broadcast',{event:'new_message'},m=>_ncOnLive(id,m?.payload?.message_id)).subscribe();
+    const ch=NC.live[id]=sb.channel('chat:'+id,{config:{private:true}}).on('broadcast',{event:'new_message'},m=>_ncOnLive(id,m?.payload?.message_id));
+    ch.subscribe(st=>{if(st==='CLOSED'&&NC.live[id]===ch)delete NC.live[id];}); // closed by the server: joined again at the next check
   });
 }
 async function _ncOnLive(id,mid){

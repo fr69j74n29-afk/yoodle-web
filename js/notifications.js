@@ -74,7 +74,6 @@ function ntPin(id){
 }
 function openNotif(id,followLink){
   const n=_notifs.find(x=>x.id===id);if(!n)return;
-  if(n.kind==='friend_request'&&window.NC&&NC.on&&window.ctOpen){closeOv('nt-sheet');ctOpen();} // someone wants to connect, or said yes (js/contacts.js)
   const link=followLink&&n.link&&NT_LINK_OK.test(n.link)?n.link:null;
   if(link&&TUTOR_SITE_RE.test(link))openTutorSignedIn(null,link); // tutor invite: arrive signed in
   else if(link)window.open(link,'_blank','noopener'); // open first (same tap) so popup blockers allow it
