@@ -4,22 +4,21 @@
 //  1. Job chat: once both people have written, a card at the end of the chat asks "Keep Priya as a contact?".
 //  2. After a job: a 4 or 5 star rating is followed by "Connect with Mike for next time?".
 //  3. "Invite to connect" in Contacts: a link that works once, for 7 days.
-//  4. "My QR code" in Contacts: a new code every 60 seconds; both people confirm.
-//  5. Opening a link or a scanned code (?connect=...): an invitation page when signed out, a confirm sheet when signed in.
+//  4. Opening a link (?connect=...): an invitation page when signed out, a confirm sheet when signed in.
 //     The invitation is kept in localStorage so it survives sign-in (Google sign-in reloads the page).
 //     On an iPhone the page also has "Open in the Yoodle app" (step 8): ca.yoodle.app://connect?c=<code>, the link type the app
 //     already uses for sign-in. App updates before 1.1.2 open without showing the invitation.
 //
-//  * 1 to 4 show only where the new chats are on (NC.on). 5 works for anyone holding a link; the database decides.
-//  * The database makes every decision (contact_request, connect_link_create, connect_qr, connect_link_open,
+//  * 1 to 3 show only where the new chats are on (NC.on). 4 works for anyone holding a link; the database decides.
+//  * The database makes every decision (contact_request, connect_link_create, connect_link_open,
 //    connect_link_accept). No emails and nothing in the bell: requests show as the count on the address-book icon.
-//  * QR drawing: qrcode-generator, locked to 2.0.4 with a file check (integrity), loaded only when the QR screen opens.
+//  * QR codes were removed on 24 Dec 2026 (Roman: people don't use them). Codes made by apps on live update 1.1.2 or older
+//    still open here (kind 'qr'); delete that wording once phones have a newer update.
 // Classic script, same global scope as the other js/ files (js/README.md). Prefix cn; ctChatReset, ctChatTask, ctChatMsgs
 // and ctAfterRating are hooks called from js/chat.js, js/messages.js, js/session.js and js/ratings.js.
 
-var CN={task:null,other:null,both:false,shown:false,link:null,qr:null,busy:false,inv:null,guest:null};
+var CN={task:null,other:null,both:false,shown:false,link:null,busy:false,inv:null,guest:null};
 var CN_KEY='yoodle_connect_land',CN_HIDE='yoodle_connect_hide';
-var CN_QR_LIB={src:'https://cdn.jsdelivr.net/npm/qrcode-generator@2.0.4/dist/qrcode.js',integrity:'sha384-e9EFD6BGC90bkW9aDV5xbbBfzwN7G8YImHao2lfLVKV/hPB0E0go+H3I64h7oHtA'};
 var CN_BOOK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="3" width="15" height="18" rx="2.5"/><path d="M3 8h4M3 12h4M3 16h4"/><circle cx="13" cy="9.5" r="2.3"/><path d="M9.2 16.5c.4-2.1 1.900-3.200 3.800-3.200s3.400 1.100 3.800 3.200"/></svg>';
 var CN_SHARE='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M7 8l5-5 5 5"/><path d="M5 13v7h14v-7"/></svg>';
 
@@ -40,8 +39,6 @@ var CN_SHARE='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-
 .cn-mid h2{font-size:21px;font-weight:800;line-height:1.3;margin:12px 0 6px;overflow-wrap:anywhere}
 .cn-stars{font-size:30px;letter-spacing:4px;color:#E0A526;line-height:1.2}
 .cn-line{width:100%;min-height:48px;margin-top:10px;border-radius:var(--radius-sm);border:1.5px solid var(--border);background:var(--surface);color:var(--text);font:800 15px 'Nunito',sans-serif;cursor:pointer}
-.cn-qr{width:240px;height:240px;max-width:100%;margin:14px auto;border-radius:16px;background:#fff;overflow:hidden;display:flex;align-items:center;justify-content:center;color:#4A5A4E;font-size:14px;font-weight:700}
-.cn-qr svg{width:100%;height:100%;display:block}
 .cn-url{width:100%;box-sizing:border-box;min-height:48px;padding:0 14px;margin:4px 0 0;border-radius:12px;border:1.5px solid var(--border);background:var(--surface2);color:var(--text);font:700 16px 'Nunito',sans-serif;text-overflow:ellipsis}
 #cn-invite{position:fixed;inset:0;z-index:2000;overflow-y:auto;background:var(--bg);color:var(--text);font-family:'Nunito',sans-serif;font-weight:700}
 .cn-page{box-sizing:border-box;min-height:100%;max-width:440px;margin:0 auto;padding:calc(var(--sat,0px) + 22px) 18px calc(var(--sab,0px) + 22px);display:flex;flex-direction:column;gap:18px}
@@ -152,10 +149,9 @@ async function cnInvite(btn){
   }
   const url=CN.link;
   if(navigator.share){
-    try{await navigator.share({text:CN_TEXT,url});CN.link=null;cnQrClose();toast('Invitation shared');return;}
+    try{await navigator.share({text:CN_TEXT,url});CN.link=null;toast('Invitation shared');return;}
     catch(e){if(e&&e.name==='AbortError')return;} // closed the share menu: keep the link for next time
   }
-  cnQrClose();
   cnSheet('Invite to connect',`<div class="modal-title">Invite to connect</div><p class="ct-p">Send this link to one person. It works once and expires after 7 days.</p><input class="cn-url" id="cn-url" readonly aria-label="Invitation link" value="${esc(url)}" onclick="this.select()"><button type="button" class="btn-primary" onclick="cnCopy()">Copy invitation</button><div class="ct-foot" style="margin-top:8px">For another person, tap Invite to connect again.</div>`);
 }
 async function cnCopy(){
@@ -167,66 +163,7 @@ async function cnCopy(){
   CN.link=null;closeOv('ct-sheet');toast('📋 Copied! Paste it into a message');
 }
 
-// ---------- 4. my QR code ----------
-function _cnLib(){
-  if(window.qrcode)return Promise.resolve();
-  return CN.lib||(CN.lib=new Promise((ok,no)=>{
-    const s=document.createElement('script');s.src=CN_QR_LIB.src;s.integrity=CN_QR_LIB.integrity;s.crossOrigin='anonymous';
-    s.onload=()=>window.qrcode?ok():no(new Error('qr'));s.onerror=()=>{CN.lib=null;s.remove();no(new Error('qr'));};
-    document.head.appendChild(s);
-  }));
-}
-async function cnQrOpen(){
-  if(!_cnOn())return;
-  let el=document.getElementById('cn-qr');
-  if(!el){
-    el=document.createElement('div');el.className='modal-ov';el.id='cn-qr';
-    el.onclick=e=>{if(e.target===el)cnQrClose();};
-    el.innerHTML=`<div class="modal-sheet cn-mid" role="dialog" aria-modal="true" aria-label="My QR code"><div class="modal-handle"></div><h2 id="cn-qr-n" style="margin-top:0">My QR code</h2><div class="cn-qr" id="cn-qr-c"></div><div class="ct-sub" id="cn-qr-t" style="min-height:19px"></div><p class="ct-p" style="margin-top:12px">Ask your neighbour to point their phone camera at this code. You both confirm before you connect.</p><button type="button" class="cn-line cn-btn" onclick="cnInvite(this)">${CN_SHARE}Share a link instead</button><button type="button" class="ct-quiet" onclick="cnQrClose()">Close</button></div>`;
-    _ctSheetEl().before(el);
-  }
-  cnQrClose();
-  const q=CN.qr={seen:CT.loaded?_cnScans().map(_cnScanKey):null,next:0,n:0,busy:false,timer:0};
-  document.getElementById('cn-qr-c').innerHTML=spin();document.getElementById('cn-qr-t').textContent='';
-  openOv('cn-qr');
-  getMyName().then(n=>{if(CN.qr===q&&n)document.getElementById('cn-qr-n').textContent=n;});
-  q.timer=setInterval(()=>cnQrTick(q),1000);cnQrTick(q);
-}
-async function cnQrTick(q){
-  if(CN.qr!==q||q.busy||document.hidden)return;
-  if(++q.n%3===0&&!q.look){q.look=true;ctLoad().finally(()=>{q.look=false;});} // has someone scanned it? One look at a time
-  const left=Math.ceil((q.next-Date.now())/1000);
-  if(left>0){document.getElementById('cn-qr-t').textContent=`New code in ${left} second${left===1?'':'s'}`;return;}
-  q.busy=true;
-  try{
-    await _cnLib();
-    const{data,error}=await sb.rpc('connect_qr');
-    if(CN.qr!==q)return;
-    if(error||data?.result!=='ok')throw error||new Error('qr');
-    const c=qrcode(0,'M');c.addData(_cnUrl(data));c.make(); // library docs: type 0 = smallest that fits
-    document.getElementById('cn-qr-c').innerHTML=c.createSvgTag({cellSize:4,margin:16,scalable:true}); // 4 modules of white around it
-    q.next=Date.now()+(data.refresh_in||60)*1000;
-    document.getElementById('cn-qr-t').textContent='';
-  }catch(e){
-    if(CN.qr!==q)return;
-    clearInterval(q.timer);
-    document.getElementById('cn-qr-c').textContent='Could not load your code';
-    document.getElementById('cn-qr-t').innerHTML='<button type="button" class="cn-hide" onclick="cnQrOpen()">Try again</button>';
-  }finally{q.busy=false;}
-}
-function cnQrClose(){if(CN.qr)clearInterval(CN.qr.timer);CN.qr=null;closeOv('cn-qr');}
-// js/contacts.js, after each load: someone just scanned the code on screen, so show their request straight away
-// New = not in the list when the code was opened (no clocks: a phone's clock can be wrong).
-function _cnScans(){return CT.rows.filter(x=>x.state==='incoming'&&x.via==='qr');}
-function _cnScanKey(r){return r.friendship_id+' '+r.since;}
-function cnScanned(){
-  if(!CN.qr)return;
-  if(!CN.qr.seen){CN.qr.seen=_cnScans().map(_cnScanKey);return;}
-  const r=_cnScans().find(x=>!CN.qr.seen.includes(_cnScanKey(x)));
-  if(r){cnQrClose();ctCard(r.other_id);}
-}
-
-// ---------- 5. opening an invitation ----------
+// ---------- 4. opening an invitation ----------
 // js/main.js, first thing on the page: ?connect=<code>
 function cnLand(t){
   if(!t||!/^[0-9a-f]{32}$/i.test(t))return;
@@ -343,4 +280,4 @@ async function cnAccept(t,name){
   if(res==='connected')_cnAskPush('Get notified when they write');
 }
 // Signed out (js/contacts.js ctReset)
-function cnReset(){ctChatReset();CN.link=null;CN.busy=false;cnQrClose();}
+function cnReset(){ctChatReset();CN.link=null;CN.busy=false;}

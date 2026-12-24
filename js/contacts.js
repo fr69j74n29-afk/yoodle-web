@@ -11,7 +11,7 @@
 //  * Consent: each person decides when the other may write: "Only when I'm active" (default) or "Anytime". can_message says
 //    whether I may write to them now; their choice itself is never shown.
 //  * Declines are silent. No emails.
-//  * Ways to connect (from a job chat, after a job, link, QR code): js/connect.js.
+//  * Ways to connect (from a job chat, after a job, link): js/connect.js.
 // Classic script, same global scope as the other js/ files (js/README.md). Others call it through guarded hooks
 // (if(window.ctX)…): if this file fails to load, the app works as before.
 
@@ -72,7 +72,6 @@ async function ctLoad(){
   ctBadge();
   if(_ctView())ctRender();
   if(window.cnCard)cnCard();       // the card in an open job chat (js/connect.js)
-  if(window.cnScanned)cnScanned(); // someone scanned the QR code on screen
 }
 // js/new-chats.js once the switch is known, js/realtime.js when a request or an answer arrives
 function ctRefresh(){return ctLoad();}
