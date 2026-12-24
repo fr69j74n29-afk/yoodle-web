@@ -18,6 +18,7 @@ window.addEventListener('DOMContentLoaded', () => {
   const _notifTaskId = _notifParams.get('task_id');
   const _notifConvId = _notifParams.get('conv_id');
   const _chatId = _notifParams.get('chat_id'); // new chat (js/new-chats.js)
+  const _groupId = _notifParams.get('group_id'); // group chat (js/groups.js)
   const _refCode = _notifParams.get('ref');
   if(window.cnLand)cnLand(_notifParams.get('connect')); // invitation link or QR code (js/connect.js)
   const _openEmail = _notifParams.get('open')==='email-settings';
@@ -64,7 +65,11 @@ window.addEventListener('DOMContentLoaded', () => {
     window._pendingChatId = _chatId;
     try{localStorage.setItem('yoodle_chat_land', JSON.stringify({n:_chatId, ts:Date.now()}));}catch(e){} // keep through sign-in, like the job chat links
   }
-  if(_notifTaskId || _chatId || _refCode || _openEmail || _landHelper || window._idvReturn || window._renewToken || window._readyLand || _editLand || _postLand){
+  if(_groupId && /^[0-9a-f-]{36}$/i.test(_groupId)){
+    window._pendingGroupId = _groupId;
+    try{localStorage.setItem('yoodle_chat_land', JSON.stringify({g:_groupId, ts:Date.now()}));}catch(e){}
+  }
+  if(_notifTaskId || _chatId || _groupId || _refCode || _openEmail || _landHelper || window._idvReturn || window._renewToken || window._readyLand || _editLand || _postLand){
     window.history.replaceState({}, '', '/');
   }
   if(window.navigator.standalone===true||window.matchMedia('(display-mode:standalone)').matches){
@@ -86,6 +91,10 @@ window.addEventListener('DOMContentLoaded', () => {
       const convId=data?.conversation_id;
       if(data?.chat_id){ // new chat (js/new-chats.js)
         if(me&&sb&&window.ncOpenFromLink)await ncOpenFromLink(data.chat_id);else window._pendingChatId=data.chat_id;
+        return;
+      }
+      if(data?.group_id){ // group chat (js/groups.js)
+        if(me&&sb&&window.grOpenFromLink)await grOpenFromLink(data.group_id);else window._pendingGroupId=data.group_id;
         return;
       }
       if(!taskId)return;

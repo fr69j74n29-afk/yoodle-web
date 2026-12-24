@@ -115,6 +115,11 @@ function npOnClick(n) {
     else { window._pendingChatId = data.chat_id; }
     return;
   }
+  if (data.group_id) { // group chat (js/groups.js)
+    if (typeof me !== 'undefined' && me && typeof sb !== 'undefined' && sb && window.grOpenFromLink) { grOpenFromLink(data.group_id); }
+    else { window._pendingGroupId = data.group_id; }
+    return;
+  }
   var link = n.launchURL || data.url;
   if (!link) return;
   var u; try { u = new URL(link); } catch (e) { return; }
