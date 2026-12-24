@@ -169,7 +169,9 @@ async function ctPick(v){
 }
 let _ctBusy=false;
 async function ctRespond(yes){
-  const r=_ctRow(CT.sheet);if(!r||_ctBusy)return;
+  const r=_ctRow(CT.sheet);
+  if(!r){closeOv('ct-sheet');return toast('This request is no longer available');} // taken back while the card was open
+  if(_ctBusy)return;
   _ctBusy=true;const btn=document.getElementById('ct-yes');if(btn)btn.disabled=true;
   const{data,error}=await sb.rpc('contact_respond',{p_id:r.friendship_id,p_accept:yes,p_consent:CT.pick});
   _ctBusy=false;

@@ -98,6 +98,7 @@ function closeChat(){
   if(window.supportOnClose)supportOnClose(); // js/support-chat.js
   if(window.ncOnClose)ncOnClose(); // js/new-chats.js
   closeOv('chat-modal');
+  _chatOpenSeq++; // js/chat.js
   activeChatConvId=null;
   const msgView=document.getElementById('app-messages');
   if(msgView?.classList.contains('active')){

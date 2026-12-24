@@ -192,7 +192,7 @@ async function cnQrOpen(){
 }
 async function cnQrTick(q){
   if(CN.qr!==q||q.busy||document.hidden)return;
-  if(++q.n%3===0)ctLoad(); // has someone scanned it?
+  if(++q.n%3===0&&!q.look){q.look=true;ctLoad().finally(()=>{q.look=false;});} // has someone scanned it? One look at a time
   const left=Math.ceil((q.next-Date.now())/1000);
   if(left>0){document.getElementById('cn-qr-t').textContent=`New code in ${left} second${left===1?'':'s'}`;return;}
   q.busy=true;
