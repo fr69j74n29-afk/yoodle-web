@@ -11,7 +11,7 @@
 //  * Consent: each person decides when the other may write: "Only when I'm active" (default) or "Anytime". can_message says
 //    whether I may write to them now; their choice itself is never shown.
 //  * Declines are silent. No emails.
-//  * Ways to connect (from a job chat, link, QR code) come in step 7.
+//  * Ways to connect (from a job chat, after a job, link, QR code): js/connect.js.
 // Classic script, same global scope as the other js/ files (js/README.md). Others call it through guarded hooks
 // (if(window.ctX)…): if this file fails to load, the app works as before.
 
@@ -71,6 +71,8 @@ async function ctLoad(){
   CT.rows=data||[];CT.at=Date.now();CT.loaded=true;
   ctBadge();
   if(_ctView())ctRender();
+  if(window.cnCard)cnCard();       // the card in an open job chat (js/connect.js)
+  if(window.cnScanned)cnScanned(); // someone scanned the QR code on screen
 }
 // js/new-chats.js once the switch is known, js/realtime.js when a request or an answer arrives
 function ctRefresh(){return ctLoad();}
@@ -80,6 +82,7 @@ function ctStale(){if(Date.now()-CT.at>60000)ctLoad();}
 function ctReset(){
   CT.rows=[];CT.at=0;CT.loaded=false;CT.sheet=null;CT.seq++;
   ctBadge();closeOv('ct-sheet');
+  if(window.cnReset)cnReset(); // js/connect.js
   const el=document.getElementById('ct-list');if(el)el.innerHTML='';
 }
 function ctBadge(){
@@ -114,7 +117,7 @@ function ctRender(){
   if(ask.length)h+=`<div class="ct-sec"><h2 class="ct-h">Wants to connect</h2>`+ask.map(r=>`<div class="ct-row ask">${who(r,ctAsked(r),false)}<button type="button" class="ct-pill" onclick="ctCard('${escJs(r.other_id)}')">Respond</button></div>`).join('')+'</div>';
   if(mine.length)h+=`<div class="ct-sec"><h2 class="ct-h">Your contacts</h2>`+mine.map(r=>`<div class="ct-row">${who(r,ctSub(r),true,!r.can_message)}${r.can_message?`<button type="button" class="ct-msg" aria-label="Message ${esc(r.name)}" onclick="ctMessage('${escJs(r.other_id)}')">${CT_CHAT}</button>`:''}</div>`).join('')+'</div>';
   if(sent.length)h+=`<div class="ct-sec"><h2 class="ct-h">Waiting for a reply</h2>`+sent.map(r=>`<div class="ct-row">${who(r,`Asked ${ctDay(r.since)}`,false)}<button type="button" class="ct-pill line" onclick="tapConfirm(this,'Tap again',()=>ctRemove('${escJs(r.other_id)}'))">Cancel</button></div>`).join('')+'</div>';
-  el.innerHTML=h||emptyState('👥','No contacts yet','People you agree to stay in touch with show up here, so you can message them without a new job.');
+  el.innerHTML=(h||emptyState('👥','No contacts yet','People you agree to stay in touch with show up here, so you can message them without a new job.'))+(window.cnInviteBtn?cnInviteBtn():'');
 }
 
 // ---------- one person: a request to answer, or a contact ----------
@@ -153,10 +156,10 @@ function ctCard(id){
   openOv('ct-sheet');
 }
 async function ctPick(v){
-  const r=_ctRow(CT.sheet);if(!r||CT.pick===v)return;
+  const r=_ctRow(CT.sheet);if(CT.pick===v)return;
   const show=x=>{CT.pick=x;document.querySelectorAll('#ct-body .ct-opt').forEach(o=>o.setAttribute('aria-checked',o.dataset.v===x));};
   const was=CT.pick;show(v);
-  if(r.state!=='contact')return; // a request: sent with Connect
+  if(!r||r.state!=='contact')return; // a request or an invitation (js/connect.js): sent with Connect
   const{error}=await sb.rpc('contact_set_consent',{p_other:r.other_id,p_consent:v});
   if(error){if(CT.sheet===r.other_id)show(was);return toast('❌ '+error.message);}
   r.my_consent=v;toast(v==='anytime'?`${r.name} can message you anytime`:`${r.name} can message you when you're active`);
@@ -171,6 +174,7 @@ async function ctRespond(yes){
   closeOv('ct-sheet');
   toast(data?.result==='connected'?`You and ${r.name} are now contacts`:data?.result==='gone'?'This request is no longer available':'Request removed');
   await ctLoad();
+  if(data?.result==='connected'&&window.maybeAskPushAfterSend)maybeAskPushAfterSend('Get notified when they write'); // js/chat.js, at most once a week
 }
 async function ctNote(){
   const r=_ctRow(CT.sheet);if(!r)return;
