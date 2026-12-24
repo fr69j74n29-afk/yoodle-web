@@ -4,10 +4,10 @@
 
 async function loadProfile(){
   if(!me){document.getElementById('pnm').textContent='Demo User';return;}
-  const authName=me.user_metadata?.full_name||me.email?.split('@')[0]||'Yoodler';const url=me.user_metadata?.avatar_url;
+  const authName=me.user_metadata?.full_name||me.email?.split('@')[0]||'Yoodler';const pic=avatarImg(me.user_metadata?.avatar_url);
   document.getElementById('pem').textContent=me.email||'';
   const av=document.getElementById('pav');
-  if(url){av.innerHTML=`<img src="${url}" alt="" style="width:100%;height:100%;object-fit:cover">`;}
+  if(pic){av.innerHTML=pic;}
 if(!sb)return;
 const{data:prof}=await myProfile('bio,rating,task_count,name,visible_on_map,last_lat,last_lng,helper_address,avatar_color,helper_categories,helper_expires_at,helper_bio,helper_rate,helper_rate_type'); // js/core-state.js
 const name=prof?.name||authName;
@@ -15,7 +15,7 @@ document.getElementById('pnm').textContent=name;
 document.getElementById('p-bio').value=prof?.bio||'';
 document.getElementById('p-name').value=name;
 // update avatar with DiceBear if not Google
-if(!url){
+if(!pic){
   document.getElementById('pav').innerHTML=avatarCircle(name,prof?.avatar_color,'64px','26px');
   const _topAv=document.getElementById('top-av');
   if(_topAv)_topAv.innerHTML=avatarCircle(name,prof?.avatar_color,'36px','14px');

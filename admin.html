@@ -1445,10 +1445,10 @@ async function checkAdmin(user) {
 // ── POPULATE USER UI ──
 function populateUser(user) {
   const name = user.user_metadata?.full_name || user.email?.split('@')[0] || 'Admin';
-  const avatar = user.user_metadata?.avatar_url;
+  const pic = user.user_metadata?.avatar_url, avatar = typeof pic === 'string' && /^https:\/\//i.test(pic) ? pic : '';
   const avEl = document.getElementById('dash-avatar');
   if (avatar) {
-    avEl.innerHTML = `<img src="${avatar}" alt="">`;
+    const im = new Image(); im.alt = ''; im.src = avatar; avEl.replaceChildren(im);
   } else {
     avEl.textContent = name[0].toUpperCase();
   }
@@ -2947,8 +2947,8 @@ async function _actHelpersHtml(suspendedIds) {
     helpers.forEach(h => { const l = by[h.id] || {}; h.helper_address = l.helper_address || null; h.phone = l.phone || null; });
   } catch (e) {}
   return helpers.map(h => {
-    const color = h.avatar_color || '#9B59D4';
-    const initial = (h.name || '?')[0].toUpperCase();
+    const color = /^#[0-9a-f]{3,8}$/i.test(h.avatar_color || '') ? h.avatar_color : '#9B59D4';
+    const initial = esc((h.name || '?')[0].toUpperCase());
     const about = h.helper_bio || h.bio;
     const cats = (h.helper_categories || []).join(' · ');
     return `<div class="activity-card">
