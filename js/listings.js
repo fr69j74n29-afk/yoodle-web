@@ -11,7 +11,7 @@ function openBizListing(biz){
   document.getElementById('biz-desc').textContent=biz.business_description||'';
   const actions=document.getElementById('biz-actions');
   actions.innerHTML='';
-  if(biz.business_website){
+  if(/^https?:\/\//i.test(biz.business_website||'')){
     const aWeb=document.createElement('a');
     aWeb.href=biz.business_website;aWeb.target='_blank';aWeb.rel='noopener';
     aWeb.style.cssText='display:flex;align-items:center;gap:10px;padding:12px 14px;background:var(--surface2);border-radius:12px;text-decoration:none;color:var(--fg);font-size:14px;font-weight:600;border:1px solid var(--surface2)';

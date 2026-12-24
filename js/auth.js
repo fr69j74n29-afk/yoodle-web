@@ -116,6 +116,7 @@ function _nativeAuthInit(){
   const linkId=s=>{let x=0;for(let i=0;i<s.length;i++)x=(x*31+s.charCodeAt(i))|0;return String(x);}; // short id; the link itself holds a code/token, so don't store it
   const done=()=>{try{return JSON.parse(sessionStorage.getItem(DONE_KEY)||'[]');}catch(e){return[];}};
   const busy=new Set();
+  const AGAIN='This sign-in link doesn\'t work in the app. Ask for a new code and type it in';
   const handle=async(url,launch)=>{
     if(window.cnAppLink&&cnAppLink(url,launch))return; // "Open in the Yoodle app" on an invitation (js/connect.js)
     if(!url||!url.startsWith(NATIVE_AUTH_RETURN))return;
@@ -129,8 +130,8 @@ function _nativeAuthInit(){
     const err=q.get('error_description')||h.get('error_description');
     if(err)return toast('❌ '+err);
     const code=q.get('code');
-    if(code){const{error}=await sb.auth.exchangeCodeForSession(code);if(error)toast('❌ '+error.message);return;}
-    toast('This sign-in link doesn\'t work in the app. Use the 6-digit code from the email');
+    if(code){const{error}=await sb.auth.exchangeCodeForSession(code);if(error)toast(/verifier|flow.?state/i.test((error.code||'')+error.message)?AGAIN:'❌ '+error.message);return;} // verifier: asked for on another phone
+    toast(AGAIN);
   };
   P.App.addListener('appUrlOpen',e=>handle(e&&e.url));
   if(P.App.getLaunchUrl)P.App.getLaunchUrl().then(r=>handle(r&&r.url,true)).catch(()=>{});
