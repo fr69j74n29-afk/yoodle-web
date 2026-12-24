@@ -214,9 +214,9 @@ async function openHelperScreen(){
     if(container)container.innerHTML=`<span style="font-size:13.5px;color:#DC5046">Could not load categories. Check RLS policy on helper_categories table.</span>`;
   } else if(cats&&container){
     container.innerHTML=cats.map(c=>`
-      <button id="hpcat-${c.id}" onclick="toggleHPCategory('${c.name}',${c.id})"
+      <button id="hpcat-${c.id}" onclick="toggleHPCategory('${escJs(c.name)}',${c.id})"
         style="padding:8px 14px;border-radius:100px;border:1.5px solid var(--border);background:var(--surface2);color:var(--muted);font-family:'Nunito',sans-serif;font-size:14px;font-weight:800;cursor:pointer;transition:all .15s">
-        ${c.emoji||''} ${c.name}
+        ${esc(c.emoji||'')} ${esc(c.name)}
       </button>`).join('');
   }
 
