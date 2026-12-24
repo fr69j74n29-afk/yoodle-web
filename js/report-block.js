@@ -21,7 +21,7 @@ async function submitReport(){
   const alsoBlock=document.getElementById('report-also-block').checked;
   const btn=document.getElementById('report-submit');btn.disabled=true;btn.textContent='Sending…';
   const r=_report;
-  const{error}=await sb.from('reports').insert({reporter_id:myProfileId||me.id,reported_id:r.reportedId,reason,details,task_id:r.taskId,conversation_id:r.convId});
+  const{error}=await sb.from('reports').insert({reporter_id:myProfileId||me.id,reported_id:r.reportedId,reason,details,task_id:r.taskId,conversation_id:r.convId,...(r.chatId?{chat_id:r.chatId}:{})}); // chat_id: a new chat (js/new-chats.js)
   btn.disabled=false;btn.textContent='Send report';
   if(error)return toast('❌ '+error.message);
   closeReport();
@@ -37,7 +37,7 @@ function reportFromChat(){
   if(!activeChatDoerId)return;
   window._mJobTitle=document.getElementById('chat-title').textContent;
   openReport(activeChatDoerId,activeChatOtherName,null,activeChatConvId);
-  if(_report)_report.taskId=activeChatTaskId;
+  if(_report){_report.taskId=activeChatTaskId;_report.chatId=window.ncChatId?ncChatId():null;}
   document.getElementById('report-sub').textContent=`Report ${activeChatOtherName}`;
 }
 function blockFromChat(){if(activeChatDoerId)openBlock(activeChatDoerId,activeChatOtherName);}
@@ -63,7 +63,7 @@ async function doBlock(userId){
   if(error&&error.code!=='23505'){toast('❌ '+error.message);return false;}
   iBlockedIds.add(userId);hiddenUserIds.add(userId);
   // close anything showing this person and refresh lists
-  if(activeChatDoerId===userId){closeOv('chat-modal');activeChatConvId=null;}
+  if(activeChatDoerId===userId){closeOv('chat-modal');activeChatConvId=null;if(window.ncOnClose)ncOnClose();}
   closeOv('op-modal');_opParentModal=null;
   closeOv('modal');
   loadJobs();loadMessages();refreshUnreadCount();loadBlockedList();

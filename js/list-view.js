@@ -38,7 +38,7 @@ function renderSheetContent(){
 function helperCard(h){
       const name=h.name||'Helper';
       const rating=h.rating?`★ ${h.rating}`:'New';
-      const cats=(h.helper_categories||[]).slice(0,4).map(c=>`<span style="font-size:11.5px;font-weight:800;color:var(--purple);background:rgba(92,138,106,.08);border:1px solid rgba(92,138,106,.18);border-radius:100px;padding:2px 8px;white-space:nowrap">${c}</span>`).join('');
+      const cats=(h.helper_categories||[]).slice(0,4).map(c=>`<span style="font-size:11.5px;font-weight:800;color:var(--purple);background:rgba(92,138,106,.08);border:1px solid rgba(92,138,106,.18);border-radius:100px;padding:2px 8px;white-space:nowrap">${esc(c)}</span>`).join('');
       const rateLabel=h.helper_rate_type==='free'||!h.helper_rate?'Free':
         `$${h.helper_rate}${h.helper_rate_type==='hourly'?'/hr':h.helper_rate_type==='daily'?'/day':' flat'}`;
       return `<div class="list-tile" onclick="logTap('helper','${h.id}','card');openOtherProfile('${h.id}')" style="background:var(--surface);border-radius:var(--radius-sm);padding:14px 16px;border:1.5px solid var(--border);display:flex;flex-direction:column;gap:8px;cursor:pointer">
@@ -116,8 +116,8 @@ function renderListTabContent(){
       const _hc=(h.helper_categories||[]).slice();
       if(hsCat){const mi=_hc.findIndex(c=>ysKey(c)===hsCat);if(mi>0)_hc.unshift(_hc.splice(mi,1)[0]);}
       const cats=_hc.slice(0,4).map(c=>hsCat&&ysKey(c)===hsCat
-        ?`<span style="font-size:11.5px;font-weight:800;color:var(--purple);background:rgba(92,138,106,.08);border:1px solid rgba(92,138,106,.18);border-radius:100px;padding:2px 8px;white-space:nowrap;color:#fff;background:#F59E0B;border-color:#F59E0B">${c}</span>`
-        :`<span style="font-size:11.5px;font-weight:800;color:var(--purple);background:rgba(92,138,106,.08);border:1px solid rgba(92,138,106,.18);border-radius:100px;padding:2px 8px;white-space:nowrap">${c}</span>`).join('');
+        ?`<span style="font-size:11.5px;font-weight:800;color:var(--purple);background:rgba(92,138,106,.08);border:1px solid rgba(92,138,106,.18);border-radius:100px;padding:2px 8px;white-space:nowrap;color:#fff;background:#F59E0B;border-color:#F59E0B">${esc(c)}</span>`
+        :`<span style="font-size:11.5px;font-weight:800;color:var(--purple);background:rgba(92,138,106,.08);border:1px solid rgba(92,138,106,.18);border-radius:100px;padding:2px 8px;white-space:nowrap">${esc(c)}</span>`).join('');
       const rateLabel=h.helper_rate_type==='free'||!h.helper_rate?'Free':`$${h.helper_rate}${h.helper_rate_type==='hourly'?'/hr':h.helper_rate_type==='daily'?'/day':' flat'}`;
       let distLabel='';
       if(gpsLat&&gpsLng&&h.last_lat&&h.last_lng){const d=haversineKm(gpsLat,gpsLng,h.last_lat,h.last_lng);distLabel=d<=1?'Less than 1 km away':`${d.toFixed(1)} km away`;}

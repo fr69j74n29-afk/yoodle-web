@@ -11,7 +11,7 @@
 <meta property="og:type" content="website">
 <meta property="og:image" content="https://yoodle.ca/og-image.png">
 <link rel="icon" href="https://yoodle.ca/favicon.ico">
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;700;800;900&display=swap" rel="stylesheet">
 <style>
@@ -202,7 +202,7 @@
 <script>
 const SUPABASE_URL  = 'https://pyzugtltkbpcxvokdmps.supabase.co';
 const SUPABASE_ANON = 'sb_publishable_9qnjqRwusYBArg79bBv81w_kauJZPBZ';
-const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON);
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON, { auth: { detectSessionInUrl: false } });
 
 const CAT_EMOJI = {cleaning:'🧹',gardening:'🌿',moving:'📦',tech:'💻',pets:'🐾',cooking:'🍳',errands:'🛒',repairs:'🔧',tutoring:'📚',other:'✨'};
 const AVATAR_COLORS = ['#9B59D4','#06B6D4','#EC4899','#A3E635','#FCD34D','#F97316'];

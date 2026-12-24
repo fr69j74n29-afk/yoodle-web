@@ -1,6 +1,6 @@
 {
   "min": "1.0",
-  "latest": "1.0",
+  "latest": "1.1",
   "min_build": "8",
   "message": "",
   "store": {
@@ -8,9 +8,9 @@
     "android": "https://play.google.com/store/apps/details?id=ca.yoodle.app"
   },
   "bundle": {
-    "version": "1.0.4",
-    "url": "https://github.com/fr69j74n29-afk/yoodle-web/releases/download/bundle-1.0.4/bundle.zip",
-    "checksum": "727214463468c2894604ff12794b1404729011fb059b1d11218dcdff82ae6fa4",
-    "min_native": "1.0"
+    "version": "1.1.4",
+    "url": "https://github.com/fr69j74n29-afk/yoodle-web/releases/download/bundle-1.1.4/bundle.zip",
+    "checksum": "31df65606535fb497d6b70f4ca4756eadbce7078595396396cf5a658916bca16",
+    "min_native": "1.1"
   }
 }

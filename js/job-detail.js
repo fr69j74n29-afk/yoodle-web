@@ -7,7 +7,7 @@ function jobCard(j,profile){
   const name=profile?.name||'Someone';
   const rating=profile?.rating?`<span style="color:var(--yellow);font-size:12.5px;font-weight:800">★ ${profile.rating}</span>`:`<span style="color:var(--muted);font-size:12.5px;font-weight:700">New</span>`;
   const locBadge=j.location_verified?`<span style="color:var(--lime);font-size:11.5px">✅</span>`:`<span style="color:var(--yellow);font-size:11.5px">⚠️</span>`;
-  return `<div class="job-card" style="--jc:${color}" onclick='openJob(${JSON.stringify(j).replace(/'/g,"&#39;")})'>
+  return `<div class="job-card" style="--jc:${color}" onclick='openJob(${jsonAttr(j)})'>
     <div class="jc-badge">${j.category||'other'}</div>
     <div class="jc-top"><div class="jc-title">${esc(j.title)}</div><div class="jc-budget">$${j.price??'?'}</div></div>
     <div class="jc-desc">${esc(j.description||'')}</div>
@@ -30,7 +30,7 @@ function listCard(j,profile){
     const d=haversineKm(gpsLat,gpsLng,j.lat,j.lng);
     locLabel=d<=1?'Less than 1 km away':`${d.toFixed(1)} km away`;
   }
-  return `<div class="list-card" style="--jc:${color}" onclick='logTap("job","${j.id}","card");openJob(${JSON.stringify(j).replace(/'/g,"&#39;")})'>
+  return `<div class="list-card" style="--jc:${color}" onclick='logTap("job","${j.id}","card");openJob(${jsonAttr(j)})'>
     <div class="lc-top">
       <span class="lc-title">${esc(j.title)}</span>
       <div style="display:flex;flex-direction:row;align-items:center;gap:4px;flex-shrink:0">${myAppliedTaskIds.has(j.id)?'<span style="font-size:11.5px;font-weight:800;color:var(--lime);letter-spacing:.5px">Applied-</span>':''}<span class="lc-budget">${isAgencyJob(j)?agencyPay(j):`$${j.price??'?'}`}</span></div>

@@ -7,6 +7,7 @@
 //   Helper, job claimed  → Withdraw                    (help request: Decline)
 //   Applicant, pending   → Withdraw
 //   Yoodle team thread   → Hide (member: closes it; team account: hides it for the team only)
+//   New chat (contact)   → Delete (for me only; js/new-chats.js)
 //   Yoodi chat           → Clear (start fresh: closes this chat; the next message to Yoodi starts an empty one)
 // Every button uses the same "tap again to confirm" as the chat screen (tapConfirm) and calls the SAME functions
 // as the chat-screen buttons in index.html (chatComplete, chatUnclaim, cancelHelpOffer, withdrawApplication),
@@ -46,7 +47,7 @@ const swIsDesktop=()=>window.matchMedia('(hover:hover) and (pointer:fine)').matc
 function swInit(listEl){
   if(!listEl)return;
   swOpenWrap=null;
-  listEl.querySelectorAll('.conv-row[data-conv]').forEach(row=>{
+  listEl.querySelectorAll('.conv-row[data-conv],.conv-row[data-chat]').forEach(row=>{
     if(row.parentElement.classList.contains('sw-wrap'))return;
     const wrap=document.createElement('div');
     wrap.className='sw-wrap';
@@ -145,7 +146,7 @@ function swLoadActions(wrap){
   const acts=wrap.querySelector('.sw-actions'), row=wrap.firstElementChild;
   acts.innerHTML=`<button class="sw-wait" type="button" disabled>…</button>`;
   wrap._swLoading=(async()=>{
-    const btns=await swButtonsFor(row.dataset.task,row.dataset.conv,row.dataset.poster,row.dataset.other).catch(()=>[]);
+    const btns=row.dataset.chat?(window.ncSwipe?ncSwipe(row.dataset.chat):[]):await swButtonsFor(row.dataset.task,row.dataset.conv,row.dataset.poster,row.dataset.other).catch(()=>[]);
     acts.innerHTML='';
     btns.forEach(b=>{
       const el=document.createElement('button');

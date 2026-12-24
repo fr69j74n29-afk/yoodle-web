@@ -11,6 +11,7 @@ function closeAllMemberOverlays(){
     if(window.yoodiOnClose)yoodiOnClose();if(window.ctChatReset)ctChatReset();if(window.supportOnClose)supportOnClose();
     activeChatConvId=null;
   }}catch(e){}
+  try{if(window.ncReset)ncReset();}catch(e){} // new chats: list, live channels, switch (js/new-chats.js)
   try{_opParentModal=null;}catch(e){}
   // Sheets and panels opened with openOv() / classList 'open' (Settings, chat, job, profiles, ratings, services, ...)
   document.querySelectorAll('.modal-ov.open,.hs-ov.open,.op-ov.open,.del-ov.open,.live-ov.open,.ref-modal.open,.loc-suggestions.open')
@@ -93,19 +94,25 @@ async function showApp(){
   logActive();
   loadPoints();
   loadNotifications(); // bell count in the top bar
+  if(window.ncInit)ncInit(); // new chats, if switched on for this member (js/new-chats.js)
+  if(window.cnResume)cnResume(); // opened an invitation or scanned a QR code (?connect=, js/connect.js)
   if(window._openBell){window._openBell=false;openNotifications();} // tapped an admin notification push (?nt=1, js/main.js)
   setTimeout(async()=>{
     let tid=window._pendingNotifTaskId||null;
     let cid=window._pendingNotifConvId||null;
+    let nid=window._pendingChatId||null; // new chat (js/new-chats.js)
     window._pendingNotifTaskId=null;
     window._pendingNotifConvId=null;
+    window._pendingChatId=null;
     // Deep link saved before sign-in (yoodle_chat_land): used once, 7-day limit
     try{
       const d=JSON.parse(localStorage.getItem('yoodle_chat_land')||'null');
       localStorage.removeItem('yoodle_chat_land');
       if(!tid&&d&&d.t&&Date.now()-(d.ts||0)<7*24*60*60*1000){tid=d.t;cid=d.c||null;}
+      if(!tid&&!nid&&d&&d.n&&Date.now()-(d.ts||0)<7*24*60*60*1000)nid=d.n;
     }catch(e){}
     if(tid)await openChatFromNotification(tid,cid);
+    else if(nid&&window.ncOpenFromLink)await ncOpenFromLink(nid);
   },1500);
   loadPendingRatings();
   refreshUnreadCount();
@@ -119,8 +126,8 @@ async function setAvatar(){
   if(!me)return;
   const av=document.getElementById('top-av');
   if(!av)return;
-  const url=me.user_metadata?.avatar_url;
-  if(url){av.innerHTML=`<img src="${url}" alt="" style="width:100%;height:100%;object-fit:cover">`;return;}
+  const pic=avatarImg(me.user_metadata?.avatar_url);
+  if(pic){av.innerHTML=pic;return;}
   if(sb){
     const{data}=await sb.from('profiles').select('name,avatar_color').eq('id',myProfileId||me.id).maybeSingle();
     const name=data?.name||me.email?.split('@')[0]||'Y';

@@ -66,7 +66,10 @@ var NB_SHEETS = '.modal-ov.open,.hs-ov.open,.op-ov.open,.del-ov.open,.live-ov.op
 var NB_CLOSE = {
   'chat-modal': function () { if (typeof closeChat === 'function') closeChat(); else closeOv('chat-modal'); },
   'op-modal': function () { if (typeof closeOtherProfile === 'function') closeOtherProfile(); else closeOv('op-modal'); },
-  'report-modal': function () { if (typeof closeReport === 'function') closeReport(); else closeOv('report-modal'); }
+  'report-modal': function () { if (typeof closeReport === 'function') closeReport(); else closeOv('report-modal'); },
+  // Connect / contacts card (js/contacts.js, js/connect.js): same as tapping outside it. cnDismiss() forgets a declined
+  // invitation, or it comes back at the next start.
+  'ct-sheet': function () { closeOv('ct-sheet'); if (typeof cnDismiss === 'function') cnDismiss(); }
 };
 function nbShown(id) { var el = document.getElementById(id); return !!el && el.style.display !== 'none' && getComputedStyle(el).display !== 'none'; }
 function nativeBack(App) {
@@ -74,6 +77,8 @@ function nativeBack(App) {
     var leave = function () { if (App.minimizeApp) App.minimizeApp(); else App.exitApp(); };
     // 1. Screens the member has to deal with: Back doesn't skip them
     if (AU.blocked || ['terms-gate', 'suspended-gate', 'home-gate'].some(nbShown)) return leave();
+    // Invitation page for signed-out visitors (js/connect.js): a full page above everything, not a sheet
+    if (document.getElementById('cn-invite') && typeof cnGuestClose === 'function') { cnGuestClose(); return; }
     // 2. The top open sheet: highest z-index, then the last one in the page
     var open = Array.prototype.slice.call(document.querySelectorAll(NB_SHEETS));
     if (open.length) {
@@ -90,6 +95,7 @@ function nativeBack(App) {
     if (gp && !gp.hidden && typeof closeGuestPost === 'function') { closeGuestPost(); return; }
     // 4. Another tab: back to the map (or list), Yoodle's home
     var view = document.querySelector('.app-view.active');
+    if (view && view.id === 'app-contacts' && typeof nav === 'function') { nav('messages'); return; } // its own back button goes there too
     if (view && view.id !== 'app-map' && view.id !== 'app-list' && !window._appGuest && typeof nav === 'function') { nav('browse'); return; }
     // 5. Home already: leave, like other Android apps
     leave();
@@ -165,11 +171,13 @@ function auPickBundle(m, native) {
 }
 
 async function auLiveUpdate(U, b, cur, native) {
-  if (!b || !b.version || !b.url) return; // no live update published: keep the bundle that's running
+  // "bundle": null (Roll back to "none"), or an update older than the installed app (Roll back to 1.0.x on app 1.1):
+  // go back to the code built into the app. Without this a phone already on a bad update would keep it.
+  if (b === null || (b && b.version && auCmp(b.version, native) < 0)) return auUseBuiltIn(U, cur);
+  if (!b || !b.version || !b.url) return; // nothing readable in the file: keep the bundle that's running
   if (b.min_native && auCmp(native, b.min_native) < 0) return; // made for a newer app build: this phone needs the store update first
   // Bundles are numbered <app major.minor>.<run>. One below the installed app version (e.g. 1.0.57 on app 1.1) is older
-  // than the bundle built into this app, so never go back to it (same rule as Capgo's "no bundles below native").
-  if (auCmp(b.version, native) < 0) return;
+  // than the code built into this app, so it's never installed (same rule as Capgo's "no bundles below native"; above).
   if (cur.bundle && cur.bundle.version === b.version) return; // already running it
   if (auFailed().indexOf(b.version) >= 0) return; // rolled back on this phone before
   var next = U.getNextBundle ? await U.getNextBundle() : null;
@@ -184,6 +192,16 @@ async function auLiveUpdate(U, b, cur, native) {
   }
   await U.next({ id: have.id });
   console.info('Live update ' + b.version + ' (' + auChannel() + ') ready; it starts the next time the app goes to the background');
+}
+
+// Back to the code built into the app, the next time it goes to the background (id "builtin" in the plugin's docs).
+// Nothing to do if that's what runs now and no other update is waiting, or if it's already queued.
+async function auUseBuiltIn(U, cur) {
+  var next = U.getNextBundle ? await U.getNextBundle() : null;
+  var waiting = next && next.id, running = cur && cur.bundle && cur.bundle.id;
+  if ((waiting || running || 'builtin') === 'builtin') return;
+  await U.next({ id: 'builtin' });
+  console.info('Live update removed (' + auChannel() + '): the built-in version starts the next time the app goes to the background');
 }
 
 // ---- App version check: "Update required" screen and "New version available" banner ----

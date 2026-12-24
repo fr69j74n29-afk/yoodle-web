@@ -85,7 +85,7 @@ async function openRatingsSheet(){
   el.innerHTML=pending.map((item,idx)=>`
     <div id="rating-item-${idx}" style="background:var(--surface);border-radius:var(--radius-sm);border:1.5px solid var(--border);padding:16px;margin-bottom:12px">
       <div style="font-size:15px;font-weight:800;margin-bottom:2px">${esc(item.title)}</div>
-      <div style="font-size:13.5px;color:var(--muted);font-weight:700;margin-bottom:12px">${item.role==='poster'?'You posted':'You helped'} · ${item.otherName}${item.price?' · $'+item.price:''}</div>
+      <div style="font-size:13.5px;color:var(--muted);font-weight:700;margin-bottom:12px">${item.role==='poster'?'You posted':'You helped'} · ${esc(item.otherName)}${item.price?' · $'+item.price:''}</div>
       <div style="font-size:13.5px;font-weight:800;color:var(--muted);margin-bottom:8px">${esc(item.prompt)}</div>
       <div style="display:flex;gap:8px;justify-content:center;margin-bottom:12px" id="stars-${idx}">
         ${[1,2,3,4,5].map(n=>`<span style="font-size:32px;cursor:pointer" onclick="setSheetRating(${idx},${n},'${item.taskId}','${item.ratedId}')" id="star-${idx}-${n}">☆</span>`).join('')}
@@ -115,6 +115,8 @@ async function saveRating(taskId,ratedId,score){
   const{error}=await sb.from('ratings').insert({task_id:taskId,rater_id:pid,rated_id:ratedId,score});
   if(error)return error.code==='23505'?'dup':(error.message||'Could not save rating');
   await sb.rpc('update_profile_rating',{profile_id:ratedId});
+  if(window.pnRated)pnRated(); // the plan's card (js/plans.js)
+  if(window.ctAfterRating)ctAfterRating(taskId,ratedId,score).catch(()=>{}); // "Connect for next time?" (js/connect.js)
   return 'ok';
 }
 

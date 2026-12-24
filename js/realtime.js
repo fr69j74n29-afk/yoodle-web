@@ -8,7 +8,7 @@ let realtimeChannel=null;
 let _msgUnread=false; // last known unread-messages state; the dot also shows for unread notifications
 function _setMessageBadge(hasUnread){
   _msgUnread=!!hasUnread;
-  hasUnread=_msgUnread||_notifs.some(x=>!x.read_at);
+  hasUnread=_msgUnread||_notifs.some(x=>!x.read_at)||!!(window.ctAsks&&ctAsks()); // ctAsks: someone wants to connect (js/contacts.js)
   const btn=document.getElementById('ni-messages');if(!btn)return;
   const existing=btn.querySelector('.msg-badge');
   if(hasUnread&&!existing){
@@ -23,10 +23,11 @@ function _setMessageBadge(hasUnread){
 async function refreshUnreadCount(){
   if(!sb||!me)return;
   const pid=myProfileId||me.id;
-  const{data}=await sb.rpc('get_conversations',{user_id:pid});
-  const hasAny=convReachable(data).some(c=>c.has_unread); // only chats the member can open (js/core-state.js), or the dot could never clear
+  const[{data},nc]=await Promise.all([sb.rpc('get_conversations',{user_id:pid}),window.ncRows?ncRows():[]]); // nc: new chats (js/new-chats.js), [] while switched off
+  const hasAny=convReachable(data).some(c=>c.has_unread)||nc.some(c=>c.has_unread); // only chats the member can open (js/core-state.js), or the dot could never clear
   _setMessageBadge(hasAny);
-  if(data&&tabConvSig(data)!==tabCache.messages.sig)tabDirty('messages'); // Messages list is out of date: reload on the next visit
+  if(window.ctStale)ctStale();
+  if(data&&tabConvSig(data)+(nc.length?ncSig(nc):'')!==tabCache.messages.sig)tabDirty('messages'); // Messages list is out of date: reload on the next visit
 }
 function clearMessageBadge(){_setMessageBadge(false);}
 
@@ -118,13 +119,14 @@ function _scheduleRtResubscribe(){
 function _catchUpMessages(){
   if(!sb||!me)return;
   refreshUnreadCount();
+  if(window.ncCatchUp)ncCatchUp(); // new chat on screen (js/new-chats.js)
   if(activeChatConvId){
     const pid=myProfileId||me.id;
     loadChatMessages(true);
     sb.rpc('mark_conversation_read',{p_conversation_id:activeChatConvId,p_user_id:pid}).then(()=>refreshUnreadCount(),()=>{});
   }
   if(document.getElementById('app-messages')?.classList.contains('active')){loadMessages();if(window.ctRefresh)ctRefresh();} // requests missed while the live link was down
-  else if(window.ctStale)ctStale();
+  else if(window.ctStale)ctStale(); // the count on the address-book icon, at most once a minute
 }
 // A new notification arrived live: bell count; contact requests / accepts also update Contacts and Messages.
 function _onNewNotification(n){

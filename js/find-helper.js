@@ -22,7 +22,7 @@ function ysKey(s){s=String(s||'').trim().toLowerCase();return YS_ALIAS[s]||s;}
 function ysHelperCats(h){return (h.helper_categories||[]).map(ysKey);}
 function ysEmoji(cat){const c=ysCats.find(x=>ysKey(x.name)===ysKey(cat));return c?c.emoji:'';}
 function ysLabel(cat){const c=ysCats.find(x=>ysKey(x.name)===ysKey(cat));return c?c.name:cat;}
-function ysAttr(k){return esc(k).replace(/'/g,"\\'");}
+function ysAttr(k){return escJs(k);}
 // highlight only, no filtering: counts, list and pins keep everyone
 // Filter button (15 Nov 2026): hsCat can also be 'ready:today' / 'ready:tomorrow' (⚡ Ready to work): one pick at a time
 const FS_READY={'ready:today':{emoji:'⚡',label:'Can start today'},'ready:tomorrow':{emoji:'⚡',label:'Can start tomorrow'}};

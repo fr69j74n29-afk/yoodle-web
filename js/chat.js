@@ -2,8 +2,10 @@
 // Part of the app's main code (split out of index.html, 25 Nov 2026). Classic script, same global scope as the
 // other js/ files: see js/README.md for the load order and how to add code.
 
+let _chatOpenSeq=0; // goes up when a chat opens or closes, so a slow answer for an earlier one can be dropped
 async function openChat(taskId,title,otherName,posterId,otherId,otherRating,convId){
   if(window.ctChatReset)ctChatReset(); // Connect button (js/contacts.js): forget the previous chat
+  if(window.ncOnClose)ncOnClose(); // a job, Yoodi or support chat: leave the new chat (js/new-chats.js)
   document.getElementById('chat-modal').classList.remove('team-chat'); // set again below for Yoodle team chats
   if(window.yoodiOwnsChat&&yoodiOwnsChat(posterId,otherId))return yoodiOpenChat(convId,taskId); // Yoodi chat (js/yoodi.js)
   if(window.supportOwnsChat&&supportOwnsChat(posterId,otherId,title))return supportOpenChat(convId,taskId); // Contact support chat (js/support-chat.js)
@@ -21,6 +23,10 @@ async function openChat(taskId,title,otherName,posterId,otherId,otherRating,conv
   const otherEl=document.getElementById('chat-other');
   otherEl.innerHTML=`${esc(otherName)}${idvChip(otherId,true)}${esc(ratingStr)}<span style="font-size:11.5px;opacity:.5;margin-left:4px">›</span>`;
   openOv('chat-modal');
+  const seq=++_chatOpenSeq,cur=()=>seq===_chatOpenSeq&&activeChatTaskId===taskId&&activeChatDoerId===otherId; // still this chat? A slow answer must not land in another one
+  document.getElementById('chat-messages').innerHTML=spin(); // not the previous chat's messages and buttons
+  const actionsEl=document.getElementById('chat-actions');
+  actionsEl.innerHTML='';actionsEl.style.display='none';
 
   // if we don't have a convId yet, look it up
   if(!activeChatConvId&&sb&&me){
@@ -28,6 +34,7 @@ async function openChat(taskId,title,otherName,posterId,otherId,otherRating,conv
     const isP=posterId===pid;
     const applicantId=isP?otherId:pid;
     const{data:conv}=await sb.from('conversations').select('id').eq('task_id',taskId).eq('applicant_id',applicantId).eq('status','active').maybeSingle();
+    if(!cur())return;
     if(conv)activeChatConvId=conv.id;
   }
 
@@ -36,17 +43,16 @@ async function openChat(taskId,title,otherName,posterId,otherId,otherRating,conv
     const pid=myProfileId||me.id;
     await sb.rpc('mark_conversation_read',{p_conversation_id:activeChatConvId,p_user_id:pid});
     refreshUnreadCount();
+    if(!cur())return;
   }
 
   loadChatMessages();
 
   // fetch task status for action buttons
-  const actionsEl=document.getElementById('chat-actions');
-  actionsEl.innerHTML='';actionsEl.style.display='none';
   if(!sb||!me)return;
   const pid=myProfileId||me.id;
   const{data:task}=await sb.from('tasks').select('status,poster_id,doer_id,type').eq('id',taskId).single();
-  if(!task)return;
+  if(!task||!cur())return;
   // "Yoodle team" thread: no job buttons; the member can hide it
   if(task.type==='admin_note'){
     if(task.doer_id===pid&&task.status==='claimed'){
@@ -84,7 +90,7 @@ async function openChat(taskId,title,otherName,posterId,otherId,otherRating,conv
     if(btns){actionsEl.innerHTML=btns;actionsEl.style.display='flex';}
   } else if((task.status==='open'||task.status==='paused')&&!isPoster){ // paused: applicant can still withdraw
     const{data:app}=await sb.from('applications').select('id,status').eq('task_id',taskId).eq('applicant_id',pid).maybeSingle();
-    if(app&&app.status==='pending'){
+    if(app&&app.status==='pending'&&cur()){
       actionsEl.innerHTML=withdrawBtn;
       actionsEl.style.display='flex';
     }
@@ -92,14 +98,17 @@ async function openChat(taskId,title,otherName,posterId,otherId,otherRating,conv
 }
 
 async function loadChatMessages(quiet){
+  if(window.ncLoadHook&&ncLoadHook(quiet))return; // new chats read chat_messages (js/new-chats.js)
   const el=document.getElementById('chat-messages');if(!quiet)el.innerHTML=spin();
   if(!sb||!me||!activeChatConvId)return;
   const pid=myProfileId||me.id;
+  const conv=activeChatConvId,task=activeChatTaskId;
 
   const{data,error}=await sb.from('messages')
     .select('id,body,sender_id,created_at')
     .eq('conversation_id',activeChatConvId)
     .order('created_at',{ascending:true});
+  if(activeChatConvId!==conv)return; // another chat was opened meanwhile
   if(error){el.innerHTML=safetyTipHtml()+emptyState('💬','Start the conversation','Send a message below');return;}
   if(!data?.length){el.innerHTML=safetyTipHtml()+emptyState('💬','Start the conversation','Send a message below');return;}
 
@@ -120,7 +129,8 @@ async function loadChatMessages(quiet){
   if(window.supportAfterRender)supportAfterRender(data); // Contact support: intro (js/support-chat.js)
 
   // lock input if task is completed
-  const{data:taskStatus}=await sb.from('tasks').select('status').eq('id',activeChatTaskId).single();
+  const{data:taskStatus}=await sb.from('tasks').select('status').eq('id',task).single();
+  if(activeChatConvId!==conv)return;
   const inputBar=document.getElementById('chat-input-bar');
   if(taskStatus?.status==='completed'){
     inputBar.style.display='none';
@@ -132,6 +142,7 @@ async function loadChatMessages(quiet){
 async function sendMessage(){
   if(window.yoodiSendHook&&yoodiSendHook())return; // Yoodi chat sends through yoodi_ask (js/yoodi.js)
   if(window.supportSendHook&&supportSendHook())return; // Contact support sends through support_send (js/support-chat.js)
+  if(window.ncSendHook&&ncSendHook())return; // new chats send through chat_send (js/new-chats.js)
   const inp=document.getElementById('chat-input');
   const content=inp.value.trim();
   if(!content||!activeChatTaskId||!activeChatConvId||!sb)return;
@@ -158,7 +169,7 @@ function _pushReady(){
   if(isIos()&&!isInStandaloneMode())return false;
   return window.Notification?.permission==='granted';
 }
-function maybeAskPushAfterSend(){
+function maybeAskPushAfterSend(title){ // title: set by js/contacts.js and js/connect.js when two people connect
   const iosBrowser=isIos()&&!isInStandaloneMode(); // always false in the app (it counts as installed)
   try{
     if(IS_NATIVE){if(npPermission()!=='default')return;}  // app: ask only if never asked (allowed, or Profile explains the fix)
@@ -174,14 +185,14 @@ function maybeAskPushAfterSend(){
   }catch(e){return;}
   const body=iosBrowser
     ?'On iPhone, replies can only reach you when Yoodle is on your Home Screen. Tap <strong style="color:var(--text)">Share</strong>, then <strong style="color:var(--text)">Add to Home Screen</strong>, and open Yoodle from there.'
-    :'Turn on notifications so you don\'t miss their reply, even when Yoodle is closed.';
+    :`Turn on notifications so you don't miss ${title?'it':'their reply'}, even when Yoodle is closed.`;
   const btns=iosBrowser
     ?`<button id="pa-ok" style="flex:1;padding:12px;border:none;border-radius:var(--radius-sm);background:var(--btn-a);color:#fff;font-family:'Nunito',sans-serif;font-size:15px;font-weight:800;cursor:pointer">Got it</button>`
     :`<button id="pa-no" style="flex:1;padding:12px;border:1.5px solid var(--border);border-radius:var(--radius-sm);background:transparent;color:var(--muted);font-family:'Nunito',sans-serif;font-size:15px;font-weight:800;cursor:pointer">Not now</button><button id="pa-ok" style="flex:1;padding:12px;border:none;border-radius:var(--radius-sm);background:var(--btn-a);color:#fff;font-family:'Nunito',sans-serif;font-size:15px;font-weight:800;cursor:pointer">Turn on</button>`;
   const w=document.createElement('div');
   w.id='push-ask';
   w.style.cssText='position:fixed;inset:0;z-index:10050;background:rgba(0,0,0,.35);display:flex;align-items:flex-end;justify-content:center;padding:16px 16px calc(16px + var(--sab,0px))';
-  w.innerHTML=`<div style="width:100%;max-width:420px;background:var(--surface);color:var(--text);border-radius:var(--radius);padding:20px;box-shadow:0 10px 40px rgba(0,0,0,.25);font-family:'Nunito',sans-serif"><div style="font-size:28px;line-height:1;margin-bottom:8px">🔔</div><div style="font-size:18px;font-weight:800;margin-bottom:6px">Get notified when they reply</div><div style="font-size:14.5px;color:var(--muted);line-height:1.45;margin-bottom:16px">${body}</div><div style="display:flex;gap:10px">${btns}</div></div>`;
+  w.innerHTML=`<div style="width:100%;max-width:420px;background:var(--surface);color:var(--text);border-radius:var(--radius);padding:20px;box-shadow:0 10px 40px rgba(0,0,0,.25);font-family:'Nunito',sans-serif"><div style="font-size:28px;line-height:1;margin-bottom:8px">🔔</div><div style="font-size:18px;font-weight:800;margin-bottom:6px">${title||'Get notified when they reply'}</div><div style="font-size:14.5px;color:var(--muted);line-height:1.45;margin-bottom:16px">${body}</div><div style="display:flex;gap:10px">${btns}</div></div>`;
   const close=()=>w.remove();
   w.addEventListener('click',e=>{if(e.target===w)close();});
   setTimeout(()=>{
