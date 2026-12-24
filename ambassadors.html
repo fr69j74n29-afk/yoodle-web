@@ -520,7 +520,7 @@
 (function() {
   const SUPABASE_URL = 'https://pyzugtltkbpcxvokdmps.supabase.co';
   const SUPABASE_ANON_KEY = 'sb_publishable_9qnjqRwusYBArg79bBv81w_kauJZPBZ';
-  const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { detectSessionInUrl: false } });
 
   const form = document.getElementById('ambassador-form');
   const btn = document.getElementById('amb-submit');

@@ -202,7 +202,7 @@
 <script>
 const SUPABASE_URL  = 'https://pyzugtltkbpcxvokdmps.supabase.co';
 const SUPABASE_ANON = 'sb_publishable_9qnjqRwusYBArg79bBv81w_kauJZPBZ';
-const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON);
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON, { auth: { detectSessionInUrl: false } });
 
 const CAT_EMOJI = {cleaning:'🧹',gardening:'🌿',moving:'📦',tech:'💻',pets:'🐾',cooking:'🍳',errands:'🛒',repairs:'🔧',tutoring:'📚',other:'✨'};
 const AVATAR_COLORS = ['#9B59D4','#06B6D4','#EC4899','#A3E635','#FCD34D','#F97316'];
