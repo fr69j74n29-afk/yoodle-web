@@ -161,7 +161,7 @@ function _pushReady(){
   if(isIos()&&!isInStandaloneMode())return false;
   return window.Notification?.permission==='granted';
 }
-function maybeAskPushAfterSend(){
+function maybeAskPushAfterSend(title){ // title: set by js/contacts.js and js/connect.js when two people connect
   const iosBrowser=isIos()&&!isInStandaloneMode(); // always false in the app (it counts as installed)
   try{
     if(IS_NATIVE){if(npPermission()!=='default')return;}  // app: ask only if never asked (allowed, or Profile explains the fix)
@@ -177,14 +177,14 @@ function maybeAskPushAfterSend(){
   }catch(e){return;}
   const body=iosBrowser
     ?'On iPhone, replies can only reach you when Yoodle is on your Home Screen. Tap <strong style="color:var(--text)">Share</strong>, then <strong style="color:var(--text)">Add to Home Screen</strong>, and open Yoodle from there.'
-    :'Turn on notifications so you don\'t miss their reply, even when Yoodle is closed.';
+    :`Turn on notifications so you don't miss ${title?'it':'their reply'}, even when Yoodle is closed.`;
   const btns=iosBrowser
     ?`<button id="pa-ok" style="flex:1;padding:12px;border:none;border-radius:var(--radius-sm);background:var(--btn-a);color:#fff;font-family:'Nunito',sans-serif;font-size:15px;font-weight:800;cursor:pointer">Got it</button>`
     :`<button id="pa-no" style="flex:1;padding:12px;border:1.5px solid var(--border);border-radius:var(--radius-sm);background:transparent;color:var(--muted);font-family:'Nunito',sans-serif;font-size:15px;font-weight:800;cursor:pointer">Not now</button><button id="pa-ok" style="flex:1;padding:12px;border:none;border-radius:var(--radius-sm);background:var(--btn-a);color:#fff;font-family:'Nunito',sans-serif;font-size:15px;font-weight:800;cursor:pointer">Turn on</button>`;
   const w=document.createElement('div');
   w.id='push-ask';
   w.style.cssText='position:fixed;inset:0;z-index:10050;background:rgba(0,0,0,.35);display:flex;align-items:flex-end;justify-content:center;padding:16px 16px calc(16px + var(--sab,0px))';
-  w.innerHTML=`<div style="width:100%;max-width:420px;background:var(--surface);color:var(--text);border-radius:var(--radius);padding:20px;box-shadow:0 10px 40px rgba(0,0,0,.25);font-family:'Nunito',sans-serif"><div style="font-size:28px;line-height:1;margin-bottom:8px">🔔</div><div style="font-size:18px;font-weight:800;margin-bottom:6px">Get notified when they reply</div><div style="font-size:14.5px;color:var(--muted);line-height:1.45;margin-bottom:16px">${body}</div><div style="display:flex;gap:10px">${btns}</div></div>`;
+  w.innerHTML=`<div style="width:100%;max-width:420px;background:var(--surface);color:var(--text);border-radius:var(--radius);padding:20px;box-shadow:0 10px 40px rgba(0,0,0,.25);font-family:'Nunito',sans-serif"><div style="font-size:28px;line-height:1;margin-bottom:8px">🔔</div><div style="font-size:18px;font-weight:800;margin-bottom:6px">${title||'Get notified when they reply'}</div><div style="font-size:14.5px;color:var(--muted);line-height:1.45;margin-bottom:16px">${body}</div><div style="display:flex;gap:10px">${btns}</div></div>`;
   const close=()=>w.remove();
   w.addEventListener('click',e=>{if(e.target===w)close();});
   setTimeout(()=>{
