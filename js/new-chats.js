@@ -60,7 +60,7 @@ async function ncRows(){
 }
 function ncSig(rows){return (rows||[]).map(c=>'|nc'+c.chat_id+':'+(c.last_at||'')+':'+(c.has_unread?1:0)+(c.muted?'m':'')).join('');}
 
-// One row, same look as a job chat. No data-conv, so no swipe actions (those are job actions).
+// One row, same look as a job chat. data-chat (not data-conv): its swipe action is Delete (ncSwipe), not the job actions.
 function ncRowHtml(c){
   const un=c.has_unread===true,name=c.name||'Someone';
   const preview=c.last_body?(c.last_sender_id===_ncPid()?'You: ':'')+c.last_body:'Say hello';
@@ -90,15 +90,18 @@ function ncChatId(){return ncActive()?NC.chat.chat_id:null;}
 // …and really in front of the member (tapping a tab closes the screen without closeChat())
 function _ncOnScreen(id){return ncChatId()===id&&document.visibilityState==='visible'&&!!document.getElementById('chat-modal')?.classList.contains('open');}
 
-(function(){ // "Mute" in the chat's ⋮ menu, shown for new chats only
+(function(){ // "Mute" and "Delete chat" in the chat's ⋮ menu, shown for new chats only
   const s=document.createElement('style');
-  s.textContent='#chat-modal:not(.nc-chat) #nc-mute{display:none}';
+  s.textContent='#chat-modal:not(.nc-chat) #nc-mute,#chat-modal:not(.nc-chat) #nc-del{display:none}';
   document.head.appendChild(s);
 })();
 function _ncMenu(){
   const menu=document.getElementById('chat-menu');if(!menu||!NC.chat)return;
   let b=document.getElementById('nc-mute');
   if(!b){b=document.createElement('button');b.id='nc-mute';b.onclick=e=>{e.stopPropagation();closeAllCardMenus();ncToggleMute();};menu.insertBefore(b,menu.firstChild);}
+  let d=document.getElementById('nc-del');
+  if(!d){d=document.createElement('button');d.id='nc-del';d.textContent='Delete chat';d.onclick=e=>{e.stopPropagation();tapConfirm(d,'Tap again to delete',()=>{closeAllCardMenus();ncDelete(ncChatId());});};b.after(d);}
+  tapConfirmReset(d);
   b.textContent=NC.chat.muted?'Unmute':'Mute';
 }
 
@@ -179,6 +182,19 @@ async function ncToggleMute(){
   tabDirty('messages');
   toast(to?'Muted: no notifications from this chat':'Notifications are back on for this chat');
 }
+
+// Delete: removes the chat and its messages for me only (chat_clear). A newer message brings it back, without the old ones.
+async function ncDelete(id){
+  if(!id||!sb||!me)return;
+  const{error}=await sb.rpc('chat_clear',{p_chat:id});
+  if(error)return toast('❌ '+error.message);
+  if(ncChatId()===id){ncOnClose();closeOv('chat-modal');}
+  NC.rows=NC.rows.filter(c=>c.chat_id!==id);
+  toast('Chat deleted');
+  loadMessages();refreshUnreadCount();
+}
+// js/swipe-actions.js: the buttons behind a new chat's row
+function ncSwipe(id){return[{label:'Delete',cls:'sw-bad',run:()=>ncDelete(id)}];}
 
 // ---------- links: a push opens ?chat_id=<id> ----------
 async function ncOpenFromLink(id){
