@@ -125,11 +125,13 @@ function pnMsgHtml(m,isMe){
   if(m.kind!=='handshake')return '';
   return `<div class="pn-note">${isMe?'You':esc(_pnName())}: ${esc((m.body||'').replace(/^🤝 /,''))}</div>`;
 }
-// Open plans whose step isn't among the messages shown (chat deleted for me, or more than 200 messages ago)
+// Open plans (and expired ones I can still mark done) whose step isn't among the messages shown (chat deleted for me, or more than 200 messages ago)
 function pnRest(msgs){
   const ids=new Set(msgs.map(m=>m.id));
-  return PN.rows.filter(p=>(p.status==='proposed'||p.status==='agreed')&&!ids.has(p.message_id)).map(pnCard).join('');
+  return PN.rows.filter(p=>(p.status==='proposed'||p.status==='agreed'||_pnLate(p))&&!ids.has(p.message_id)).map(pnCard).join('');
 }
+// Expired, and I can still say it happened
+function _pnLate(p){return p.status==='closed'&&!p.i_help&&Date.now()-Date.parse(p.closed_at)<14*864e5;}
 function _pnFacts(p,v,was){
   const n=esc(_pnName()),f=(k,now,old)=>old===undefined||old===now?`<div class="pn-fact">${_pnIc(k)}<span>${esc(now)}</span></div>`
     :`<div class="pn-fact pn-new">${_pnIc(k)}<span><b>${esc(now)}</b><small>Was ${old?`<s>${esc(old)}</s>`:'not set'}</small></span></div>`;
@@ -167,8 +169,7 @@ function pnCard(p){
   if(p.status==='done')return box('pn-on','Done',v.title,_pnFacts(p,v)+(p.rated?`<div class="pn-fact"><span>You rated ${n}. Thank you!</span></div>`
     :`<div class="pn-signs" style="display:block">How ${p.i_help?`was it helping ${n}`:`did ${n} do`}?<div class="pn-stars">${[1,2,3,4,5].map(i=>`<button type="button" aria-label="${i} star${i>1?'s':''}" onclick="pnRate('${q}',${i})">☆</button>`).join('')}</div></div>`));
   if(p.status==='closed'){ // its date is over; for 14 days the person helped can still say it happened (chat_plan_done)
-    const late=!p.i_help&&Date.now()-Date.parse(p.closed_at)<14*864e5;
-    return box('pn-off','Expired',v.title,`<div class="pn-fact" style="color:var(--muted)"><span>${esc(pnWhen(v))}</span></div>`+(late?`<div class="pn-two">${btn('','It happened, mark as done',`pnDone('${q}')`)}</div>`:''));
+    return box('pn-off','Expired',v.title,`<div class="pn-fact" style="color:var(--muted)"><span>${esc(pnWhen(v))}</span></div>`+(_pnLate(p)?`<div class="pn-two">${btn('','It happened, mark as done',`pnDone('${q}')`)}</div>`:''));
   }
   const who=p.closed_by_me===true?'you':p.closed_by_me===false?n:'';
   return box('pn-off',p.status==='declined'?(p.closed_by_me?'You said no thanks':`${n} said no thanks`):'Cancelled'+(who?' by '+who:''),v.title,`<div class="pn-fact" style="color:var(--muted)"><span>${esc(pnWhen(v))}</span></div>`);

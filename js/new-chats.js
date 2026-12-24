@@ -216,6 +216,8 @@ async function ncOpenFromLink(id){
   const[{data:held},{data:mem}]=await Promise.all([sb.rpc('my_suspended_contacts'),sb.from('chat_members').select('profile_id').eq('chat_id',id)]);
   const ids=(held||[]).map(r=>typeof r==='string'?r:r?.my_suspended_contacts);
   if((mem||[]).some(m=>ids.includes(m.profile_id))&&window.openShieldPanel)return openShieldPanel(true);
+  const other=(mem||[]).find(m=>m.profile_id!==(myProfileId||me.id));
+  if(other&&window.pnOpenChat)return pnOpenChat(other.profile_id); // quiet for weeks or deleted, but still a contact: a plan's notification must lead somewhere
   toast('This chat isn\'t available');
 }
 
