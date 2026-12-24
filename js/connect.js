@@ -7,6 +7,8 @@
 //  4. "My QR code" in Contacts: a new code every 60 seconds; both people confirm.
 //  5. Opening a link or a scanned code (?connect=...): an invitation page when signed out, a confirm sheet when signed in.
 //     The invitation is kept in localStorage so it survives sign-in (Google sign-in reloads the page).
+//     On an iPhone the page also has "Open in the Yoodle app" (step 8): ca.yoodle.app://connect?c=<code>, the link type the app
+//     already uses for sign-in. App updates before 1.1.2 open without showing the invitation.
 //
 //  * 1 to 4 show only where the new chats are on (NC.on). 5 works for anyone holding a link; the database decides.
 //  * The database makes every decision (contact_request, connect_link_create, connect_qr, connect_link_open,
@@ -15,7 +17,7 @@
 // Classic script, same global scope as the other js/ files (js/README.md). Prefix cn; ctChatReset, ctChatTask, ctChatMsgs
 // and ctAfterRating are hooks called from js/chat.js, js/messages.js, js/session.js and js/ratings.js.
 
-var CN={task:null,other:null,both:false,shown:false,link:null,qr:null,busy:false,inv:null};
+var CN={task:null,other:null,both:false,shown:false,link:null,qr:null,busy:false,inv:null,guest:null};
 var CN_KEY='yoodle_connect_land',CN_HIDE='yoodle_connect_hide';
 var CN_QR_LIB={src:'https://cdn.jsdelivr.net/npm/qrcode-generator@2.0.4/dist/qrcode.js',integrity:'sha384-e9EFD6BGC90bkW9aDV5xbbBfzwN7G8YImHao2lfLVKV/hPB0E0go+H3I64h7oHtA'};
 var CN_BOOK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="3" width="15" height="18" rx="2.5"/><path d="M3 8h4M3 12h4M3 16h4"/><circle cx="13" cy="9.5" r="2.3"/><path d="M9.2 16.5c.4-2.1 1.900-3.200 3.800-3.200s3.400 1.100 3.800 3.200"/></svg>';
@@ -228,21 +230,61 @@ function cnScanned(){
 // js/main.js, first thing on the page: ?connect=<code>
 function cnLand(t){
   if(!t||!/^[0-9a-f]{32}$/i.test(t))return;
-  try{localStorage.setItem(CN_KEY,JSON.stringify({t:t.toLowerCase(),ts:Date.now()}));}catch(e){}
-  CN.inv=t.toLowerCase();
+  _cnKeep(t.toLowerCase());
   history.replaceState({},'',location.pathname);
 }
+// ---------- "Open in the Yoodle app" (step 8) ----------
+var CN_APP='ca.yoodle.app://connect?c=',CN_APP_DONE='yoodle_connect_app_links',CN_STORE='https://apps.apple.com/app/id6838532207';
+// In the app: js/auth.js passes every link the app is opened with. True when it was an invitation (or a damaged one).
+// launch: from getLaunchUrl(), which repeats the same link after every page reload, so each is used once per app start.
+// A cold start reports the link both ways: the second within 5 seconds is the same tap.
+var _cnAppLast={t:null,at:0};
+function cnAppLink(url,launch){
+  if(!/^ca\.yoodle\.app:\/\/connect\b/i.test(url||''))return false;
+  const m=/[?&]c=([0-9a-f]{32})(?:[&#]|$)/i.exec(url);if(!m)return true;
+  const t=m[1].toLowerCase();
+  let done=[];try{done=JSON.parse(sessionStorage.getItem(CN_APP_DONE)||'[]')||[];}catch(e){}
+  if(launch&&done.includes(t.slice(0,8)))return true;
+  if(_cnAppLast.t===t&&Date.now()-_cnAppLast.at<5000)return true;
+  _cnAppLast={t,at:Date.now()};
+  try{done=done.filter(x=>x!==t.slice(0,8)).slice(-9);done.push(t.slice(0,8));sessionStorage.setItem(CN_APP_DONE,JSON.stringify(done));}catch(e){}
+  _cnKeep(t);CN.guest=null;
+  // Still starting: js/main.js (signed out) or js/session.js (signed in) shows it. Already running: show it now.
+  sb.auth.getSession().then(({data})=>{if(me)cnResume(true);else if(!data?.session)cnGuest(true);},()=>{});
+  return true;
+}
+// On the website: only iPhones for now (the Android app isn't in Google Play yet)
+function _cnCanOpenApp(){return !IS_NATIVE&&isIos();}
+function cnOpenApp(){
+  const t=document.getElementById('cn-invite')?.dataset.t;if(!t)return;
+  const hint=w=>{const h=document.getElementById('cn-noapp');if(h){h.hidden=false;h.querySelector('span').textContent=w;}};
+  let left=false;
+  const vis=()=>{
+    if(document.visibilityState==='hidden')left=true;
+    else if(left){document.removeEventListener('visibilitychange',vis);hint('Didn\'t see the invitation in the app?');} // e.g. an older app version
+  };
+  document.addEventListener('visibilitychange',vis);
+  setTimeout(()=>{if(!left)hint('App didn\'t open?');},2500); // no app on this phone, or this browser doesn't open apps
+  location.href=CN_APP+t;
+}
+function _cnKeep(t){CN.inv=t;try{localStorage.setItem(CN_KEY,JSON.stringify({t,ts:Date.now()}));}catch(e){}}
 function _cnStored(){
   if(CN.inv)return CN.inv;
   try{const d=JSON.parse(localStorage.getItem(CN_KEY)||'null');if(d&&d.t&&Date.now()-(d.ts||0)<7*864e5)return d.t;}catch(e){}
   return null;
 }
 function _cnForget(){CN.inv=null;try{localStorage.removeItem(CN_KEY);}catch(e){}}
+// Look the code up. tap: the person just opened it in the app, so try again once and then say so, instead of staying silent.
+async function _cnLook(t,tap){
+  let r=await sb.rpc('connect_link_open',{p_token:t});
+  if(r.error&&tap){await new Promise(ok=>setTimeout(ok,1500));r=await sb.rpc('connect_link_open',{p_token:t});if(r.error)toast('Check your connection and open the invitation again');}
+  return r;
+}
 // js/main.js, signed out: the invitation page. Only right after opening a link, not on later visits.
-async function cnGuest(){
+async function cnGuest(tap){
   const t=CN.inv;if(!t||!sb)return;
-  const{data,error}=await sb.rpc('connect_link_open',{p_token:t});
-  if(me||error||CN.inv!==t)return; // offline: the landing page stays; the link can be opened again
+  const{data,error}=await _cnLook(t,tap);
+  if(me||error||CN.inv!==t||CN.guest===t)return; // offline: the landing page stays; the link can be opened again
   document.getElementById('cn-invite')?.remove();
   const el=document.createElement('div');el.id='cn-invite';
   const logo='<div class="cn-logo" aria-label="yoodle">'+[['y','#9078C0'],['o','#5E9E2E'],['o','#7577D6'],['d','#1F8E9E'],['l','#D9600A'],['e','#A07E14']].map(([c,k])=>`<span style="color:${k}">${c}</span>`).join('')+'</div>';
@@ -254,29 +296,33 @@ async function cnGuest(){
     const li=(d,t)=>`<div><span class="cn-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg></span>${t}</div>`;
     el.innerHTML=`<div class="cn-page">${logo}<div class="cn-mid">${avatarCircle(data.name,null,'76px','31px').replace('style="','style="margin:0 auto;')}<h1>${qr?`Connect with ${n} on Yoodle`:`${n} invited you to connect on Yoodle`}</h1><p class="ct-p">Yoodle is where neighbours help each other with everyday jobs.</p></div>`
       +`<div class="cn-box">${li('<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',`Message ${n} and plan things together`)}${li('<path d="M12 21s7-6.200 7-11.500A7 7 0 0 0 5 9.500C5 14.800 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.500"/>','Find help, or offer it, near you')}${li('<path d="M12 3v18M16.500 7.500C15.500 6.300 13.900 6 12 6c-2.500 0-4 1.200-4 3s1.500 2.500 4 3 4.500 1.200 4.500 3.200S14.500 18 12 18c-2.200 0-3.900-.5-5-2"/>','Free to join, and helpers keep 100%')}</div>`
-      +`<div style="margin-top:auto"><button type="button" class="btn-primary" onclick="cnGuestGo(true)">Join and connect with ${n}</button><button type="button" class="cn-line" onclick="cnGuestGo(false)">I already use Yoodle</button><div class="ct-foot" style="margin-top:10px">${qr?`${n} confirms too before you're connected.`:'This link works once and expires after 7 days.'} Your phone and email aren't shared with ${n}.</div></div></div>`;
-    el.dataset.n=data.name;
+      +`<div style="margin-top:auto"><button type="button" class="btn-primary" onclick="cnGuestGo(true)">Join and connect with ${n}</button><button type="button" class="cn-line" onclick="cnGuestGo(false)">I already use Yoodle</button>${_cnCanOpenApp()?`<button type="button" class="cn-line cn-btn" onclick="cnOpenApp()"><img src="icon-192.png" alt="" width="24" height="24" style="border-radius:6px">Open in the Yoodle app</button><div class="ct-foot" id="cn-noapp" style="margin-top:8px" hidden><span></span> <a href="${CN_STORE}" target="_blank" rel="noopener" style="color:var(--lime);font-weight:800">Get or update Yoodle in the App Store</a>, then open this link again. Or join here.</div>`:''}<div class="ct-foot" style="margin-top:10px">${qr?`${n} confirms too before you're connected.`:'This link works once and expires after 7 days.'} Your phone and email aren't shared with ${n}.</div></div></div>`;
+    el.dataset.n=data.name;el.dataset.t=t;
   }
   document.body.appendChild(el);
+  CN.guest=t; // shown: a second look that was already on its way doesn't bring it back
 }
 function cnGuestClose(){document.getElementById('cn-invite')?.remove();}
 function cnGuestGo(join){
-  const n=document.getElementById('cn-invite')?.dataset.n||'your neighbour';
+  const d=document.getElementById('cn-invite')?.dataset,n=d?.n||'your neighbour';
+  if(d?.t)_cnKeep(d.t);
   cnGuestClose();openAuthSheet();
   document.getElementById('ga-sheet-h').textContent=join?'Join Yoodle':'Welcome back';
   document.getElementById('ga-sheet-p').textContent=`Sign in to connect with ${n}. No passwords needed.`;
 }
 // js/session.js, signed in: confirm the invitation
-async function cnResume(){
+async function cnResume(tap){
   cnGuestClose();
   const t=_cnStored();if(!t||!sb||!me)return;
-  const{data,error}=await sb.rpc('connect_link_open',{p_token:t});
-  if(error||!me)return; // kept for the next start
+  const asking=()=>document.getElementById('cn-yes')?.dataset.t===t&&document.getElementById('ct-sheet').classList.contains('open');
+  if(asking())return;
+  const{data,error}=await _cnLook(t,tap);
+  if(error||!me||_cnStored()!==t||asking())return; // an error: kept for the next start
   if(data?.result!=='ok'){_cnForget();return toast(data?.result==='own'?'That\'s your own invitation. Send it to someone else.':'This invitation has expired or was already used');}
   const n=esc(data.name);
   cnSheet(`Connect with ${data.name}`,`<div class="ct-top">${avatarCircle(data.name,null,'52px','21px')}<div style="min-width:0"><b>Connect with ${n}?</b><span class="ct-sub">${data.kind==='qr'?'You scanned their QR code':`${n} invited you`}</span></div></div>`
     +`<p class="ct-p">Stay in touch on Yoodle for next time. Your phone, email and address are never shared.</p>`+ctOptions(data.name)
-    +`<button type="button" class="btn-primary" id="cn-yes">Connect</button><button type="button" class="ct-quiet" id="cn-later">Not now</button>${data.kind==='qr'?`<div class="ct-foot">${n} confirms too before you're connected.</div>`:''}`);
+    +`<button type="button" class="btn-primary" id="cn-yes" data-t="${t}">Connect</button><button type="button" class="ct-quiet" id="cn-later">Not now</button>${data.kind==='qr'?`<div class="ct-foot">${n} confirms too before you're connected.</div>`:''}`);
   document.getElementById('cn-later').onclick=()=>{_cnForget();closeOv('ct-sheet');};
   document.getElementById('cn-yes').onclick=()=>cnAccept(t,data.name);
 }

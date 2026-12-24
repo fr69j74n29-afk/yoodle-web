@@ -114,7 +114,8 @@ function _nativeAuthInit(){
   const linkId=s=>{let x=0;for(let i=0;i<s.length;i++)x=(x*31+s.charCodeAt(i))|0;return String(x);}; // short id; the link itself holds a code/token, so don't store it
   const done=()=>{try{return JSON.parse(sessionStorage.getItem(DONE_KEY)||'[]');}catch(e){return[];}};
   const busy=new Set();
-  const handle=async url=>{
+  const handle=async(url,launch)=>{
+    if(window.cnAppLink&&cnAppLink(url,launch))return; // "Open in the Yoodle app" on an invitation (js/connect.js)
     if(!url||!url.startsWith(NATIVE_AUTH_RETURN))return;
     const id=linkId(url);
     if(busy.has(id)||done().includes(id))return;
@@ -131,7 +132,7 @@ function _nativeAuthInit(){
     if(at&&rt){const{error}=await sb.auth.setSession({access_token:at,refresh_token:rt});if(error)toast('❌ '+error.message);}
   };
   P.App.addListener('appUrlOpen',e=>handle(e&&e.url));
-  if(P.App.getLaunchUrl)P.App.getLaunchUrl().then(r=>handle(r&&r.url)).catch(()=>{});
+  if(P.App.getLaunchUrl)P.App.getLaunchUrl().then(r=>handle(r&&r.url,true)).catch(()=>{});
 }
 
 async function sendMagicLink() {
