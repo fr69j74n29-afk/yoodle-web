@@ -11,7 +11,7 @@
 //  * The person being helped sees who is coming under their own plan card (plan.group, from chat_plans_in).
 // Classic script, same global scope as the other js/ files. Others call it through guarded hooks (if(window.gjX)…). Prefix gj.
 
-var GJ={rows:[],plan:null,busy:false};
+var GJ={rows:[],failed:false,busy:false};
 
 (function(){
   const s=document.createElement('style');
@@ -30,12 +30,14 @@ var GJ={rows:[],plan:null,busy:false};
 // ---------- the card in the group ----------
 // js/new-chats.js ncLoad(), together with the group's messages. null if it fails: the last cards stay.
 async function gjLoad(chat){
+  if(!window.pnWhen)return null; // js/plans.js didn't load: the group still opens
   let r;try{r=await sb.rpc('group_jobs_in',{p_chat:chat});}catch(e){r={error:e};}
   if(r.error)console.warn('group jobs',r.error.message);
   return Array.isArray(r.data)?r.data:null;
 }
-function gjSet(rows){if(rows)GJ.rows=rows;}
-function gjClose(){GJ.rows=[];} // js/groups.js grClose(): the group is left
+function gjSet(rows){GJ.failed=!rows;if(rows)GJ.rows=rows;}
+function _gjNames(a){a=a.map(x=>esc(x));return a.length<2?a[0]||'':a.slice(0,-1).join(', ')+' and '+a[a.length-1];} // everyone, never "3 others"
+function gjClose(){GJ.rows=[];GJ.failed=false;} // js/groups.js grClose(): the group is left
 // A step about a shared job: the card at the latest one, a small line for the others
 function gjMsgHtml(m,isMe){
   const j=GJ.rows.find(x=>x.message_id===m.id);
@@ -44,7 +46,9 @@ function gjMsgHtml(m,isMe){
   return `<div class="pn-note">${isMe?'You':esc(GR.names[m.sender_id]||'Someone')}: ${esc((m.body||'').replace(/^🤝 /,''))}</div>`;
 }
 // Open jobs whose step is more than 200 messages ago
-function gjRest(msgs){const ids=new Set(msgs.map(m=>m.id));return GJ.rows.filter(j=>j.state==='open'&&!ids.has(j.message_id)).map(_gjCard).join('');}
+function gjRest(msgs){
+  if(GJ.failed&&!GJ.rows.length)return msgs.some(m=>m.kind==='handshake')?`<button type="button" class="pn-line" style="width:100%;margin:8px 0" onclick="ncLoad(true)">Couldn’t load the shared job. Tap to try again</button>`:'';
+  const ids=new Set(msgs.map(m=>m.id));return GJ.rows.filter(j=>j.state==='open'&&!ids.has(j.message_id)).map(_gjCard).join('');}
 function _gjFact(k,t){return `<div class="pn-fact">${_pnIc(k)}<span>${esc(t)}</span></div>`;}
 function _gjCard(j){
   const q=escJs(j.id),lead=esc(j.lead),open=j.state==='open';
@@ -53,7 +57,7 @@ function _gjCard(j){
   if(open){
     b+=_gjFact('cash',j.price_hidden&&!j.mine?'Price not shown':_pnPrice(j)+(j.price_hidden?' (hidden from the group)':''))+(j.place?_gjFact('pin',j.place):'');
     const me=_ncPid(),who=[j.mine?'You':j.lead].concat(j.coming.map(c=>c.id===me?'you':c.name)),past=_pnPast(j);
-    b+=`<div class="gj-in">${_grList(who)} ${who.length===1&&who[0]!=='You'?'is':'are'} in</div>`;
+    b+=`<div class="gj-in">${_gjNames(who)} ${who.length===1&&who[0]!=='You'?'is':'are'} in</div>`;
     const yes=t=>`<button type="button" class="btn-primary" onclick="gjAnswer('${q}',true)">${t}</button>`,no=`<div class="pn-two"><button type="button" class="q" onclick="gjAnswer('${q}',false)">Can’t make it</button></div>`;
     if(j.mine)b+=`<div class="pn-two"><button type="button" class="q" onclick="tapConfirm(this,'Tap again to stop',()=>gjStop('${q}'))">Stop sharing</button></div>`;
     else if(past)b+='';
@@ -85,25 +89,27 @@ async function gjStop(id){if(await _gjCall('group_job_stop',{p_job:id}))toast('T
 // ---------- under the plan card, in the chat with the person being helped ----------
 // js/plans.js pnCard(): an agreed plan
 function gjPlan(p){
+  if(!window.GR_ICON)return ''; // js/groups.js didn't load
   const g=p.group,a=p.agreed;
-  if(!p.i_help)return !g?'':`<div class="pn-note">${g.coming.length?`${_grList(g.coming)} ${g.coming.length===1?'is':'are'} coming too.`:`${esc(_pnName())} asked a group to help. You’ll see here who is coming.`}</div>`;
+  if(!p.i_help)return !g?'':`<div class="pn-note">${g.coming.length?`${_gjNames(g.coming)} ${g.coming.length===1?'is':'are'} coming too.`:`${esc(_pnName())} asked a group to help. You’ll see here who is coming.`}</div>`;
   if(g)return `<button type="button" class="pn-line gj-share" onclick="ncOpen('${escJs(g.chat_id)}')">${GR_ICON}<span style="min-width:0;overflow-wrap:anywhere">Shared with ${esc(g.name)}${g.coming.length?`: ${g.coming.length} in`:''}</span></button>`;
   return _pnPast(a)?'':`<button type="button" class="pn-line gj-share" onclick="gjForm('${escJs(p.id)}')">${GR_ICON}Share with a group</button>`;
 }
 function gjForm(id){
   const p=_pnPlan(id),a=p&&p.agreed;if(!a||p.status!=='agreed')return;
-  const groups=NC.rows.filter(c=>c.kind==='group'),n=esc(_pnName()),close='<button type="button" class="ct-quiet" onclick="closeOv(\'ct-sheet\')">Close</button>';
+  const groups=NC.rows.filter(c=>c.kind==='group').sort((x,y)=>(y.members>1)-(x.members>1)),ready=groups.some(g=>g.members>1),n=esc(_pnName()),close='<button type="button" class="ct-quiet" onclick="closeOv(\'ct-sheet\')">Close</button>';
   if(!groups.length)return cnSheet('Share with a group',`<div class="modal-title" style="margin-bottom:8px">You don’t have a group yet</div><p class="ct-p">Make one with your contacts. Once someone has joined, come back here to share this job.</p><button type="button" class="btn-primary" onclick="gjNew()">Create a group</button>${close}`);
   cnSheet('Share this job with a group',`<div class="modal-title">Share this job with a group</div><form id="gj-form" onsubmit="event.preventDefault();gjShare('${escJs(id)}')">
-    <div role="radiogroup" aria-label="Group">${groups.map((g,i)=>`<label class="gj-pick">${grIcon('36px')}<span><span class="ct-nm">${esc(g.name)}</span><span class="ct-sub">${g.members>1?_grCount(g.members):'Nobody else has joined yet'}</span></span><input type="radio" name="gj-g" value="${esc(g.chat_id)}"${i?'':' checked'}></label>`).join('')}</div>
+    <div role="radiogroup" aria-label="Group">${groups.map((g,i)=>`<label class="gj-pick"${g.members>1?'':' style="opacity:.6;cursor:default"'}>${grIcon('36px')}<span><span class="ct-nm">${esc(g.name)}</span><span class="ct-sub">${g.members>1?_grCount(g.members):'Nobody else has joined yet'}</span></span><input type="radio" name="gj-g" value="${esc(g.chat_id)}"${g.members>1?'':' disabled'}${i||!ready?'':' checked'}></label>`).join('')}</div>
     ${a.price==null?'':'<label class="pn-chk"><input type="checkbox" id="gj-price" checked>Show the price to the group</label>'}
-    <p class="pn-hint" style="margin:4px 0 14px">The group sees the job, time and general area, not this chat or the address. ${n} is told, and sees the names of the people who are coming.</p>
-    <button class="btn-primary" id="gj-go">Share with the group</button></form>${close}`);
+    <p class="pn-hint" style="margin:4px 0 14px">The group sees the job, time and general area, not this chat or the address. ${n} is told, and sees the names of the people who are coming. Someone who joins the group later doesn’t see this job.</p>
+    <button class="btn-primary" id="gj-go"${ready?'':' disabled'}>${ready?'Share with the group':'Wait until someone joins'}</button></form>${close}`);
 }
 async function gjNew(){for(let i=0;i<3&&!CT.loaded;i++)await ctLoad();if(!CT.loaded)return toast('Check your connection and try again');grNew();}
+// Without a price there's no switch, and one agreed later stays hidden: nobody was asked about it
 async function gjShare(id){
   const g=document.querySelector('#gj-form input[name=gj-g]:checked');if(!g)return toast('Choose a group');
   const row=NC.rows.find(c=>c.chat_id===g.value),price=document.getElementById('gj-price');
-  if(!await _pnCall('group_job_share',{p_plan:id,p_chat:g.value,p_show_price:price?price.checked:true},document.getElementById('gj-go')))return;
+  if(!await _pnCall('group_job_share',{p_plan:id,p_chat:g.value,p_show_price:price?price.checked:false},document.getElementById('gj-go')))return;
   closeOv('ct-sheet');toast('Shared with '+(row?row.name:'the group'));
 }
