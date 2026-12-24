@@ -60,7 +60,7 @@ async function ncRows(){
   _ncSyncLive();
   if(NC.chat&&_ncOnScreen(NC.chat.chat_id)){ // the open chat has something newer than what's shown (a live message was missed)
     const c=NC.rows.find(r=>r.chat_id===NC.chat.chat_id);
-    if(c&&c.last_at!==NC.chat.last_at){NC.chat.last_at=c.last_at;ncLoad(true);if(c.has_unread)_ncRead(c.chat_id);}
+    if(c&&c.last_at!==NC.chat.last_at)ncLoad(true,c.last_at).then(ok=>{if(ok&&c.has_unread)_ncRead(c.chat_id);});
   }
   return NC.rows;
 }
@@ -141,18 +141,23 @@ function ncOnClose(){
 }
 function _ncRead(id){return sb.rpc('chat_mark_read',{p_chat:id}).then(()=>refreshUnreadCount(),()=>{});}
 
-async function ncLoad(quiet){
-  const id=ncChatId();if(!id)return;
+// True once the messages are on screen. at: the chat's newest time, remembered only when they are (else the next check tries again).
+let _ncLoadSeq=0;
+async function ncLoad(quiet,at){
+  const id=ncChatId();if(!id)return false;
+  const seq=++_ncLoadSeq;
   const el=document.getElementById('chat-messages');
   if(!quiet)el.innerHTML=spin();
   const{data,error}=await sb.from('chat_messages').select('id,kind,body,sender_id,created_at')
     .eq('chat_id',id).order('created_at',{ascending:false}).limit(NC_SHOW);
-  if(ncChatId()!==id)return; // another chat was opened meanwhile
-  if(error){if(!quiet)el.innerHTML=emptyState('😕','Could not load this chat','Check your connection and try again');return;}
+  if(ncChatId()!==id||seq!==_ncLoadSeq)return false; // another chat was opened, or a newer load is on its way
+  if(error){if(!quiet)el.innerHTML=emptyState('😕','Could not load this chat','Check your connection and try again');return false;}
+  if(at)NC.chat.last_at=at;
   const pid=_ncPid();
   const msgs=(data||[]).reverse();
   el.innerHTML=safetyTipHtml()+(msgs.length?msgs.map(m=>ncMsgHtml(m,m.sender_id===pid)).join(''):emptyState('💬','Start the conversation','Send a message below'));
   el.scrollTop=el.scrollHeight;
+  return true;
 }
 function ncMsgHtml(m,isMe){
   if(m.kind==='system')return `<div style="text-align:center;margin:10px 0"><span style="font-size:13.5px;color:var(--muted);font-weight:700;background:var(--surface2);padding:5px 14px;border-radius:100px">${esc(m.body||'')}</span></div>`;
