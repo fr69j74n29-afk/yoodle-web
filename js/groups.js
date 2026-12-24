@@ -3,7 +3,7 @@
 //
 // How it fits in:
 //  * Same inbox and same chat screen as the other new chats (js/new-chats.js); this file adds what only groups have.
-//    Contacts gets a "Create a group" row, Messages shows invitations above the list, and the people sheet opens from "4 people" in the chat.
+//    Contacts gets a "Create group" button and a list of my groups, Messages shows invitations above the list, and the people sheet opens from "4 people" in the chat.
 //  * The database makes every decision (group_create, group_add, group_respond, group_remove, chat_leave, group_info,
 //    my_group_invites): everyone accepts before they join and sees messages only from then on; only the organizer adds and
 //    removes people; if they leave, the one who has been in longest takes over.
@@ -24,8 +24,6 @@ var GR_ICON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-w
 .gr-ic svg{width:56%;height:56%}
 .ct-who>.gr-ic{flex:none}
 #chat-modal.gr-chat #chat-av svg{width:60%;height:60%}
-.gr-new{width:100%;min-height:64px;display:flex;align-items:center;gap:12px;margin-bottom:20px;padding:11px 14px;border:1.5px solid var(--btn-a);border-radius:12px;background:var(--surface);color:var(--text);font-family:'Nunito',sans-serif;text-align:left;cursor:pointer}
-.gr-new>span:nth-child(2){flex:1;min-width:0}
 .gr-inv{margin:0 0 12px;padding:14px;background:var(--surface);border:1.5px solid var(--purple);border-radius:16px;color:var(--text);font-family:'Nunito',sans-serif}
 .gr-inv .ct-who{cursor:default;margin-bottom:12px}
 .gr-inv .ct-nm{white-space:normal;overflow-wrap:anywhere}
@@ -107,7 +105,12 @@ async function grOpenFromLink(id){
 }
 
 // ---------- make a group, add people ----------
-function grNewBtn(){return `<button type="button" class="gr-new" onclick="grNew()">${grIcon('40px')}<span><span class="ct-nm">Create a group</span><span class="ct-sub">Plan with up to 10 people</span></span><span class="ct-sub" aria-hidden="true">›</span></button>`;}
+function grNewBtn(){return `<button type="button" class="ct-act" onclick="grNew()">${GR_ICON}Create group</button>`;}
+// Contacts: my groups, above the people. A tap opens the group's chat.
+function grContacts(){
+  const g=window.NC&&NC.on?NC.rows.filter(c=>c.kind==='group').sort((a,b)=>String(a.name).localeCompare(String(b.name))):[];
+  return g.length?`<div class="ct-sec"><h2 class="ct-h">Your groups</h2>`+g.map(c=>`<div class="ct-row"><button type="button" class="ct-who" onclick="ncOpen('${escJs(c.chat_id)}')">${grIcon('40px')}<span><span class="ct-nm">${esc(c.name)}</span><span class="ct-sub">${_grCount(c.members)}</span></span></button></div>`).join('')+'</div>':'';
+}
 function _grPicker(rows){
   return rows.map(r=>`<label class="gr-pick">${avatarCircle(r.name,null,'40px','16px',true,r.can_message?undefined:'#8A948C')}<span><span class="ct-nm">${esc(r.name)}</span><span class="ct-sub">${esc(!r.can_message&&!r.taking_jobs?'Not taking jobs right now':CT_ACTIVE[r.last_active]||'')}</span></span><input type="checkbox" value="${esc(r.other_id)}" onchange="grPicked()"></label>`).join('');
 }

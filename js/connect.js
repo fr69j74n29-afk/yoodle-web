@@ -3,7 +3,7 @@
 //
 //  1. Job chat: once both people have written, a card at the end of the chat asks "Keep Priya as a contact?".
 //  2. After a job: a 4 or 5 star rating is followed by "Connect with Mike for next time?".
-//  3. "Invite to connect" in Contacts: a link that works once, for 7 days.
+//  3. "Invite contact" at the top of Contacts: a link that works once, for 7 days.
 //  4. Opening a link (?connect=...): an invitation page when signed out, a confirm sheet when signed in.
 //     The invitation is kept in localStorage so it survives sign-in (Google sign-in reloads the page).
 //     On an iPhone the second button is "I have the Yoodle app" (step 8; 24 Dec: "I already use Yoodle" there led app users to the website): ca.yoodle.app://connect?c=<code>, the link type the app
@@ -133,7 +133,7 @@ function cnSheet(label,html){
 }
 
 // ---------- 3. invitation link ----------
-function cnInviteBtn(){return`<button type="button" class="btn-primary cn-btn" onclick="cnInvite(this)">${CN_SHARE}Invite to connect</button><div class="ct-foot" style="margin-top:8px">A link works once and expires after 7 days.</div>`;}
+function cnInviteBtn(){return`<button type="button" class="ct-act main" onclick="cnInvite(this)">${CN_SHARE}Invite contact</button>`;} // at the top of Contacts, next to Create group
 // Staging hands out staging links, so an invitation can be tried before it's live
 function _cnUrl(d){return IS_STAGING?AUTH_RETURN+'?connect='+d.token:d.url;}
 var CN_TEXT='Let\'s stay in touch on Yoodle, where neighbours help each other with everyday jobs. This invitation is just for you:';
@@ -144,7 +144,7 @@ async function cnInvite(btn){
     const{data,error}=await sb.rpc('connect_link_create');
     CN.busy=false;if(btn)btn.disabled=false;
     if(error)return toast('❌ '+error.message);
-    if(data?.result!=='ok')return toast('You\'ve made 10 invitations today. Try again tomorrow.');
+    if(data?.result!=='ok')return toast('Could not make an invitation. Try again.');
     CN.link=_cnUrl(data);
   }
   const url=CN.link;
