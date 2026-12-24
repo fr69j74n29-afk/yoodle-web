@@ -10,7 +10,7 @@
 //  * A "no" is silent: the organizer keeps seeing "Invited". Never show anything here that tells the two apart.
 //  * Phone notifications open ?group_id=<id> (not chat_id: app versions without groups would open the wrong chat). No emails, nothing in the bell.
 //  * In a group activeChatDoerId is null (there's no single other person), so header, Report and Block go through this file.
-//  * Not here yet: sharing a job with a group, and plans inside a group.
+//  * Sharing a job with a group: js/group-jobs.js. Not here yet: plans inside a group.
 // Classic script, same global scope as the other js/ files. Others call it through guarded hooks (if(window.grX)…). Prefix gr.
 
 var GR={invites:[],info:null,names:{},wrote:[],busy:false,seq:0};
@@ -200,7 +200,7 @@ function grGone(){
   toast('You\'re no longer in this group');
   tabDirty('messages');loadMessages();refreshUnreadCount();
 }
-function grClose(){GR.info=null;GR.names={};GR.wrote=[];}
+function grClose(){if(window.gjClose)gjClose();GR.info=null;GR.names={};GR.wrote=[];}
 // "Leave group" in the chat's ⋮ menu
 function grMenu(){
   const menu=document.getElementById('chat-menu');if(!menu||menu.querySelector('.gr-menu'))return;

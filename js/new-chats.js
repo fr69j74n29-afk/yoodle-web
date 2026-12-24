@@ -157,10 +157,11 @@ async function ncLoad(quiet,at){
   const el=document.getElementById('chat-messages');
   if(!quiet)el.innerHTML=spin();
   const g=NC.chat.kind==='group';
-  const[{data,error},plans,info]=await Promise.all([
+  const[{data,error},plans,info,jobs]=await Promise.all([
     sb.from('chat_messages').select('id,kind,body,sender_id,created_at').eq('chat_id',id).order('created_at',{ascending:false}).limit(NC_SHOW),
     window.pnLoad&&!g?pnLoad(id):null, // Handshake plans (js/plans.js)
-    g?grInfo(id):null]); // who is in the group (js/groups.js)
+    g?grInfo(id):null, // who is in the group (js/groups.js)
+    g&&window.gjLoad?gjLoad(id):null]); // jobs shared with it (js/group-jobs.js)
   if(ncChatId()!==id||seq!==_ncLoadSeq)return false; // another chat was opened, or a newer load is on its way
   if(error){if(!quiet)el.innerHTML=emptyState('😕','Could not load this chat','Check your connection and try again');return false;}
   if(at)NC.chat.last_at=at;
@@ -168,8 +169,9 @@ async function ncLoad(quiet,at){
   const msgs=(data||[]).reverse();
   if(g){
     if(!await grSet(id,info,msgs)||seq!==_ncLoadSeq)return false;
+    if(window.gjSet)gjSet(jobs);
     const end=!quiet||el.scrollHeight-el.scrollTop-el.clientHeight<120||msgs[msgs.length-1]?.sender_id===pid; // reading older messages: don't jump
-    el.innerHTML=safetyTipHtml()+(msgs.length?msgs.map((m,i)=>ncMsgHtml(m,m.sender_id===pid,grFrom(m,msgs[i-1],m.sender_id===pid))).join(''):grEmpty());
+    el.innerHTML=safetyTipHtml()+(msgs.length?msgs.map((m,i)=>ncMsgHtml(m,m.sender_id===pid,grFrom(m,msgs[i-1],m.sender_id===pid))).join('')+(window.gjRest?gjRest(msgs):''):grEmpty());
     if(end)el.scrollTop=el.scrollHeight;
     return true;
   }
@@ -180,7 +182,8 @@ async function ncLoad(quiet,at){
   return true;
 }
 function ncMsgHtml(m,isMe,from){ // from: who wrote it, in a group
-  if(m.kind!=='text'&&window.pnMsgHtml){const h=pnMsgHtml(m,isMe);if(h)return h;}
+  if(m.kind!=='text'&&from!==undefined){const h=window.gjMsgHtml?gjMsgHtml(m,isMe):'';if(h)return h;} // a group
+  else if(m.kind!=='text'&&window.pnMsgHtml){const h=pnMsgHtml(m,isMe);if(h)return h;}
   if(m.kind==='system')return `<div style="text-align:center;margin:10px 0"><span style="font-size:13.5px;color:var(--muted);font-weight:700;background:var(--surface2);padding:5px 14px;border-radius:100px">${esc(m.body||'')}</span></div>`;
   return `<div style="display:flex;justify-content:${isMe?'flex-end':'flex-start'};margin-bottom:10px"><div style="max-width:75%;padding:10px 14px;border-radius:${isMe?'18px 18px 4px 18px':'18px 18px 18px 4px'};background:${isMe?'var(--btn-a)':'var(--surface2)'};color:${isMe?'#fff':'var(--text)'};font-size:14px;font-weight:600;line-height:1.4">${from||''}<div style="white-space:pre-wrap;overflow-wrap:anywhere">${linkifyYoodle(esc(m.body||''))}</div><div style="font-size:11.5px;opacity:.6;margin-top:4px;text-align:right">${timeAgo(m.created_at)}</div></div></div>`;
 }
