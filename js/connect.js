@@ -4,7 +4,7 @@
 //  1. Job chat: once both people have written, a card at the end of the chat asks "Keep Priya as a contact?".
 //  2. After a job: a 4 or 5 star rating is followed by "Connect with Mike for next time?".
 //  3. "Invite contact" at the top of Contacts: a link that works once, for 7 days.
-//  4. Opening a link (?connect=...): an invitation page when signed out, a confirm sheet when signed in.
+//  4. Opening a link (yoodle.ca/connect/?c=..., which goes on to /?connect=...; links made before 25 Dec 2026 are /?connect=...): an invitation page when signed out, a confirm sheet when signed in.
 //     The invitation is kept in localStorage so it survives sign-in (Google sign-in reloads the page).
 //     On an iPhone the second button is "I have the Yoodle app" (step 8; 24 Dec: "I already use Yoodle" there led app users to the website): ca.yoodle.app://connect?c=<code>, the link type the app
 //     already uses for sign-in. App updates before 1.1.2 open without showing the invitation.
@@ -134,8 +134,9 @@ function cnSheet(label,html){
 
 // ---------- 3. invitation link ----------
 function cnInviteBtn(){return`<button type="button" class="ct-act main" onclick="cnInvite(this)">${CN_SHARE}Invite contact</button>`;} // at the top of Contacts, next to Create group
-// Staging hands out staging links, so an invitation can be tried before it's live
-function _cnUrl(d){return IS_STAGING?AUTH_RETURN+'?connect='+d.token:d.url;}
+// Own path (connect/index.html), so an iPhone with Yoodle 1.2 or newer opens it right in the app: /.well-known/apple-app-site-association.
+// Staging hands out staging links, so an invitation can be tried before it's live; those always open in the browser.
+function _cnUrl(d){return(IS_STAGING?AUTH_RETURN:'https://yoodle.ca/')+'connect/?c='+d.token;}
 var CN_TEXT='Let\'s stay in touch on Yoodle, where neighbours help each other with everyday jobs. This invitation is just for you:';
 async function cnInvite(btn){
   if(!_cnOn()||CN.busy)return;
@@ -177,7 +178,7 @@ var CN_APP='ca.yoodle.app://connect?c=',CN_APP_DONE='yoodle_connect_app_links',C
 // A cold start reports the link both ways: the second within 5 seconds is the same tap.
 var _cnAppLast={t:null,at:0};
 function cnAppLink(url,launch){
-  if(!/^ca\.yoodle\.app:\/\/connect\b/i.test(url||''))return false;
+  if(!/^(ca\.yoodle\.app:\/\/connect\b|https:\/\/yoodle\.ca\/connect\/?(?=[?#]|$))/i.test(url||''))return false; // the button's link, or the invitation itself (app 1.2 and newer)
   const m=/[?&]c=([0-9a-f]{32})(?:[&#]|$)/i.exec(url);if(!m)return true;
   const t=m[1].toLowerCase();
   let done=[];try{done=JSON.parse(sessionStorage.getItem(CN_APP_DONE)||'[]')||[];}catch(e){}
