@@ -152,6 +152,7 @@ async function yoodiOpenChat(convId,taskId,opts){
   opts=opts||{};
   if(YOODI.disabled){toast('Yoodi is taking a break right now');return;} // kill switch (push tap, old link)
   if(window.supportOnClose)supportOnClose(); // coming from the Contact support chat (js/support-chat.js)
+  if(window.cpLeave)cpLeave(); // no photo waiting for another chat may go along (js/chat-photos.js)
   YOODI.active=true;YOODI.chips=!opts.text;   // quick buttons on every visit, until they type
   activeChatTaskId=taskId||null;activeChatPosterId=YOODI_ID;activeChatDoerId=YOODI_ID;
   activeChatConvId=convId||null;activeChatOtherName='Yoodi';activeChatSafetyTip=false;

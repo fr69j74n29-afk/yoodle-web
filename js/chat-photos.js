@@ -86,6 +86,7 @@ async function _cpCanSend(){
 function cpLeave(){
   CP.seq++;CP.busy=false;
   cpClear();cpFullClose();
+  Object.keys(CP.urls).slice(0,-30).forEach(k=>{URL.revokeObjectURL(CP.urls[k]);delete CP.urls[k];}); // memory: keep the newest 30
   document.getElementById('chat-modal')?.classList.remove('cp-ok');
 }
 // The chat on screen: {kind,id}, as the database names them. null: none, or one without photos.
@@ -166,15 +167,22 @@ async function cpOpen(b){
   const p=CP.rows[b.dataset.cp];if(!p)return;
   if(!CP.urls[p.path]){await _cpFill(b);return;}
   cpFullClose();
+  CP.back=b;
   const who=b.dataset.me==='1'?'You':(window.grActive&&grActive()?GR.names[b.dataset.by]||'Someone':activeChatOtherName),d=new Date(b.dataset.at);
-  const w=document.createElement('div');w.id='cp-full';w.setAttribute('role','dialog');w.setAttribute('aria-label','Photo');
+  const w=document.createElement('div');w.id='cp-full';w.setAttribute('role','dialog');w.setAttribute('aria-modal','true');w.setAttribute('aria-label','Photo');
   w.innerHTML=`<div class="cp-top"><div><b>${esc(who)}</b><small>${esc(d.toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}))}</small></div><button type="button" aria-label="Close photo" onclick="cpFullClose()">✕</button></div><div class="cp-img"><img src="${CP.urls[p.path]}" alt="Photo from ${esc(who)}"></div>`;
   document.body.appendChild(w);
   document.addEventListener('keydown',_cpKey);
   w.querySelector('button').focus({preventScroll:true});
 }
-function _cpKey(e){if(e.key==='Escape')cpFullClose();}
-function cpFullClose(){document.getElementById('cp-full')?.remove();document.removeEventListener('keydown',_cpKey);}
+function _cpKey(e){
+  if(e.key==='Escape')cpFullClose();
+  else if(e.key==='Tab'){e.preventDefault();document.querySelector('#cp-full button')?.focus();} // the only button there is
+}
+function cpFullClose(){
+  const w=document.getElementById('cp-full');document.removeEventListener('keydown',_cpKey);if(!w)return;
+  w.remove();if(CP.back?.isConnected)CP.back.focus({preventScroll:true});CP.back=null;
+}
 
 // ---------- pick, make smaller, send ----------
 function cpPick(){
@@ -189,7 +197,7 @@ async function cpPicked(file){
   try{d=await _cpShrink(file);}catch(e){console.warn('photo',e);return toast('This photo can\'t be opened. Try another one');}
   if(seq!==CP.seq)return; // another chat was opened meanwhile
   cpClear();
-  CP.draft={...d,url:URL.createObjectURL(d.blob),path:`${CP.owner}/${t.kind}/${t.id}/${crypto.randomUUID()}.jpg`,up:false};
+  CP.draft={...d,t,url:URL.createObjectURL(d.blob),path:`${CP.owner}/${t.kind}/${t.id}/${crypto.randomUUID()}.jpg`,up:false};
   const el=document.createElement('div');el.id='cp-draft';
   el.innerHTML=`<div class="cp-th"><img src="${CP.draft.url}" alt="Your photo"><button type="button" class="cp-x" aria-label="Remove photo" onclick="cpClear()">✕</button></div><p>Photos are deleted after 3 to 4 weeks.</p>`;
   document.getElementById('chat-input-bar').before(el);
@@ -218,7 +226,11 @@ function cpClear(){
   CP.draft=null;document.getElementById('cp-draft')?.remove();
 }
 // js/chat.js sendMessage(), first: true when a photo is waiting to be sent
-function cpSendHook(){if(!CP.draft)return false;cpSend();return true;}
+function cpSendHook(){
+  const d=CP.draft,t=_cpThread();if(!d)return false;
+  if(t?.id!==d.t.id||t.kind!==d.t.kind){CP.seq++;CP.busy=false;cpClear();return false;} // picked for another chat: never send it here
+  cpSend();return true;
+}
 async function cpSend(){
   const d=CP.draft,seq=CP.seq,inp=document.getElementById('chat-input');if(!d||CP.busy)return;
   const cap=inp.value.trim();if(cap.length>1000)return toast('Please keep it under 1000 characters with a photo');

@@ -98,22 +98,23 @@ async function openChat(taskId,title,otherName,posterId,otherId,otherRating,conv
   }
 }
 
+let _chatLoadSeq=0; // the newest load wins: a slower, older one must not draw over it
 async function loadChatMessages(quiet){
   if(window.ncLoadHook&&ncLoadHook(quiet))return; // new chats read chat_messages (js/new-chats.js)
   const el=document.getElementById('chat-messages');if(!quiet)el.innerHTML=spin();
   if(!sb||!me||!activeChatConvId)return;
   const pid=myProfileId||me.id;
-  const conv=activeChatConvId,task=activeChatTaskId;
+  const conv=activeChatConvId,task=activeChatTaskId,load=++_chatLoadSeq;
 
   const{data,error}=await sb.from('messages')
     .select('id,body,sender_id,created_at')
     .eq('conversation_id',activeChatConvId)
     .order('created_at',{ascending:true});
-  if(activeChatConvId!==conv)return; // another chat was opened meanwhile
+  if(activeChatConvId!==conv||load!==_chatLoadSeq)return; // another chat was opened, or a newer load is on its way
   if(error){el.innerHTML=safetyTipHtml()+emptyState('💬','Start the conversation','Send a message below');return;}
   if(!data?.length){el.innerHTML=safetyTipHtml()+emptyState('💬','Start the conversation','Send a message below');return;}
 
-  if(window.cpLoad){await cpLoad(data);if(activeChatConvId!==conv)return;} // photos (js/chat-photos.js)
+  if(window.cpLoad){await cpLoad(data);if(activeChatConvId!==conv||load!==_chatLoadSeq)return;} // photos (js/chat-photos.js)
   el.innerHTML=safetyTipHtml()+data.map(m=>{
     const isMe=m.sender_id===pid||m.sender_id===me.id;
     const yh=window.yoodiMsgHtml?yoodiMsgHtml(m,isMe):null;if(yh)return yh; // Yoodi chat bubbles (js/yoodi.js)
