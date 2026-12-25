@@ -71,7 +71,7 @@ async function ctLoad(){
   const seq=++CT.seq,who=myProfileId||me.id;
   const{data,error}=await sb.rpc('my_contacts');
   if(seq!==CT.seq||!_ctOn()||who!==(myProfileId||me.id))return; // a newer load, or another account
-  if(error){console.warn('contacts',error.message);if(_ctView()&&!CT.loaded)document.getElementById('ct-list').innerHTML=emptyState('😕','Could not load your contacts','Check your connection and try again');return;}
+  if(error){console.warn('contacts',error.message);if(_ctView()&&!CT.loaded)_ctPut(emptyState('😕','Could not load your contacts','Check your connection and try again'));return;}
   CT.rows=data||[];CT.at=Date.now();CT.loaded=true;
   ctBadge();
   if(_ctView())ctRender();
@@ -88,7 +88,7 @@ function ctReset(){
   CT.rows=[];CT.at=0;CT.loaded=false;CT.sheet=null;CT.seq++;
   ctBadge();closeOv('ct-sheet');
   if(window.cnReset)cnReset(); // js/connect.js
-  const el=document.getElementById('ct-list');if(el)el.innerHTML='';
+  _ctPut('');
 }
 function ctBadge(){
   const b=document.getElementById('ct-btn');if(!b)return;
@@ -104,8 +104,8 @@ function ctOpen(){
   if(!_ctOn())return toast('Contacts aren\'t available yet');
   nav('contacts');
   document.getElementById('ni-messages')?.classList.add('active'); // part of Messages
-  if(CT.loaded)ctRender();else document.getElementById('ct-list').innerHTML=spin();
-  if(window.ncRows)ncRows().then(()=>{if(_ctView()&&CT.loaded)ctRender();},()=>{}); // my groups
+  if(CT.loaded)ctRender();else _ctPut(spin());
+  if(window.ncRows)ncRows().catch(()=>{}); // my groups; draws the list again if they changed
   if(Date.now()-CT.at>15000)ctLoad();
 }
 function ctDay(t){return new Date(t).toLocaleDateString('en-CA',{day:'numeric',month:'short',...(new Date(t).getFullYear()===new Date().getFullYear()?{}:{year:'numeric'})});}
@@ -116,6 +116,8 @@ function ctSub(r){
   return[CT_ACTIVE[r.last_active],how].filter(Boolean).join('. ');
 }
 function ctAsked(r){return r.job_title?`About ${r.job_title}`:r.via==='qr'?'Scanned your QR code':'Wants to stay in touch';}
+// Draws the list only when something changed, so a refresh never undoes a "Tap again" or moves the focus
+function _ctPut(html){const el=document.getElementById('ct-list');if(el&&CT.html!==html){CT.html=html;el.innerHTML=html;}}
 function ctRender(){
   const el=document.getElementById('ct-list');if(!el)return;
   const by=s=>CT.rows.filter(r=>r.state===s),ask=by('incoming'),mine=by('contact'),sent=by('sent');
@@ -126,7 +128,7 @@ function ctRender(){
   if(mine.length)h+=`<div class="ct-sec"><h2 class="ct-h">Your contacts</h2>`+mine.map(r=>`<div class="ct-row">${who(r,ctSub(r),true,!r.can_message)}${r.can_message?`<button type="button" class="ct-msg" aria-label="Message ${esc(r.name)}" onclick="ctMessage('${escJs(r.other_id)}')">${CT_CHAT}</button>`:''}</div>`).join('')+'</div>';
   if(sent.length)h+=`<div class="ct-sec"><h2 class="ct-h">Waiting for a reply</h2>`+sent.map(r=>`<div class="ct-row">${who(r,`Asked ${ctDay(r.since)}`,false)}<button type="button" class="ct-pill line" onclick="tapConfirm(this,'Tap again',()=>ctRemove('${escJs(r.other_id)}'))">Cancel</button></div>`).join('')+'</div>';
   const acts=(window.cnInviteBtn?cnInviteBtn():'')+(mine.length&&window.grNewBtn?grNewBtn():''); // js/connect.js, js/groups.js: always at the top, however long the list is
-  el.innerHTML=(acts?`<div class="ct-acts">${acts}</div>`:'')+(h||emptyState('👥','No contacts yet','People you agree to stay in touch with show up here, so you can message them without a new job.'));
+  _ctPut((acts?`<div class="ct-acts">${acts}</div>`:'')+(h||emptyState('👥','No contacts yet','People you agree to stay in touch with show up here, so you can message them without a new job.')));
 }
 
 // ---------- one person: a request to answer, or a contact ----------
