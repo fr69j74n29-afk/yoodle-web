@@ -2,8 +2,8 @@
 // Plan: private yoodle-docs repo, ideas/2026-12-23-yoodle-connect-dev-plan.md, Milestone 2.
 //
 // How it fits in:
-//  * No tabs (Roman): an address-book icon next to the shield in the Messages header opens Contacts as its own screen
-//    (#app-contacts) with a back button. The red count on the icon = people who want to connect.
+//  * No tabs (Roman): a "Contacts" button at the top left of Messages opens Contacts as its own screen
+//    (#app-contacts) with a back button. The red count on the button = people who want to connect.
 //  * Shown only where the new chats are on (NC.on, js/new-chats.js: the switch, test accounts, admins). When off, the icon
 //    stays hidden and nothing is called.
 //  * Everything goes through database functions (my_contacts, contact_respond, contact_set_consent, contact_set_note,
@@ -22,8 +22,9 @@ var CT_ACTIVE={today:'Active today',week:'Active this week',month:'Active this m
 (function(){ // styles live here so index.html stays small
   const s=document.createElement('style');
   s.textContent=`
-.ct-btn{position:relative;flex-shrink:0;display:none}
-.ct-btn.on{display:flex}
+.ct-btn{position:relative}
+.ct-btn:not(.on){display:none}
+.vw-btn.ct-btn{gap:7px;padding:0 15px;font-size:15px;font-weight:800}
 .ct-head{display:flex;align-items:center;gap:12px;margin-bottom:20px}
 .ct-back{width:44px;height:44px;flex-shrink:0;border:none;border-radius:50%;background:var(--surface2);color:var(--text);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
 .ct-back svg{width:20px;height:20px}

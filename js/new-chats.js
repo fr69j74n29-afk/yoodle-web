@@ -32,7 +32,7 @@ function ncInit(){
   NC.owner=pid;
   NC.ready=sb.rpc('new_chats_enabled').then(({data,error})=>{
     if(NC.owner!==pid)return; // signed out or switched account meanwhile
-    NC.on=!error&&data===true;
+    NC.on=!error&&data===true;NC.err=!!error;
     if(window.ctBadge)ctBadge(); // address-book icon (js/contacts.js)
     if(!NC.on)return;
     if(window.ctRefresh)ctRefresh();
@@ -44,7 +44,7 @@ function ncInit(){
 function ncReset(){
   ncOnClose();
   Object.keys(NC.live).forEach(_ncStopLive);
-  NC.on=false;NC.ready=null;NC.owner=null;NC.rows=[];
+  NC.on=false;NC.ready=null;NC.owner=null;NC.rows=[];NC.err=NC.rowsErr=false;
   if(window.ctReset)ctReset(); // js/contacts.js
   if(window.grReset)grReset(); // js/groups.js
 }
@@ -57,6 +57,7 @@ async function ncRows(){
   if(window.grLoad)grLoad(); // invitations to groups (js/groups.js), drawn on their own
   const{data,error}=await sb.rpc('my_chats');
   if(NC.owner!==pid)return[];
+  NC.rowsErr=!!error;
   if(error){console.warn('new chats',error.message);return NC.rows;}
   NC.rows=(data||[]).filter(c=>c.kind==='direct'||(c.kind==='group'&&window.grActive));
   _ncSyncLive();
