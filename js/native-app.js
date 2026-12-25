@@ -79,6 +79,12 @@ function nativeBack(App) {
     if (AU.blocked || ['terms-gate', 'suspended-gate', 'home-gate'].some(nbShown)) return leave();
     // Invitation page for signed-out visitors (js/connect.js): a full page above everything, not a sheet
     if (document.getElementById('cn-invite') && typeof cnGuestClose === 'function') { cnGuestClose(); return; }
+    // Full-screen chat photo (js/chat-photos.js, z-index 20000, above the chat): close only the photo, not the chat under it
+    if (document.getElementById('cp-full') && typeof cpFullClose === 'function') { cpFullClose(); return; }
+    // Prompts made on the fly (no .open class): push notifications, street address, paused listing. Back = tapping
+    // outside them; if a prompt has no outside tap, it's just removed (as closeAllMemberOverlays does).
+    var ask = ['push-ask', 'hp-area-ask', 'hsvc-resume'].map(function (id) { return document.getElementById(id); }).filter(Boolean).pop();
+    if (ask) { ask.click(); if (ask.isConnected) ask.remove(); return; }
     // 2. The top open sheet: highest z-index, then the last one in the page
     var open = Array.prototype.slice.call(document.querySelectorAll(NB_SHEETS));
     if (open.length) {

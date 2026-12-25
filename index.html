@@ -43,7 +43,7 @@
      where all supabase / maplibregl use starts. Don't use either at the top level of the inline script. -->
 <!-- App only, first in the defer order: it tells the updater "this version started" (10 s limit), so it must not wait for the
      libraries below on a slow connection. It uses neither of them at load. -->
-<script src="js/native-app.js?v=20261224a" defer></script>
+<script src="js/native-app.js?v=20261225b" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0" defer></script>
 <!-- MapLibre CSS loads without blocking the first paint (preload → stylesheet; its 2nd load = applied). #map stays hidden until it
      has applied (html.ml-css), so pins/controls never show unstyled. 3 s fallback in the DOMContentLoaded handler. -->

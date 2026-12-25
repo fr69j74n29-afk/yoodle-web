@@ -45,8 +45,15 @@ const edit = await call(tok, `${API}/edits`, { method: 'POST' });
 const bundle = await call(tok, `${UPLOAD}/edits/${edit.id}/bundles?uploadType=media`, {
   method: 'POST', headers: { 'content-type': 'application/octet-stream' }, body: readFileSync(file) });
 console.log(`Uploaded versionCode ${bundle.versionCode}`);
-await call(tok, `${API}/edits/${edit.id}/tracks/${track}`, {
-  method: 'PUT', headers: { 'content-type': 'application/json' },
-  body: JSON.stringify({ track, releases: [{ versionCodes: [String(bundle.versionCode)], status }] }) });
-await call(tok, `${API}/edits/${edit.id}:commit`, { method: 'POST' });
+try {
+  await call(tok, `${API}/edits/${edit.id}/tracks/${track}`, {
+    method: 'PUT', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ track, releases: [{ versionCodes: [String(bundle.versionCode)], status }] }) });
+  await call(tok, `${API}/edits/${edit.id}:commit`, { method: 'POST' });
+} catch (e) {
+  // Google's answer while the app has never been rolled out to any track ("draft app")
+  if (/draft app/i.test(e.message)) console.error('Google only takes draft releases until the first release is rolled out: '
+    + 'roll out the hand-uploaded build in Play Console (Test and release → Internal testing), or run this with status draft.');
+  throw e;
+}
 console.log(`Committed to the ${track} track (${status}).`);

@@ -60,26 +60,44 @@ Deno.serve(async (req) => {
 
     const sb = createClient(env("SUPABASE_URL"), env("SUPABASE_SERVICE_ROLE_KEY"));
     let applied = 0;
+    const failed: string[] = [];
+    const must = (what: string, r: { error: { message: string } | null }) => { if (r.error) throw new Error(`${what}: ${r.error.message}`); };
     for (const v of voided) {
       const ref = "google:" + v.orderId;
-      // Only ours and not handled yet (refunded_at null); other apps' or other products' orders don't match a row.
-      const { data: pay } = await sb.from("identity_payments").update({ refunded_at: new Date(Number(v.voidedTimeMillis)).toISOString() })
-        .eq("checkout_session_id", ref).is("refunded_at", null).select("checkout_session_id");
-      if (!pay?.length) continue;
-      applied++;
-      // Same as identity-iap-notify: not verified yet → remove the unused tries; verified with this purchase → remove the
-      // verification, the badge and the private legal name. They can buy again and redo the check.
-      await sb.from("identity_verifications").update({ paid_at: null, updated_at: now() })
-        .eq("stripe_checkout_id", ref).neq("status", "verified");
-      const { data: lost } = await sb.from("identity_verifications").update({
-        status: "none", verified_at: null, paid_at: null, name_at_verification: null, updated_at: now(),
-      }).eq("stripe_checkout_id", ref).eq("status", "verified").select("profile_id");
-      for (const r of lost ?? []) {
-        const { error: eN } = await sb.from("identity_legal_names").delete().eq("profile_id", r.profile_id);
-        if (eN) console.error("identity-iap-google-voided legal-name", r.profile_id, eN.message);
+      try {
+        // Already handled (refunded_at set) → skip. Each step below can be repeated safely, and refunded_at is set last,
+        // so a run that fails halfway is finished by the next daily run (25 Dec 2026 review).
+        const pay = await sb.from("identity_payments").select("refunded_at").eq("checkout_session_id", ref).maybeSingle();
+        must("payment", pay);
+        if (pay.data?.refunded_at) continue;
+        // Tries given for this purchase. Also without a payment row: if saving it kept failing, the purchase was never
+        // consumed and Google refunded it by itself after 3 days, but the tries were already given (identity-iap-google).
+        const rows = await sb.from("identity_verifications").select("profile_id, status").eq("stripe_checkout_id", ref);
+        must("verifications", rows);
+        if (!pay.data && !rows.data?.length) continue;   // another app's or product's order
+        // Same as identity-iap-notify: not verified yet → remove the unused tries; verified with this purchase → remove the
+        // private legal name first, then the verification and badge (still "verified" if the delete fails, so it's retried).
+        for (const r of rows.data ?? []) {
+          if (r.status === "verified") {
+            must("legal name", await sb.from("identity_legal_names").delete().eq("profile_id", r.profile_id));
+            must("unverify", await sb.from("identity_verifications").update({
+              status: "none", verified_at: null, paid_at: null, name_at_verification: null, updated_at: now(),
+            }).eq("profile_id", r.profile_id).eq("stripe_checkout_id", ref));
+          } else {
+            must("tries", await sb.from("identity_verifications").update({ paid_at: null, updated_at: now() })
+              .eq("profile_id", r.profile_id).eq("stripe_checkout_id", ref).neq("status", "verified"));
+          }
+        }
+        if (pay.data) must("refunded_at", await sb.from("identity_payments")
+          .update({ refunded_at: new Date(Number(v.voidedTimeMillis)).toISOString() }).eq("checkout_session_id", ref));
+        applied++;
+      } catch (e) {
+        console.error("identity-iap-google-voided", ref, (e as Error).message);
+        failed.push(ref);
       }
     }
-    return Response.json({ ok: true, voided_seen: voided.length, applied });
+    // Failures → 500, so the cron run shows as failed; they're retried by the next daily run (7 days back).
+    return Response.json({ ok: !failed.length, voided_seen: voided.length, applied, failed: failed.length }, { status: failed.length ? 500 : 200 });
   } catch (e) {
     console.error("identity-iap-google-voided", (e as Error).message);
     return Response.json({ error: (e as Error).message }, { status: 500 });

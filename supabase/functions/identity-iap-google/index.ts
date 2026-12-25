@@ -106,8 +106,11 @@ Deno.serve(async (req) => {
 
     const tok = await googleToken();
     const p = await getPurchase(tok, purchaseToken);
-    if (!p || !p.orderId) return json(req, { error: "not_found" }, 404);
+    if (!p) return json(req, { error: "not_found" }, 404);
+    // Pending before the orderId check: Google gives a pending purchase no orderId yet, and the app must say "not paid yet",
+    // not "Google took your payment".
     if (p.purchaseState === 2) return json(req, { error: "pending" }, 409);      // cash / slow payment not done yet
+    if (!p.orderId) return json(req, { error: "not_found" }, 404);
     if (p.purchaseState !== 0) return json(req, { error: "refunded" }, 410);     // 1 = cancelled
     if (String(p.obfuscatedExternalAccountId ?? "").toLowerCase() !== user.id.toLowerCase()) return json(req, { error: "other_member" }, 409);
     const ref = "google:" + p.orderId;
