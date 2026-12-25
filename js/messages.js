@@ -82,7 +82,14 @@ function dismissSafetyTip(){
   loadChatMessages(true);
 }
 // Profile → ID verification (the block shows the right state, incl. verified). Used by the chat card ("get yours") and the map "Stay safe" card.
-function openIdvFromMap(){
+// App (Rhea, 25 Dec 2026): straight to the in-app purchase (the consent sheet, then Google Play / Apple), or to the ID
+// check if they've already paid. Verified or being checked: Profile shows where they are. The website keeps going to Profile.
+async function openIdvFromMap(){
+  if(IS_NATIVE&&typeof _iap==='function'&&_iap()){
+    const st=idvState(await loadIdvRow());
+    if(st==='new'||st==='used_up')return openIdvConsent(null);
+    if(st==='paid'||st==='retry')return startIdvCheck(null);
+  }
   nav('profile');
   setTimeout(()=>{document.getElementById('idv-block')?.scrollIntoView({behavior:'smooth',block:'center'});},400);
 }
