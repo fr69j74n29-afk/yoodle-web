@@ -65,6 +65,7 @@ async function ncRows(){
     if(c&&c.last_at!==NC.chat.last_at)ncLoad(true,c.last_at).then(ok=>{if(ok&&c.has_unread)_ncRead(c.chat_id);});
   }
   if(window.grActive&&grActive()&&_ncOnScreen(NC.chat.chat_id)&&!NC.rows.some(r=>r.chat_id===NC.chat.chat_id))ncLoad(true); // removed from the group on screen? group_info says
+  if(window._ctView&&_ctView()&&CT.loaded)ctRender(); // my groups in Contacts (js/contacts.js)
   return NC.rows;
 }
 function ncSig(rows){return (rows||[]).map(c=>'|nc'+c.chat_id+':'+(c.last_at||'')+':'+(c.has_unread?1:0)).join('');}
