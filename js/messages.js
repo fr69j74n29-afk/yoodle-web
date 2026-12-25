@@ -32,7 +32,7 @@ async function loadMessages(){
     ctSetChats(data.filter(isDirect)); // last message + unread for each contact, and the Contacts tab dot
     data=data.filter(t=>!isDirect(t));
   }
-  if(!data.length&&!nc.length){tabShow('messages',el,emptyState('💬','No conversations yet',window.ctSetChats?'Express interest in a job to start messaging. Chats with your contacts are under Contacts.':'Express interest in a job to start messaging'));return;}
+  if(!data.length&&!nc.length){tabShow('messages',el,'');return;} // no chats: nothing below the Contacts and groups row (Roman, 25 Dec 2026)
 
   const rows=data.map(t=>{
     const isPoster=t.poster_id===pid;
@@ -98,6 +98,7 @@ function closeChat(){
   if(window.ctChatReset)ctChatReset(); // js/contacts.js
   if(window.supportOnClose)supportOnClose(); // js/support-chat.js
   if(window.ncOnClose)ncOnClose(); // js/new-chats.js
+  if(window.cpLeave)cpLeave(); // js/chat-photos.js
   closeOv('chat-modal');
   _chatOpenSeq++; // js/chat.js
   activeChatConvId=null;

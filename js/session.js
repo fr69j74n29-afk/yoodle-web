@@ -11,6 +11,7 @@ function closeAllMemberOverlays(){
     if(window.yoodiOnClose)yoodiOnClose();if(window.ctChatReset)ctChatReset();if(window.supportOnClose)supportOnClose();
     activeChatConvId=null;
   }}catch(e){}
+  try{if(window.cpReset)cpReset();}catch(e){} // photos in chats (js/chat-photos.js)
   try{if(window.ncReset)ncReset();}catch(e){} // new chats: list, live channels, switch (js/new-chats.js)
   try{_opParentModal=null;}catch(e){}
   // Sheets and panels opened with openOv() / classList 'open' (Settings, chat, job, profiles, ratings, services, ...)
@@ -95,6 +96,7 @@ async function showApp(){
   loadPoints();
   loadNotifications(); // bell count in the top bar
   if(window.ncInit)ncInit(); // new chats, if switched on for this member (js/new-chats.js)
+  if(window.cpInit)cpInit(); // photos in chats, if switched on for this member (js/chat-photos.js)
   if(window.cnResume)cnResume(); // opened an invitation or scanned a QR code (?connect=, js/connect.js)
   if(window._openBell){window._openBell=false;openNotifications();} // tapped an admin notification push (?nt=1, js/main.js)
   setTimeout(async()=>{
@@ -104,15 +106,18 @@ async function showApp(){
     window._pendingNotifTaskId=null;
     window._pendingNotifConvId=null;
     window._pendingChatId=null;
+    let gid=window._pendingGroupId||null;window._pendingGroupId=null; // group chat (js/groups.js)
     // Deep link saved before sign-in (yoodle_chat_land): used once, 7-day limit
     try{
       const d=JSON.parse(localStorage.getItem('yoodle_chat_land')||'null');
       localStorage.removeItem('yoodle_chat_land');
       if(!tid&&d&&d.t&&Date.now()-(d.ts||0)<7*24*60*60*1000){tid=d.t;cid=d.c||null;}
       if(!tid&&!nid&&d&&d.n&&Date.now()-(d.ts||0)<7*24*60*60*1000)nid=d.n;
+      if(!tid&&!nid&&!gid&&d&&d.g&&Date.now()-(d.ts||0)<7*24*60*60*1000)gid=d.g;
     }catch(e){}
     if(tid)await openChatFromNotification(tid,cid);
     else if(nid&&window.ncOpenFromLink)await ncOpenFromLink(nid);
+    else if(gid&&window.grOpenFromLink)await grOpenFromLink(gid);
   },1500);
   loadPendingRatings();
   refreshUnreadCount();

@@ -2403,11 +2403,14 @@ async function loadConvOverview() {
 async function loadNewChats() {
   const wrap = document.getElementById('nc-wrap'); if (!wrap) return;
   wrap.innerHTML = '<div style="text-align:center;padding:16px"><div class="loader-ring" style="margin:0 auto"></div></div>';
-  const [{ data, error }, { data: suspRows }] = await Promise.all([sb.rpc('admin_new_chats', { p_limit: 100 }), getSuspended()]);
+  const [{ data, error }, { data: suspRows }, cc] = await Promise.all([sb.rpc('admin_new_chats', { p_limit: 100 }), getSuspended(), sb.rpc('admin_connect_counts')]);
   if (error) { wrap.innerHTML = `<div class="ks-note" style="padding:12px 0">Could not load: ${esc(error.message)}</div>`; return; }
   const susp = new Set((suspRows || []).map(x => x.user_id)), rows = data.rows || [];
-  if (!rows.length) { wrap.innerHTML = '<div class="ks-note" style="padding:12px 0">No new chats yet.</div>'; return; }
-  wrap.innerHTML = `<div class="ks-note" style="padding:12px 0">${data.total} chat${data.total === 1 ? '' : 's'} · ${data.recent7} active in the last 7 days</div>` + rows.map(r => {
+  // Contacts counts since 25 Dec 2026, 7:32 am, without Yoodle team and test accounts (admin_connect_counts). If they fail, the chat list still shows.
+  const n = cc.error ? null : cc.data, box = (cls, icon, label, val, sub) => `<div class="stat-card ${cls}"><div class="stat-label"><span class="stat-icon">${icon}</span> ${label}</div><div class="stat-num">${val}</div><div class="stat-sub">${sub}</div></div>`;
+  const counts = `<div class="stats-grid" style="grid-template-columns:repeat(2,1fr);margin:12px 0">${box('users', '🤝', 'Connected', n ? n.connected : '-', n ? n.waiting + ' waiting for an answer' : 'Could not load')}${box('convs', '👥', 'Groups formed', n ? n.groups : '-', n ? 'Members only' : 'Could not load')}</div><div class="ks-note">Since 25 Dec 2026, 7:32 am. Leaves out anything with Yoodle team or test accounts.</div>`;
+  if (!rows.length) { wrap.innerHTML = counts + '<div class="ks-note" style="padding:12px 0">No new chats yet.</div>'; return; }
+  wrap.innerHTML = counts + `<div class="ks-note" style="padding:12px 0">${data.total} chat${data.total === 1 ? '' : 's'} · ${data.recent7} active in the last 7 days</div>` + rows.map(r => {
     const m = r.members || [], who = m.map(x => esc(x.name || '?')).join(r.kind === 'direct' ? ' ↔ ' : ', ');
     const hist = (r.last2 || []).map(x => `<div style="font-size:12.5px;line-height:1.5;padding:3px 0;color:var(--text)"><b>${esc(x.sender || '?')}:</b> ${esc(x.body || '')} <span style="font-family:var(--mono);font-size:10px;color:var(--muted)">${esc(timeAgo(x.at))}</span></div>`).join('');
     return `<div style="padding:10px 0;border-top:1px solid var(--border);font-size:12.5px">

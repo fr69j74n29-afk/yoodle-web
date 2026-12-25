@@ -70,11 +70,11 @@
 <script>if(!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform())){var _os=document.createElement('script');_os.src='https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js';_os.defer=true;document.head.appendChild(_os);}</script>
 <!-- Standard services (17 Nov 2026): own file, classic deferred script; bump ?v= on every change -->
 <script src="js/home-services.js?v=20261201d" defer></script>
-<script src="js/native-push.js?v=20261223n" defer></script>
+<script src="js/native-push.js?v=20261224u" defer></script>
 <!-- Yoodi Live (23 Nov 2026): Yoodi, Yoodle's AI assistant, floating on the map; own file, classic deferred script; bump ?v= on every change -->
-<script src="js/yoodi.js?v=20261214a" defer></script>
+<script src="js/yoodi.js?v=20261225s" defer></script>
 <!-- Contact support chat (26 Nov 2026): opened from Yoodi's "Contact support" button; own file, classic deferred script; bump ?v= on every change -->
-<script src="js/support-chat.js?v=20261129b" defer></script>
+<script src="js/support-chat.js?v=20261225p" defer></script>
 <!-- Landing visitors → sign-in rate (26 Nov 2026): own file, classic deferred script; bump ?v= on every change -->
 <script src="js/landing-visits.js?v=20261126a" defer></script>
 <!-- YoodleTrust device signals (29 Nov 2026): device ID + light fingerprint at sign-in / daily / on change; own file, classic deferred script; bump ?v= on every change -->
@@ -362,6 +362,8 @@ html.on-landing,html.on-landing body{background:#EEF2EC} /* landing screen up: l
 .vw-ttl{display:flex;align-items:center;gap:7px}.vw-ttl svg{width:19px;height:19px}
 .vw-btn:active{transform:scale(.94)}
 /* Yoodle Shield badge (26 Nov 2026): same pill as views, shown only when 1+ messages are held. Lives in the Messages header, left of the bell */
+.ct-btn{display:none} /* js/contacts.js shows it */
+.msg-head{display:flex;align-items:center;gap:12px;margin-bottom:16px}
 .sh-btn{color:var(--teal)}.vw-ttl.sh svg{color:var(--teal)}
 .vw-big{font-size:15px;font-weight:700;color:var(--text);line-height:1.5;margin-top:10px}
 .vw-big b{font-size:22px;font-weight:900}
@@ -515,7 +517,15 @@ body.theme-sage-dark .list-card,body.theme-sage-dark .list-tile{background:#000!
 .jc-budget{font-size:18px;font-weight:800;color:var(--lime);white-space:nowrap}
 .jc-desc{font-size:14px;color:var(--text2);line-height:1.5;margin-bottom:12px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 /* 3-dot overflow menu */
-#pn-btn{display:none}#chat-modal.nc-chat #pn-btn{display:block} /* + Plan: contact chats only (js/plans.js) */
+/* Orange + next to the message box. Plan: contact chats only (js/plans.js). Photo: where photos can be sent, class cp-ok (js/chat-photos.js) */
+#chat-add,#chat-add #pn-btn,#chat-add #cp-btn{display:none}
+#chat-modal.nc-chat:not(.gr-chat) #chat-add,#chat-modal.cp-ok #chat-add{display:block;flex-shrink:0}
+#chat-modal.nc-chat:not(.gr-chat) #pn-btn,#chat-modal.cp-ok #cp-btn{display:flex}
+#chat-plus{width:44px;height:44px;padding:0;border:none;border-radius:50%;background:var(--orange);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer}
+#chat-plus svg{width:22px;height:22px}
+#chat-add-menu{top:auto;bottom:54px;left:0;right:auto}
+#chat-add-menu button{min-height:48px;font-size:15px}
+#chat-add-menu svg{width:22px;height:22px;flex:none;color:var(--orange)}
 .card-menu-wrap{position:relative;z-index:10}
 .card-menu-btn{width:32px;height:32px;border-radius:50%;background:transparent;border:none;color:var(--muted);font-size:20px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background .15s;line-height:1;padding:0}
 .card-menu-btn:hover,.card-menu-btn:active{background:var(--surface2)}
@@ -1284,17 +1294,18 @@ body.theme-sage-dark .safety-tip{--tip-bg:#2A2110;--tip-bd:#5A4520;--tip-tx:#F0C
   <div class="app-view" id="app-messages">
     <div class="myjobs-inner">
       <!-- Notifications bell (17 Nov 2026): moved here from the top bar; unread notifications also light the Messages tab dot -->
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px">
-        <div class="section-h" style="margin-bottom:0">Messages</div>
-        <div style="display:flex;align-items:center;gap:8px">
+      <div class="msg-head">
+        <h1 class="section-h" style="margin:0">Messages</h1>
+        <div style="display:flex;align-items:center;gap:8px;margin-left:auto">
         <button class="vw-btn sh-btn" id="sh-btn" onclick="openShieldPanel()" aria-label="Yoodle Shield: messages held for review"><span id="sh-ic" aria-hidden="true"></span><span id="sh-n">0</span></button>
-        <button class="theme-btn ct-btn" id="ct-btn" onclick="ctOpen()" aria-label="Contacts" title="Contacts"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6z"/><path d="M3 7.5h3M3 12h3M3 16.5h3"/><circle cx="13" cy="10" r="2.3"/><path d="M9.3 16.5a3.8 3.8 0 0 1 7.4 0"/></svg><span class="nt-badge" id="ct-badge"></span></button><!-- js/contacts.js, shown where the new chats are on -->
         <button class="theme-btn nt-btn" id="nt-btn" onclick="openNotifications()" aria-label="Notifications" title="Notifications">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
           <span class="nt-badge" id="nt-badge"></span>
         </button>
         </div>
       </div>
+      <!-- Contacts and groups (Roman, 25 Dec 2026): a row above the chats, scrolls away with them -->
+      <button class="ct-btn" id="ct-btn" onclick="ctOpen()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6z"/><path d="M3 7.5h3M3 12h3M3 16.5h3"/><circle cx="13" cy="10" r="2.3"/><path d="M9.3 16.5a3.8 3.8 0 0 1 7.4 0"/></svg><span class="ct-btn-t">Contacts and groups</span><span class="nt-badge" id="ct-badge"></span><svg class="ct-btn-go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
       <div id="conversations-list"><div class="loading"><div class="spinner"></div></div></div>
     </div>
   </div>
@@ -1424,10 +1435,10 @@ body.theme-sage-dark .safety-tip{--tip-bg:#2A2110;--tip-bd:#5A4520;--tip-tx:#F0C
 <div class="modal-ov" id="chat-modal" onclick="if(event.target.id==='chat-modal')closeChat()">
   <div class="modal-sheet" style="height:80vh;display:flex;flex-direction:column;padding:0">
     <div style="padding:12px 16px;border-bottom:1px solid var(--border);flex-shrink:0;display:flex;align-items:center;gap:12px">
-      <div id="chat-av" onclick="if(activeChatDoerId)openOtherProfile(activeChatDoerId)" style="width:32px;height:32px;border-radius:50%;background:#5C8A6A;border:1.5px solid #fff;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:800;color:#fff;flex-shrink:0;cursor:pointer;font-family:'Nunito',sans-serif">?</div>
+      <div id="chat-av" onclick="if(activeChatDoerId)openOtherProfile(activeChatDoerId);else if(window.grHead)grHead()" style="width:32px;height:32px;border-radius:50%;background:#5C8A6A;border:1.5px solid #fff;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:800;color:#fff;flex-shrink:0;cursor:pointer;font-family:'Nunito',sans-serif">?</div>
       <div style="flex:1;min-width:0">
         <div style="font-size:16px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" id="chat-title">-</div>
-        <div style="font-size:13.5px;color:var(--muted);font-weight:700;display:flex;align-items:center;gap:4px;cursor:pointer" id="chat-other" onclick="if(activeChatDoerId)openOtherProfile(activeChatDoerId)">-<span style="font-size:11.5px;opacity:.5">›</span></div>
+        <div style="font-size:13.5px;color:var(--muted);font-weight:700;display:flex;align-items:center;gap:4px;cursor:pointer" id="chat-other" onclick="if(activeChatDoerId)openOtherProfile(activeChatDoerId);else if(window.grHead)grHead()">-<span style="font-size:11.5px;opacity:.5">›</span></div>
       </div>
       <div class="card-menu-wrap" id="chat-more-wrap">
         <button class="card-menu-btn" onclick="event.stopPropagation();toggleCardMenu(event,'chat-menu')" aria-label="More options" style="width:40px;height:40px;font-size:22px">⋮</button>
@@ -1442,7 +1453,14 @@ body.theme-sage-dark .safety-tip{--tip-bg:#2A2110;--tip-bd:#5A4520;--tip-tx:#F0C
     <div id="chat-actions" style="display:none;gap:8px;padding:10px 16px;border-bottom:1px solid var(--border);flex-shrink:0;background:var(--surface)"></div>
     <div id="chat-messages" style="flex:1;overflow-y:auto;padding:16px;-webkit-overflow-scrolling:touch"></div>
     <div id="chat-input-bar" style="padding:12px 16px;border-top:1px solid var(--border);display:flex;gap:8px;flex-shrink:0;background:var(--surface)">
-      <button type="button" id="pn-btn" onclick="if(window.pnForm)pnForm()">+ Plan</button>
+      <!-- orange +: Plan (js/plans.js) and Photo (js/chat-photos.js). Hidden when a chat has neither (Roman, 25 Dec 2026) -->
+      <div class="card-menu-wrap" id="chat-add">
+        <button type="button" id="chat-plus" aria-label="Add a plan or photo" aria-haspopup="true" onclick="toggleCardMenu(event,'chat-add-menu')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+        <div class="card-menu-drop" id="chat-add-menu">
+          <button type="button" id="pn-btn" onclick="if(window.pnForm)pnForm()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Plan</button>
+          <button type="button" id="cp-btn" onclick="if(window.cpPick)cpPick()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.500" cy="9.500" r="1.600"/><path d="M4 18l5.500-5.500 3.500 3.500 3-3 4.500 4.500"/></svg>Photo</button>
+        </div>
+      </div>
       <input id="chat-input" type="text" placeholder="Type a message…" onkeydown="if(event.key==='Enter')sendMessage()"
         style="flex:1;padding:12px 16px;border-radius:100px;background:var(--surface2);border:1.5px solid var(--border);color:var(--text);font-family:'Nunito',sans-serif;font-size:16px;font-weight:600;outline:none">
       <button onclick="sendMessage()" style="width:44px;height:44px;border-radius:50%;background:linear-gradient(135deg,var(--btn-a),var(--btn-b));border:none;color:white;font-size:20px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0">↑</button>
@@ -1917,7 +1935,7 @@ body.theme-sage-dark .safety-tip{--tip-bg:#2A2110;--tip-bd:#5A4520;--tip-tx:#F0C
 <script src="js/list-view.js?v=20261224b"></script>
 <script src="js/account-checks.js?v=20261211a"></script>
 <script src="js/home-base.js?v=20261212a"></script>
-<script src="js/report-block.js?v=20261223n"></script>
+<script src="js/report-block.js?v=20261224w"></script>
 <script src="js/other-profile.js?v=20261224b"></script>
 <script src="js/navigation.js?v=20261206a"></script>
 <script src="js/landing.js?v=20261212b"></script>
@@ -1926,21 +1944,24 @@ body.theme-sage-dark .safety-tip{--tip-bg:#2A2110;--tip-bd:#5A4520;--tip-tx:#F0C
 <script src="js/settings.js?v=20261202a"></script>
 <script src="js/tutor-link.js?v=20261125a"></script>
 <script src="js/notifications.js?v=20261223v"></script>
-<script src="js/session.js?v=20261224b"></script>
+<script src="js/session.js?v=20261225p"></script>
 <script src="js/push-web.js?v=20261130a"></script>
-<script src="js/realtime.js?v=20261223v"></script>
+<script src="js/realtime.js?v=20261224u"></script>
 <script src="js/job-detail.js?v=20261224b"></script>
 <script src="js/job-expiry.js?v=20261201d"></script>
 <script src="js/job-post.js?v=20261201d"></script>
 <script src="js/my-jobs.js?v=20261224m"></script>
 <script src="js/job-edit.js?v=20261201d"></script>
 <script src="js/profile.js?v=20261224b"></script>
-<script src="js/messages.js?v=20261223x"></script>
-<script src="js/chat.js?v=20261223w"></script>
-<script src="js/new-chats.js?v=20261224s"></script>
-<script src="js/contacts.js?v=20261224a"></script>
-<script src="js/connect.js?v=20261224a"></script>
-<script src="js/plans.js?v=20261224s"></script>
+<script src="js/messages.js?v=20261225p"></script>
+<script src="js/chat.js?v=20261225s"></script>
+<script src="js/new-chats.js?v=20261225r"></script>
+<script src="js/contacts.js?v=20261225a"></script>
+<script src="js/connect.js?v=20261225a"></script>
+<script src="js/plans.js?v=20261225r"></script>
+<script src="js/chat-photos.js?v=20261225s"></script>
+<script src="js/groups.js?v=20261225a"></script>
+<script src="js/group-jobs.js?v=20261224z"></script>
 <script src="js/reactions.js?v=20261125a"></script>
 <script src="js/id-verification.js?v=20261224a"></script>
 <script src="js/ready-to-work.js?v=20261201d"></script>
@@ -1950,7 +1971,7 @@ body.theme-sage-dark .safety-tip{--tip-bg:#2A2110;--tip-bd:#5A4520;--tip-tx:#F0C
 <script src="js/push-prompts.js?v=20261201d"></script>
 <script src="js/referrals.js?v=20261201d"></script>
 <script src="js/feedback.js?v=20261127d"></script>
-<script src="js/main.js?v=20261224t"></script>
+<script src="js/main.js?v=20261224u"></script>
 
 </body>
 </html>
