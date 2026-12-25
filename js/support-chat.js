@@ -74,6 +74,7 @@ async function supportOpen(){
 async function supportOpenChat(convId,taskId){
   if(window.yoodiOnClose)yoodiOnClose();   // coming from Yoodi's chat
   if(window.cpLeave)cpLeave();             // js/chat-photos.js
+  if(!convId||convId!==_chatDraft)document.getElementById('chat-input').value='';_chatDraft=convId||null; // unsent text of another chat (js/chat.js)
   SUPPORT.active=true;
   activeChatTaskId=taskId||null;activeChatPosterId=SUPPORT_TEAM_ID;activeChatDoerId=null;   // null: header doesn't open a profile
   activeChatConvId=convId||null;activeChatOtherName=SUPPORT_TITLE;activeChatSafetyTip=false;

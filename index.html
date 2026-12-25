@@ -72,9 +72,9 @@
 <script src="js/home-services.js?v=20261201d" defer></script>
 <script src="js/native-push.js?v=20261224u" defer></script>
 <!-- Yoodi Live (23 Nov 2026): Yoodi, Yoodle's AI assistant, floating on the map; own file, classic deferred script; bump ?v= on every change -->
-<script src="js/yoodi.js?v=20261225s" defer></script>
+<script src="js/yoodi.js?v=20261225v" defer></script>
 <!-- Contact support chat (26 Nov 2026): opened from Yoodi's "Contact support" button; own file, classic deferred script; bump ?v= on every change -->
-<script src="js/support-chat.js?v=20261225p" defer></script>
+<script src="js/support-chat.js?v=20261225v" defer></script>
 <!-- Landing visitors → sign-in rate (26 Nov 2026): own file, classic deferred script; bump ?v= on every change -->
 <script src="js/landing-visits.js?v=20261126a" defer></script>
 <!-- YoodleTrust device signals (29 Nov 2026): device ID + light fingerprint at sign-in / daily / on change; own file, classic deferred script; bump ?v= on every change -->
@@ -1465,7 +1465,7 @@ body.theme-sage-dark .safety-tip{--tip-bg:#2A2110;--tip-bd:#5A4520;--tip-tx:#F0C
         </div>
       </div>
       <textarea id="chat-input" rows="1" placeholder="Type a message…" aria-label="Message" oninput="chatFit()" onkeydown="chatKey(event)"></textarea>
-      <button onclick="sendMessage()" style="width:44px;height:44px;border-radius:50%;background:linear-gradient(135deg,var(--btn-a),var(--btn-b));border:none;color:white;font-size:20px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0">↑</button>
+      <button onclick="sendMessage()" onmousedown="event.preventDefault()" aria-label="Send" style="width:44px;height:44px;border-radius:50%;background:linear-gradient(135deg,var(--btn-a),var(--btn-b));border:none;color:white;font-size:20px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0">↑</button>
     </div>
   </div>
 </div>
@@ -1956,12 +1956,12 @@ body.theme-sage-dark .safety-tip{--tip-bg:#2A2110;--tip-bd:#5A4520;--tip-tx:#F0C
 <script src="js/job-edit.js?v=20261201d"></script>
 <script src="js/profile.js?v=20261224b"></script>
 <script src="js/messages.js?v=20261225p"></script>
-<script src="js/chat.js?v=20261225u"></script>
-<script src="js/new-chats.js?v=20261225r"></script>
+<script src="js/chat.js?v=20261225v"></script>
+<script src="js/new-chats.js?v=20261225v"></script>
 <script src="js/contacts.js?v=20261225a"></script>
 <script src="js/connect.js?v=20261225a"></script>
 <script src="js/plans.js?v=20261225t"></script>
-<script src="js/chat-photos.js?v=20261225t"></script>
+<script src="js/chat-photos.js?v=20261225v"></script>
 <script src="js/groups.js?v=20261225a"></script>
 <script src="js/group-jobs.js?v=20261224z"></script>
 <script src="js/reactions.js?v=20261125a"></script>
