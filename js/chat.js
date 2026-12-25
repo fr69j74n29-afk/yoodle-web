@@ -144,6 +144,26 @@ async function loadChatMessages(quiet){
   }
 }
 
+// ---------- message box: wraps, grows with the text (limit in index.html, #chat-input), then scrolls ----------
+function chatFit(){
+  const inp=document.getElementById('chat-input'),el=document.getElementById('chat-messages');
+  const atEnd=el.scrollHeight-el.scrollTop-el.clientHeight<40;
+  inp.style.height='';
+  if(inp.value&&inp.scrollHeight)inp.style.height=inp.scrollHeight+3+'px'; // + the border
+  if(atEnd)el.scrollTop=el.scrollHeight; // the newest message stays in view
+}
+// Enter sends, as before. Shift+Enter: new line, only with a real keyboard: iPhones report Shift by themselves at the start of a sentence.
+function chatKey(e){
+  if(e.key!=='Enter'||(e.shiftKey&&matchMedia('(any-pointer:fine)').matches))return;
+  e.preventDefault();sendMessage();
+}
+// The chat files set the text themselves (sent, put back after an error, suggestions): fit then too
+(function(){
+  const inp=document.getElementById('chat-input'),v=Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value');
+  Object.defineProperty(inp,'value',{configurable:true,get(){return v.get.call(this);},set(x){v.set.call(this,x);chatFit();}});
+  window.addEventListener('resize',chatFit);
+})();
+
 async function sendMessage(){
   if(window.cpSendHook&&cpSendHook())return; // a photo is waiting (js/chat-photos.js)
   if(window.yoodiSendHook&&yoodiSendHook())return; // Yoodi chat sends through yoodi_ask (js/yoodi.js)

@@ -517,15 +517,18 @@ body.theme-sage-dark .list-card,body.theme-sage-dark .list-tile{background:#000!
 .jc-budget{font-size:18px;font-weight:800;color:var(--lime);white-space:nowrap}
 .jc-desc{font-size:14px;color:var(--text2);line-height:1.5;margin-bottom:12px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 /* 3-dot overflow menu */
-/* Orange + next to the message box. Plan: contact chats only (js/plans.js). Photo: where photos can be sent, class cp-ok (js/chat-photos.js) */
+/* Soft green + next to the message box (Roman, 25 Dec 2026). Plan: contact chats only (js/plans.js). Photo: where photos can be sent, class cp-ok (js/chat-photos.js) */
 #chat-add,#chat-add #pn-btn,#chat-add #cp-btn{display:none}
 #chat-modal.nc-chat:not(.gr-chat) #chat-add,#chat-modal.cp-ok #chat-add{display:block;flex-shrink:0}
 #chat-modal.nc-chat:not(.gr-chat) #pn-btn,#chat-modal.cp-ok #cp-btn{display:flex}
-#chat-plus{width:44px;height:44px;padding:0;border:none;border-radius:50%;background:var(--orange);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer}
+#chat-plus{width:44px;height:44px;padding:0;border:none;border-radius:50%;background:var(--surface2);background:color-mix(in srgb,var(--btn-a) 16%,var(--surface));color:var(--lime);display:flex;align-items:center;justify-content:center;cursor:pointer}
 #chat-plus svg{width:22px;height:22px}
 #chat-add-menu{top:auto;bottom:54px;left:0;right:auto}
 #chat-add-menu button{min-height:48px;font-size:15px}
-#chat-add-menu svg{width:22px;height:22px;flex:none;color:var(--orange)}
+#chat-add-menu svg{width:22px;height:22px;flex:none;color:var(--lime)}
+/* Message row: above the iPhone's home bar. The box wraps and grows to 9 lines (22px each), less on a small screen with the keyboard open, then scrolls (chatFit in js/chat.js) */
+#chat-input-bar{padding:12px 16px max(12px,var(--sab));border-top:1px solid var(--border);display:flex;align-items:flex-end;gap:8px;flex-shrink:0;background:var(--surface)}
+#chat-input{flex:1;min-width:0;display:block;resize:none;padding:10px 16px;border-radius:22px;background:var(--surface2);border:1.5px solid var(--border);color:var(--text);font-family:'Nunito',sans-serif;font-size:16px;font-weight:600;line-height:22px;height:45px;max-height:clamp(45px,calc(80vh - 188px),221px);overflow-y:auto;overflow-wrap:anywhere;outline:none}
 .card-menu-wrap{position:relative;z-index:10}
 .card-menu-btn{width:32px;height:32px;border-radius:50%;background:transparent;border:none;color:var(--muted);font-size:20px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background .15s;line-height:1;padding:0}
 .card-menu-btn:hover,.card-menu-btn:active{background:var(--surface2)}
@@ -1452,8 +1455,8 @@ body.theme-sage-dark .safety-tip{--tip-bg:#2A2110;--tip-bd:#5A4520;--tip-tx:#F0C
     </div>
     <div id="chat-actions" style="display:none;gap:8px;padding:10px 16px;border-bottom:1px solid var(--border);flex-shrink:0;background:var(--surface)"></div>
     <div id="chat-messages" style="flex:1;overflow-y:auto;padding:16px;-webkit-overflow-scrolling:touch"></div>
-    <div id="chat-input-bar" style="padding:12px 16px;border-top:1px solid var(--border);display:flex;gap:8px;flex-shrink:0;background:var(--surface)">
-      <!-- orange +: Plan (js/plans.js) and Photo (js/chat-photos.js). Hidden when a chat has neither (Roman, 25 Dec 2026) -->
+    <div id="chat-input-bar">
+      <!-- +: Plan (js/plans.js) and Photo (js/chat-photos.js). Hidden when a chat has neither (Roman, 25 Dec 2026) -->
       <div class="card-menu-wrap" id="chat-add">
         <button type="button" id="chat-plus" aria-label="Add a plan or photo" aria-haspopup="true" onclick="toggleCardMenu(event,'chat-add-menu')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
         <div class="card-menu-drop" id="chat-add-menu">
@@ -1461,8 +1464,7 @@ body.theme-sage-dark .safety-tip{--tip-bg:#2A2110;--tip-bd:#5A4520;--tip-tx:#F0C
           <button type="button" id="cp-btn" onclick="if(window.cpPick)cpPick()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.500" cy="9.500" r="1.600"/><path d="M4 18l5.500-5.500 3.500 3.500 3-3 4.500 4.500"/></svg>Photo</button>
         </div>
       </div>
-      <input id="chat-input" type="text" placeholder="Type a message…" onkeydown="if(event.key==='Enter')sendMessage()"
-        style="flex:1;padding:12px 16px;border-radius:100px;background:var(--surface2);border:1.5px solid var(--border);color:var(--text);font-family:'Nunito',sans-serif;font-size:16px;font-weight:600;outline:none">
+      <textarea id="chat-input" rows="1" enterkeyhint="send" placeholder="Type a message…" aria-label="Message" oninput="chatFit()" onkeydown="chatKey(event)"></textarea>
       <button onclick="sendMessage()" style="width:44px;height:44px;border-radius:50%;background:linear-gradient(135deg,var(--btn-a),var(--btn-b));border:none;color:white;font-size:20px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0">↑</button>
     </div>
   </div>
@@ -1954,12 +1956,12 @@ body.theme-sage-dark .safety-tip{--tip-bg:#2A2110;--tip-bd:#5A4520;--tip-tx:#F0C
 <script src="js/job-edit.js?v=20261201d"></script>
 <script src="js/profile.js?v=20261224b"></script>
 <script src="js/messages.js?v=20261225p"></script>
-<script src="js/chat.js?v=20261225s"></script>
+<script src="js/chat.js?v=20261225t"></script>
 <script src="js/new-chats.js?v=20261225r"></script>
 <script src="js/contacts.js?v=20261225a"></script>
 <script src="js/connect.js?v=20261225a"></script>
-<script src="js/plans.js?v=20261225r"></script>
-<script src="js/chat-photos.js?v=20261225s"></script>
+<script src="js/plans.js?v=20261225t"></script>
+<script src="js/chat-photos.js?v=20261225t"></script>
 <script src="js/groups.js?v=20261225a"></script>
 <script src="js/group-jobs.js?v=20261224z"></script>
 <script src="js/reactions.js?v=20261125a"></script>
