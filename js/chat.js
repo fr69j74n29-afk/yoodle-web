@@ -2,14 +2,14 @@
 // Part of the app's main code (split out of index.html, 25 Nov 2026). Classic script, same global scope as the
 // other js/ files: see js/README.md for the load order and how to add code.
 
-let _chatDraft=null; // job chat that was closed last: its unsent text stays for that chat only (js/messages.js closeChat)
+let _chatDraft=null; // the conversation that the text in the message box belongs to (null: a private chat or group), so unsent text never reaches another person
 let _chatOpenSeq=0; // goes up when a chat opens or closes, so a slow answer for an earlier one can be dropped
 async function openChat(taskId,title,otherName,posterId,otherId,otherRating,convId){
   if(window.ctChatReset)ctChatReset(); // Connect button (js/contacts.js): forget the previous chat
   if(window.ncOnClose)ncOnClose(); // a job, Yoodi or support chat: leave the new chat (js/new-chats.js)
   if(window.cpLeave)cpLeave(); // photo waiting to be sent, full screen (js/chat-photos.js)
-  if(!convId||convId!==_chatDraft)document.getElementById('chat-input').value=''; // unsent text never goes along to another person
-  _chatDraft=null;
+  if(!convId||convId!==_chatDraft)document.getElementById('chat-input').value='';
+  _chatDraft=convId||null;
   document.getElementById('chat-modal').classList.remove('team-chat'); // set again below for Yoodle team chats
   if(window.yoodiOwnsChat&&yoodiOwnsChat(posterId,otherId))return yoodiOpenChat(convId,taskId); // Yoodi chat (js/yoodi.js)
   if(window.supportOwnsChat&&supportOwnsChat(posterId,otherId,title))return supportOpenChat(convId,taskId); // Contact support chat (js/support-chat.js)
@@ -39,7 +39,7 @@ async function openChat(taskId,title,otherName,posterId,otherId,otherRating,conv
     const applicantId=isP?otherId:pid;
     const{data:conv}=await sb.from('conversations').select('id').eq('task_id',taskId).eq('applicant_id',applicantId).eq('status','active').maybeSingle();
     if(!cur())return;
-    if(conv)activeChatConvId=conv.id;
+    if(conv)activeChatConvId=_chatDraft=conv.id;
   }
 
   // mark as read immediately on open

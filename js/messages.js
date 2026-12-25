@@ -100,7 +100,7 @@ function closeChat(){
   if(window.ncOnClose)ncOnClose(); // js/new-chats.js
   if(window.cpLeave)cpLeave(); // js/chat-photos.js
   closeOv('chat-modal');
-  _chatOpenSeq++;_chatDraft=activeChatConvId; // js/chat.js
+  _chatOpenSeq++; // js/chat.js
   activeChatConvId=null;
   const msgView=document.getElementById('app-messages');
   if(msgView?.classList.contains('active')){
