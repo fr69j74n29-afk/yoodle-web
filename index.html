@@ -74,7 +74,7 @@
 <!-- Yoodi Live (23 Nov 2026): Yoodi, Yoodle's AI assistant, floating on the map; own file, classic deferred script; bump ?v= on every change -->
 <script src="js/yoodi.js?v=20261214a" defer></script>
 <!-- Contact support chat (26 Nov 2026): opened from Yoodi's "Contact support" button; own file, classic deferred script; bump ?v= on every change -->
-<script src="js/support-chat.js?v=20261129b" defer></script>
+<script src="js/support-chat.js?v=20261225p" defer></script>
 <!-- Landing visitors → sign-in rate (26 Nov 2026): own file, classic deferred script; bump ?v= on every change -->
 <script src="js/landing-visits.js?v=20261126a" defer></script>
 <!-- YoodleTrust device signals (29 Nov 2026): device ID + light fingerprint at sign-in / daily / on change; own file, classic deferred script; bump ?v= on every change -->
@@ -517,6 +517,7 @@ body.theme-sage-dark .list-card,body.theme-sage-dark .list-tile{background:#000!
 .jc-budget{font-size:18px;font-weight:800;color:var(--lime);white-space:nowrap}
 .jc-desc{font-size:14px;color:var(--text2);line-height:1.5;margin-bottom:12px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 /* 3-dot overflow menu */
+#cp-btn{display:none} /* photo button (js/chat-photos.js) */
 #pn-btn{display:none}#chat-modal.nc-chat #pn-btn{display:block} /* + Plan: contact chats only (js/plans.js) */
 .card-menu-wrap{position:relative;z-index:10}
 .card-menu-btn{width:32px;height:32px;border-radius:50%;background:transparent;border:none;color:var(--muted);font-size:20px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background .15s;line-height:1;padding:0}
@@ -1446,6 +1447,7 @@ body.theme-sage-dark .safety-tip{--tip-bg:#2A2110;--tip-bd:#5A4520;--tip-tx:#F0C
     <div id="chat-messages" style="flex:1;overflow-y:auto;padding:16px;-webkit-overflow-scrolling:touch"></div>
     <div id="chat-input-bar" style="padding:12px 16px;border-top:1px solid var(--border);display:flex;gap:8px;flex-shrink:0;background:var(--surface)">
       <button type="button" id="pn-btn" onclick="if(window.pnForm)pnForm()">+ Plan</button>
+      <button type="button" id="cp-btn" aria-label="Add a photo" onclick="if(window.cpPick)cpPick()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.500" cy="9.500" r="1.600"/><path d="M4 18l5.500-5.500 3.500 3.500 3-3 4.500 4.500"/></svg></button>
       <input id="chat-input" type="text" placeholder="Type a message…" onkeydown="if(event.key==='Enter')sendMessage()"
         style="flex:1;padding:12px 16px;border-radius:100px;background:var(--surface2);border:1.5px solid var(--border);color:var(--text);font-family:'Nunito',sans-serif;font-size:16px;font-weight:600;outline:none">
       <button onclick="sendMessage()" style="width:44px;height:44px;border-radius:50%;background:linear-gradient(135deg,var(--btn-a),var(--btn-b));border:none;color:white;font-size:20px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0">↑</button>
@@ -1929,7 +1931,7 @@ body.theme-sage-dark .safety-tip{--tip-bg:#2A2110;--tip-bd:#5A4520;--tip-tx:#F0C
 <script src="js/settings.js?v=20261202a"></script>
 <script src="js/tutor-link.js?v=20261125a"></script>
 <script src="js/notifications.js?v=20261223v"></script>
-<script src="js/session.js?v=20261224u"></script>
+<script src="js/session.js?v=20261225p"></script>
 <script src="js/push-web.js?v=20261130a"></script>
 <script src="js/realtime.js?v=20261224u"></script>
 <script src="js/job-detail.js?v=20261224b"></script>
@@ -1938,12 +1940,13 @@ body.theme-sage-dark .safety-tip{--tip-bg:#2A2110;--tip-bd:#5A4520;--tip-tx:#F0C
 <script src="js/my-jobs.js?v=20261224m"></script>
 <script src="js/job-edit.js?v=20261201d"></script>
 <script src="js/profile.js?v=20261224b"></script>
-<script src="js/messages.js?v=20261225b"></script>
-<script src="js/chat.js?v=20261223w"></script>
-<script src="js/new-chats.js?v=20261225c"></script>
+<script src="js/messages.js?v=20261225p"></script>
+<script src="js/chat.js?v=20261225p"></script>
+<script src="js/new-chats.js?v=20261225p"></script>
 <script src="js/contacts.js?v=20261225a"></script>
 <script src="js/connect.js?v=20261225a"></script>
 <script src="js/plans.js?v=20261224z"></script>
+<script src="js/chat-photos.js?v=20261225p"></script>
 <script src="js/groups.js?v=20261225a"></script>
 <script src="js/group-jobs.js?v=20261224z"></script>
 <script src="js/reactions.js?v=20261125a"></script>
