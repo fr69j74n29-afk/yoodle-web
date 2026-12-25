@@ -22,7 +22,9 @@ var CT_ACTIVE={today:'Active today',week:'Active this week',month:'Active this m
 (function(){ // styles live here so index.html stays small
   const s=document.createElement('style');
   s.textContent=`
-.ct-btn{position:relative;gap:7px;padding:0 15px;font-size:15px;font-weight:800}
+.ct-btn{position:relative}
+.ct-btn:not(.on){display:none}
+.vw-btn.ct-btn{gap:7px;padding:0 15px;font-size:15px;font-weight:800}
 .ct-head{display:flex;align-items:center;gap:12px;margin-bottom:20px}
 .ct-back{width:44px;height:44px;flex-shrink:0;border:none;border-radius:50%;background:var(--surface2);color:var(--text);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
 .ct-back svg{width:20px;height:20px}
