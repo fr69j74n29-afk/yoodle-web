@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<!-- Invitation links: https://yoodle.ca/connect/?c=<code> (js/connect.js, 25 Dec 2026).
+     iPhone with Yoodle 1.2 or newer: the phone opens the app instead of this page (/.well-known/apple-app-site-association).
+     Everyone else: straight on to the invitation on the main page. The path is its own so that phones can tell invitations
+     from other links. The title and picture below are what message apps show with the link. -->
+<title>You're invited to connect on Yoodle</title>
+<meta name="description" content="Yoodle is where neighbours help each other with everyday jobs.">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Yoodle">
+<meta property="og:title" content="You're invited to connect on Yoodle">
+<meta property="og:description" content="Yoodle is where neighbours help each other with everyday jobs.">
+<meta property="og:image" content="https://yoodle.ca/icon-512.png">
+<meta name="twitter:card" content="summary">
+<script>
+(function(){
+  var c=new URLSearchParams(location.search).get('c')||'';
+  location.replace('../'+(/^[0-9a-f]{32}$/i.test(c)?'?connect='+c.toLowerCase():''));
+})();
+</script>
+</head>
+<body><noscript>Turn on JavaScript to open this invitation, or go to <a href="../">Yoodle</a>.</noscript></body>
+</html>

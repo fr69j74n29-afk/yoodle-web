@@ -12,7 +12,7 @@ const repoRoot = resolve(here, '..', '..');
 const out = resolve(here, '..', 'www');
 
 // Not part of the published site (keep in step with the tar --exclude list in deploy.yml)
-const EXCLUDE = new Set(['.git', '.github', 'docs', 'supabase', 'mobile', 'node_modules', '.vscode', '.claude', 'CNAME']);
+const EXCLUDE = new Set(['.git', '.github', 'docs', 'supabase', 'mobile', 'node_modules', '.vscode', '.claude', '.well-known', 'CNAME']);
 
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });

@@ -78,7 +78,7 @@ jobs:
           build src-main _site
           build src-staging _site/staging
           # Staging: keep it out of search results; drop files that only matter at the site root.
-          rm -f _site/staging/CNAME _site/staging/robots.txt
+          rm -rf _site/staging/CNAME _site/staging/robots.txt _site/staging/.well-known
           find _site/staging -name '*.html' -exec sed -i '0,/<head[^>]*>/s//&<meta name="robots" content="noindex,nofollow">/' {} +
           echo "staging pages: $(find _site/staging -name '*.html' | wc -l), noindex tagged: $(grep -l 'content="noindex,nofollow"' -r _site/staging --include='*.html' | wc -l)"
 
@@ -87,6 +87,7 @@ jobs:
       - uses: actions/upload-pages-artifact@v5
         with:
           path: _site
+          include-hidden-files: true # /.well-known/apple-app-site-association (iPhone: invitation links open the app)
 
   deploy:
     needs: build

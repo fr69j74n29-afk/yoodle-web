@@ -1,0 +1,12 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["2TWA9S2785.ca.yoodle.app"],
+        "components": [
+          { "/": "/connect/", "?": { "c": "????????????????????????????????" }, "comment": "Invitations from Yoodle members. A full code only; every other page stays in the browser." }
+        ]
+      }
+    ]
+  }
+}
