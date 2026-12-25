@@ -2,7 +2,7 @@
 // on a card in their chat. Plan: private yoodle-docs repo, ideas/2026-12-23-yoodle-connect-dev-plan.md.
 //
 // How it fits in:
-//  * Only in the new chats (js/new-chats.js), so it follows the same switch. Plan is in the orange + menu beside the message box.
+//  * Only in the new chats (js/new-chats.js), so it follows the same switch. Plan is in the + menu beside the message box.
 //  * The database holds every rule (chat_plan_send / _change / _agree / _decline / _cancel / _done, chat_plans_in): nothing
 //    is booked until both agree, and an agreed plan stays as it is until both agree to a change.
 //  * Every step is a chat message of kind 'handshake' ("🤝 New plan: Clean the gutters, Sat 9 Jan, 10:00 am"). The card is
@@ -24,7 +24,6 @@ function _pnIc(k){return `<svg viewBox="0 0 24 24" fill="none" stroke="currentCo
 (function(){
   const s=document.createElement('style');
   s.textContent=`
-#chat-modal.nc-chat #chat-input{min-width:0}
 .pn-card{background:var(--surface);border:2px solid var(--border);border-radius:18px;overflow:hidden;margin:12px 0;color:var(--text);font-family:'Nunito',sans-serif}
 .pn-head{display:flex;align-items:center;gap:8px;padding:9px 16px;background:var(--surface2);font-size:15px;font-weight:800;overflow-wrap:anywhere}
 .pn-head svg{width:20px;height:20px;flex-shrink:0}

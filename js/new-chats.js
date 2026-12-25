@@ -133,7 +133,7 @@ async function ncOpen(id,fallback){
   else document.getElementById('chat-other').innerHTML=`Contact${idvChip(row.other_id,true)}<span style="font-size:11.5px;opacity:.5;margin-left:4px">›</span>`;
   const acts=document.getElementById('chat-actions');acts.innerHTML='';acts.style.display='none';
   document.getElementById('chat-input-bar').style.display='flex';
-  const inp=document.getElementById('chat-input');inp.value='';inp.maxLength=NC_MAX;
+  const inp=document.getElementById('chat-input');inp.value='';_chatDraft=null;inp.maxLength=NC_MAX;
   _ncMenu();
   openOv('chat-modal');
   _ncSyncLive(); // also a chat that isn't in the list (deleted, or quiet for 21 days)

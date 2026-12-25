@@ -7,7 +7,7 @@
 //  * Switch: feature_flags 'chat_photos' (admin.html → KILL SWITCHES). While it's off only admins have photos.
 //    Asked once per sign-in (chat_photos_enabled()); when off, nothing else here runs.
 //  * Sending: picked → made smaller on the phone (also drops the hidden location) → uploaded to the private bucket
-//    chat-photos → chat_photo_send() writes the message. The database checks who may send; Photo in the orange + menu
+//    chat-photos → chat_photo_send() writes the message. The database checks who may send; Photo in the + menu
 //    (index.html, shown with class cp-ok on the chat) only follows it.
 //  * Job chats: the button comes once both have written, and photos from the other person stay hidden (not even
 //    downloaded) until "Show photos in this chat". Private chats and groups: right away. Yoodi: no photos.
@@ -27,9 +27,9 @@ var CP_ICON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-w
 (function(){
   const s=document.createElement('style');
   s.textContent=`
-#chat-input{min-width:0}
 #cp-draft{display:flex;gap:12px;align-items:center;flex-shrink:0;padding:12px 16px 0;background:var(--surface);border-top:1px solid var(--border)}
 #cp-draft+#chat-input-bar{border-top:none!important}
+#cp-draft+#chat-input-bar #chat-input{max-height:clamp(45px,calc(80vh - 284px),221px)}
 #cp-draft .cp-th{position:relative;flex-shrink:0}
 #cp-draft img{width:84px;height:84px;object-fit:cover;border-radius:12px;display:block}
 #cp-draft .cp-x{position:absolute;top:-12px;right:-12px;width:36px;height:36px;border-radius:50%;border:4px solid var(--surface);background:var(--text);color:var(--surface);font-size:13px;font-weight:800;padding:0;cursor:pointer}
