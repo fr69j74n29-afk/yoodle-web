@@ -12,5 +12,11 @@
 	<array>
 		<string>Default</string>
 	</array>
+	<!-- Invitation links (https://yoodle.ca/connect/?c=...) open the app: Universal Links, app 1.2. The other half is
+	     yoodle.ca/.well-known/apple-app-site-association; the App ID ca.yoodle.app needs the Associated Domains capability. -->
+	<key>com.apple.developer.associated-domains</key>
+	<array>
+		<string>applinks:yoodle.ca</string>
+	</array>
 </dict>
 </plist>
