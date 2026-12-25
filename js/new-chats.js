@@ -181,7 +181,7 @@ async function ncLoad(quiet,at){
   }
   if(window.pnSet)pnSet(plans);
   const rest=window.pnRest?pnRest(msgs):'';
-  el.innerHTML=safetyTipHtml()+(msgs.length||rest?msgs.map(m=>ncMsgHtml(m,m.sender_id===pid)).join('')+rest+(window.pnTip?pnTip(msgs,pid):''):emptyState('💬','Start the conversation','Send a message below'));
+  el.innerHTML=safetyTipHtml()+(msgs.length||rest?msgs.map(m=>ncMsgHtml(m,m.sender_id===pid)).join('')+rest:emptyState('💬','Start the conversation','Send a message below'));
   el.scrollTop=el.scrollHeight;
   if(window.cpAfter)cpAfter(msgs);
   return true;

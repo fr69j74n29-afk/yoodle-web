@@ -38,8 +38,8 @@ var CP_ICON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-w
 .cp-b .gr-from{padding:4px 9px 2px}
 .cp-bare{padding:0!important}
 .cp-bare .gr-from,.cp-bare .cp-cap{padding-left:2px;padding-right:2px}
-.cp-ph{display:block;width:220px;max-width:100%;padding:0;border:none;border-radius:14px;overflow:hidden;background:var(--border);color:var(--text2);font:700 13px 'Nunito',sans-serif;cursor:pointer}
-.cp-ph img{display:block;width:100%;height:100%;object-fit:cover}
+.cp-ph{display:block;max-width:100%;padding:0;border:none;border-radius:14px;overflow:hidden;background:var(--border);color:var(--text2);font:700 13px 'Nunito',sans-serif;cursor:pointer}
+.cp-ph img{display:block;width:100%;height:100%;object-fit:contain}
 .cp-cap{padding:7px 9px 0;white-space:pre-wrap;overflow-wrap:anywhere}
 .cp-gone{display:flex;align-items:center;gap:8px;font-size:13.5px;opacity:.75}
 .cp-gone svg{width:18px;height:18px;flex:none}
@@ -123,8 +123,8 @@ function cpMsgHtml(m,isMe,from,mid){
   else if(t.kind==='job'&&!isMe&&!CP.shown[t.id])h=`<div class="cp-hide"><b>${esc(activeChatOtherName)} sent a photo</b><p>Yoodle doesn’t check photos. Some may be offensive or upsetting. You can report any photo.</p><button type="button" class="cp-show" onclick="cpShow(this)">Show photos in this chat</button><button type="button" class="cp-rep" onclick="reportFromChat()">Report</button></div>`;
   else{
     bare=true;
-    const u=CP.urls[p.path],r=Math.min(Math.max(p.width/p.height,.75),1.8); // very tall or wide ones are cropped in the chat, whole in full screen
-    h=`<button type="button" class="cp-ph" style="aspect-ratio:${r.toFixed(3)}" aria-label="Open photo" data-cp="${esc(m.id)}" data-me="${isMe?1:0}" data-by="${esc(m.sender_id||'')}" data-at="${esc(m.created_at)}" onclick="cpOpen(this)">${u?`<img src="${u}" alt="">`:''}</button>`;
+    const u=CP.urls[p.path],r=p.width/p.height,w=Math.round(Math.min(270,320*r)); // the whole photo, never cropped: at most 270 wide and 320 high (Roman, 25 Dec 2026)
+    h=`<button type="button" class="cp-ph" style="width:${w}px;aspect-ratio:${p.width}/${p.height}" aria-label="Open photo" data-cp="${esc(m.id)}" data-me="${isMe?1:0}" data-by="${esc(m.sender_id||'')}" data-at="${esc(m.created_at)}" onclick="cpOpen(this)">${u?`<img src="${u}" alt="">`:''}</button>`;
   }
   return `<div${mid?` data-mid="${esc(m.id)}" data-me="${isMe?1:0}"`:''} style="display:flex;justify-content:${isMe?'flex-end':'flex-start'};margin-bottom:10px"><div class="cp-b${bare?' cp-bare':''}" style="max-width:75%;${bare?'color:var(--text)':`border-radius:${isMe?'18px 18px 4px 18px':'18px 18px 18px 4px'};background:${isMe?'var(--btn-a)':'var(--surface2)'};color:${isMe?'#fff':'var(--text)'}`};font-size:14px;font-weight:600;line-height:1.4">${from||''}${h}${cap}<div style="font-size:11.5px;opacity:.6;margin-top:4px;padding-right:${bare?2:9}px;text-align:right">${timeAgo(m.created_at)}</div></div></div>`;
 }
