@@ -2,11 +2,14 @@
 // Part of the app's main code (split out of index.html, 25 Nov 2026). Classic script, same global scope as the
 // other js/ files: see js/README.md for the load order and how to add code.
 
+let _chatDraft=null; // the conversation that the text in the message box belongs to (null: a private chat or group), so unsent text never reaches another person
 let _chatOpenSeq=0; // goes up when a chat opens or closes, so a slow answer for an earlier one can be dropped
 async function openChat(taskId,title,otherName,posterId,otherId,otherRating,convId){
   if(window.ctChatReset)ctChatReset(); // Connect button (js/contacts.js): forget the previous chat
   if(window.ncOnClose)ncOnClose(); // a job, Yoodi or support chat: leave the new chat (js/new-chats.js)
   if(window.cpLeave)cpLeave(); // photo waiting to be sent, full screen (js/chat-photos.js)
+  if(!convId||convId!==_chatDraft)document.getElementById('chat-input').value='';
+  _chatDraft=convId||null;
   document.getElementById('chat-modal').classList.remove('team-chat'); // set again below for Yoodle team chats
   if(window.yoodiOwnsChat&&yoodiOwnsChat(posterId,otherId))return yoodiOpenChat(convId,taskId); // Yoodi chat (js/yoodi.js)
   if(window.supportOwnsChat&&supportOwnsChat(posterId,otherId,title))return supportOpenChat(convId,taskId); // Contact support chat (js/support-chat.js)
@@ -36,7 +39,7 @@ async function openChat(taskId,title,otherName,posterId,otherId,otherRating,conv
     const applicantId=isP?otherId:pid;
     const{data:conv}=await sb.from('conversations').select('id').eq('task_id',taskId).eq('applicant_id',applicantId).eq('status','active').maybeSingle();
     if(!cur())return;
-    if(conv)activeChatConvId=conv.id;
+    if(conv)activeChatConvId=_chatDraft=conv.id;
   }
 
   // mark as read immediately on open
@@ -122,7 +125,7 @@ async function loadChatMessages(quiet){
     const sh=window.supportMsgHtml?supportMsgHtml(m,isMe):null;if(sh)return sh; // Contact support bubbles (js/support-chat.js)
     // Links: yoodle.ca only, except in messages from the Yoodle team / support accounts (they may link anywhere: guard_message)
     const lk=(window.TEAM_ID&&m.sender_id===TEAM_ID)||(window.SUPPORT_TEAM_ID&&m.sender_id===SUPPORT_TEAM_ID)?linkify:linkifyYoodle;
-    const isSys=m.body?.startsWith('✅')||m.body?.startsWith('↩️')||m.body?.startsWith('🚫')||m.body?.startsWith('🎉')||m.body?.startsWith('Thanks for');
+    const isSys=!m.body?.includes('\n')&&(m.body?.startsWith('✅')||m.body?.startsWith('↩️')||m.body?.startsWith('🚫')||m.body?.startsWith('🎉')||m.body?.startsWith('Thanks for')); // the app's own lines are one line
     if(isSys&&!isMe)return`<div style="text-align:center;margin:10px 0"><span style="font-size:13.5px;color:var(--muted);font-weight:700;background:var(--surface2);padding:5px 14px;border-radius:100px">${lk(esc(m.body||''))}</span></div>`;
     return`<div data-mid="${esc(m.id)}" data-me="${isMe?1:0}" style="display:flex;justify-content:${isMe?'flex-end':'flex-start'};margin-bottom:10px"><div style="max-width:75%;padding:10px 14px;border-radius:${isMe?'18px 18px 4px 18px':'18px 18px 18px 4px'};background:${isMe?'var(--btn-a)':'var(--surface2)'};color:${isMe?'#fff':'var(--text)'};font-size:14px;font-weight:600;line-height:1.4"><div style="white-space:pre-wrap;overflow-wrap:anywhere">${window.ctOfferBubble?ctOfferBubble(m,isMe):lk(esc(m.body||''))}</div><div style="font-size:11.5px;opacity:.6;margin-top:4px;text-align:right">${timeAgo(m.created_at)}</div></div></div>`;
   }).join('');
@@ -153,8 +156,9 @@ function chatFit(){
   if(atEnd)el.scrollTop=el.scrollHeight; // the newest message stays in view
 }
 // Phones: Enter goes to the next line, the arrow sends (Roman, 25 Dec 2026). Computers: Enter sends, Shift+Enter goes to the next line.
+// isComposing / 229: Enter that only confirms a Japanese or Chinese word.
 function chatKey(e){
-  if(e.key!=='Enter'||e.shiftKey||!matchMedia('(hover:hover) and (pointer:fine)').matches)return;
+  if(e.key!=='Enter'||e.shiftKey||e.isComposing||e.keyCode===229||!matchMedia('(hover:hover) and (pointer:fine)').matches)return;
   e.preventDefault();sendMessage();
 }
 // The chat files set the text themselves (sent, put back after an error, suggestions): fit then too
