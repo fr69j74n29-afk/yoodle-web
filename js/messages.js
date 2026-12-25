@@ -8,8 +8,6 @@ async function loadMessages(){
   const pid=myProfileId||me.id;
   tabBegin('messages',el); // last list stays on screen while this reloads (js/core-state.js)
   const lid=tabCache.messages.seq;
-  if(window.NC&&(NC.err||!NC.ready))ncInit(); // not asked yet whether new chats are on, or asking failed
-  const ncOn=!!(window.NC&&NC.on);
 
   let[{data,error},nc]=await Promise.all([sb.rpc('get_conversations',{user_id:pid}),window.ncRows?ncRows():[]]); // nc: new chats (js/new-chats.js), [] while switched off
   if(!tabCurrent('messages',lid))return; // a newer load started meanwhile: its result wins
@@ -34,14 +32,7 @@ async function loadMessages(){
     ctSetChats(data.filter(isDirect)); // last message + unread for each contact, and the Contacts tab dot
     data=data.filter(t=>!isDirect(t));
   }
-  if(!data.length&&!nc.length){
-    // Say "No messages yet" only when that's certain: the new chats may still be starting, or failed to load
-    if(window.NC&&NC.ready){
-      await NC.ready;if(!tabCurrent('messages',lid))return;
-      if(NC.on&&(!ncOn||NC.rows.length))return loadMessages(); // they're there after all
-      if(NC.err||(NC.on&&NC.rowsErr)){tabError('messages',el,emptyState('😕','Could not load your messages','Check your connection, then open Messages again.'));return;}
-    }
-    tabShow('messages',el,emptyState('<svg viewBox="0 0 24 24" width="52" height="52" fill="currentColor" aria-hidden="true" style="opacity:.55"><path d="M12 3C6.5 3 2 6.8 2 11.4c0 2.6 1.4 4.9 3.7 6.5-.1 1.2-.6 2.3-1.5 3.1 1.9 0 3.7-.7 5-1.7.9.2 1.8.3 2.8.3 5.5 0 10-3.7 10-8.2C22 6.8 17.5 3 12 3z"/></svg>','No messages yet','New messages will show up here.'));return;}
+  if(!data.length&&!nc.length){tabShow('messages',el,'');return;} // no chats: nothing below the Contacts and groups row (Roman, 25 Dec 2026)
 
   const rows=data.map(t=>{
     const isPoster=t.poster_id===pid;

@@ -362,7 +362,7 @@ html.on-landing,html.on-landing body{background:#EEF2EC} /* landing screen up: l
 .vw-ttl{display:flex;align-items:center;gap:7px}.vw-ttl svg{width:19px;height:19px}
 .vw-btn:active{transform:scale(.94)}
 /* Yoodle Shield badge (26 Nov 2026): same pill as views, shown only when 1+ messages are held. Lives in the Messages header, left of the bell */
-.sr-title{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.ct-btn{display:none} /* js/contacts.js shows it */
 .msg-head{display:flex;align-items:center;gap:12px;margin-bottom:16px}
 .sh-btn{color:var(--teal)}.vw-ttl.sh svg{color:var(--teal)}
 .vw-big{font-size:15px;font-weight:700;color:var(--text);line-height:1.5;margin-top:10px}
@@ -1286,10 +1286,8 @@ body.theme-sage-dark .safety-tip{--tip-bg:#2A2110;--tip-bd:#5A4520;--tip-tx:#F0C
   <div class="app-view" id="app-messages">
     <div class="myjobs-inner">
       <!-- Notifications bell (17 Nov 2026): moved here from the top bar; unread notifications also light the Messages tab dot -->
-      <!-- No visible title (Roman, 24 Dec 2026): the tab below already says Messages. Contacts on the left; shield and bell on the right -->
-      <h1 class="sr-title">Messages</h1>
       <div class="msg-head">
-        <button class="vw-btn ct-btn" id="ct-btn" onclick="ctOpen()" aria-label="Contacts"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6z"/><path d="M3 7.5h3M3 12h3M3 16.5h3"/><circle cx="13" cy="10" r="2.3"/><path d="M9.3 16.5a3.8 3.8 0 0 1 7.4 0"/></svg>Contacts<span class="nt-badge" id="ct-badge"></span></button><!-- js/contacts.js, shown where the new chats are on -->
+        <h1 class="section-h" style="margin:0">Messages</h1>
         <div style="display:flex;align-items:center;gap:8px;margin-left:auto">
         <button class="vw-btn sh-btn" id="sh-btn" onclick="openShieldPanel()" aria-label="Yoodle Shield: messages held for review"><span id="sh-ic" aria-hidden="true"></span><span id="sh-n">0</span></button>
         <button class="theme-btn nt-btn" id="nt-btn" onclick="openNotifications()" aria-label="Notifications" title="Notifications">
@@ -1298,6 +1296,8 @@ body.theme-sage-dark .safety-tip{--tip-bg:#2A2110;--tip-bd:#5A4520;--tip-tx:#F0C
         </button>
         </div>
       </div>
+      <!-- Contacts and groups (Roman, 25 Dec 2026): a row above the chats, scrolls away with them -->
+      <button class="ct-btn" id="ct-btn" onclick="ctOpen()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6z"/><path d="M3 7.5h3M3 12h3M3 16.5h3"/><circle cx="13" cy="10" r="2.3"/><path d="M9.3 16.5a3.8 3.8 0 0 1 7.4 0"/></svg><span class="ct-btn-t">Contacts and groups</span><span class="nt-badge" id="ct-badge"></span><svg class="ct-btn-go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
       <div id="conversations-list"><div class="loading"><div class="spinner"></div></div></div>
     </div>
   </div>
@@ -1938,10 +1938,10 @@ body.theme-sage-dark .safety-tip{--tip-bg:#2A2110;--tip-bd:#5A4520;--tip-tx:#F0C
 <script src="js/my-jobs.js?v=20261224m"></script>
 <script src="js/job-edit.js?v=20261201d"></script>
 <script src="js/profile.js?v=20261224b"></script>
-<script src="js/messages.js?v=20261224ze"></script>
+<script src="js/messages.js?v=20261225b"></script>
 <script src="js/chat.js?v=20261223w"></script>
-<script src="js/new-chats.js?v=20261224zd"></script>
-<script src="js/contacts.js?v=20261224zd"></script>
+<script src="js/new-chats.js?v=20261225b"></script>
+<script src="js/contacts.js?v=20261225a"></script>
 <script src="js/connect.js?v=20261224zb"></script>
 <script src="js/plans.js?v=20261224z"></script>
 <script src="js/groups.js?v=20261224za"></script>
