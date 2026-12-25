@@ -29,6 +29,7 @@ var CP_ICON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-w
   s.textContent=`
 #cp-draft{display:flex;gap:12px;align-items:center;flex-shrink:0;padding:12px 16px 0;background:var(--surface);border-top:1px solid var(--border)}
 #cp-draft+#chat-input-bar{border-top:none!important}
+#cp-draft+#chat-input-bar #chat-input{max-height:clamp(45px,calc(80vh - 284px),221px)}
 #cp-draft .cp-th{position:relative;flex-shrink:0}
 #cp-draft img{width:84px;height:84px;object-fit:cover;border-radius:12px;display:block}
 #cp-draft .cp-x{position:absolute;top:-12px;right:-12px;width:36px;height:36px;border-radius:50%;border:4px solid var(--surface);background:var(--text);color:var(--surface);font-size:13px;font-weight:800;padding:0;cursor:pointer}

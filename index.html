@@ -1465,7 +1465,7 @@ body.theme-sage-dark .safety-tip{--tip-bg:#2A2110;--tip-bd:#5A4520;--tip-tx:#F0C
         </div>
       </div>
       <textarea id="chat-input" rows="1" placeholder="Type a message…" aria-label="Message" oninput="chatFit()" onkeydown="chatKey(event)"></textarea>
-      <button onclick="sendMessage()" style="width:44px;height:44px;border-radius:50%;background:linear-gradient(135deg,var(--btn-a),var(--btn-b));border:none;color:white;font-size:20px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0">↑</button>
+      <button onclick="sendMessage()" onmousedown="event.preventDefault()" aria-label="Send" style="width:44px;height:44px;border-radius:50%;background:linear-gradient(135deg,var(--btn-a),var(--btn-b));border:none;color:white;font-size:20px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0">↑</button>
     </div>
   </div>
 </div>
@@ -1955,13 +1955,13 @@ body.theme-sage-dark .safety-tip{--tip-bg:#2A2110;--tip-bd:#5A4520;--tip-tx:#F0C
 <script src="js/my-jobs.js?v=20261224m"></script>
 <script src="js/job-edit.js?v=20261201d"></script>
 <script src="js/profile.js?v=20261224b"></script>
-<script src="js/messages.js?v=20261225p"></script>
-<script src="js/chat.js?v=20261225u"></script>
+<script src="js/messages.js?v=20261225v"></script>
+<script src="js/chat.js?v=20261225v"></script>
 <script src="js/new-chats.js?v=20261225r"></script>
 <script src="js/contacts.js?v=20261225a"></script>
 <script src="js/connect.js?v=20261225a"></script>
 <script src="js/plans.js?v=20261225t"></script>
-<script src="js/chat-photos.js?v=20261225t"></script>
+<script src="js/chat-photos.js?v=20261225v"></script>
 <script src="js/groups.js?v=20261225a"></script>
 <script src="js/group-jobs.js?v=20261224z"></script>
 <script src="js/reactions.js?v=20261125a"></script>
