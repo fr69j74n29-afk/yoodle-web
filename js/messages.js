@@ -98,6 +98,7 @@ function closeChat(){
   if(window.ctChatReset)ctChatReset(); // js/contacts.js
   if(window.supportOnClose)supportOnClose(); // js/support-chat.js
   if(window.ncOnClose)ncOnClose(); // js/new-chats.js
+  if(window.cpLeave)cpLeave(); // js/chat-photos.js
   closeOv('chat-modal');
   _chatOpenSeq++; // js/chat.js
   activeChatConvId=null;
