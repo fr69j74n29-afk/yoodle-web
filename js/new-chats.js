@@ -185,7 +185,7 @@ async function ncLoad(quiet,at){
 function ncMsgHtml(m,isMe,from){ // from: who wrote it, in a group
   if(m.kind!=='text'&&from!==undefined){const h=window.gjMsgHtml?gjMsgHtml(m,isMe):'';if(h)return h;} // a group
   else if(m.kind!=='text'&&window.pnMsgHtml){const h=pnMsgHtml(m,isMe);if(h)return h;}
-  if(m.kind==='system')return `<div style="text-align:center;margin:10px 0"><span style="font-size:13.5px;color:var(--muted);font-weight:700;background:var(--surface2);padding:5px 14px;border-radius:100px">${esc(m.body||'')}</span></div>`;
+  if(m.kind==='system')return `<div style="text-align:center;margin:8px 24px;font-size:12px;line-height:1.4;color:var(--muted);font-weight:600;overflow-wrap:anywhere">${esc(m.body||'')}</div>`; // small, so it doesn't interrupt the conversation
   return `<div style="display:flex;justify-content:${isMe?'flex-end':'flex-start'};margin-bottom:10px"><div style="max-width:75%;padding:10px 14px;border-radius:${isMe?'18px 18px 4px 18px':'18px 18px 18px 4px'};background:${isMe?'var(--btn-a)':'var(--surface2)'};color:${isMe?'#fff':'var(--text)'};font-size:14px;font-weight:600;line-height:1.4">${from||''}<div style="white-space:pre-wrap;overflow-wrap:anywhere">${linkifyYoodle(esc(m.body||''))}</div><div style="font-size:11.5px;opacity:.6;margin-top:4px;text-align:right">${timeAgo(m.created_at)}</div></div></div>`;
 }
 

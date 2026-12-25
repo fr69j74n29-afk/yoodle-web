@@ -6,7 +6,8 @@
 //    Contacts gets a "Create group" button and a list of my groups, Messages shows invitations above the list, and the people sheet opens from "4 people" in the chat.
 //  * The database makes every decision (group_create, group_add, group_respond, group_remove, chat_leave, group_info,
 //    my_group_invites): everyone accepts before they join and sees messages only from then on; only the organizer adds and
-//    removes people; if they leave, the one who has been in longest takes over.
+//    removes people; if they leave, the one who has been in longest takes over. Anyone in the group can change its name
+//    (group_rename, 25 Dec 2026): the chat shows it as a small line, without a push or an unread mark.
 //  * A "no" is silent: the organizer keeps seeing "Invited". Never show anything here that tells the two apart.
 //  * Phone notifications open ?group_id=<id> (not chat_id: app versions without groups would open the wrong chat). No emails, nothing in the bell.
 //  * In a group activeChatDoerId is null (there's no single other person), so header, Report and Block go through this file.
@@ -223,11 +224,29 @@ async function _grReady(){
 async function grPeople(){
   const i=GR.info||await _grReady();if(!grActive()||!i)return;
   const pid=_ncPid(),n=i.people.filter(p=>p.state==='in').length;
-  cnSheet(i.name,`<div class="ct-top" id="gr-people">${grIcon('52px')}<div style="min-width:0"><b>${esc(i.name)}</b><span class="ct-sub">${_grCount(n)}</span></div></div>`
+  cnSheet(i.name,`<div class="ct-top" id="gr-people">${grIcon('52px')}<div style="min-width:0"><b>${esc(i.name)}</b><button type="button" class="pf-edit" onclick="grName()">Change name ›</button><span class="ct-sub">${_grCount(n)}</span></div></div>`
     +i.people.map(p=>{const mine=p.id===pid,q=escJs(p.id),sub=p.organizer?'Organizer':p.state==='invited'?'Invited':'';
       return `<div class="ct-row"><${mine?'div':'button type="button"'} class="ct-who"${mine?' style="cursor:default"':` onclick="openOtherProfile('${q}')"`}>${avatarCircle(p.name,null,'40px','16px',true,p.state==='in'?undefined:'#8A948C')}<span><span class="ct-nm">${esc(p.name)}${mine?' (you)':''}</span>${sub?`<span class="ct-sub">${sub}</span>`:''}</span></${mine?'div':'button'}>${i.i_run_it&&!mine?`<button type="button" class="ct-pill line" aria-label="Remove ${esc(p.name)}" onclick="tapConfirm(this,'Tap again',()=>grRemove('${q}'))">Remove</button>`:''}</div>`;}).join('')
     +(i.i_run_it&&i.people.length<GR_MAX?`<button type="button" class="btn-primary" style="margin-top:8px" onclick="grAdd()">Add people</button>`:'')
     +`<button type="button" class="ct-quiet bad" onclick="grLeaveAsk('${escJs(i.chat_id)}')">Leave group</button><button type="button" class="ct-quiet" onclick="closeOv('ct-sheet')">Close</button>`);
+}
+// Anyone in the group
+function grName(){
+  const i=GR.info;if(!grActive()||!i)return;
+  cnSheet('Change group name',`<div class="modal-title">Change group name</div><form onsubmit="event.preventDefault();grNameGo('${escJs(i.chat_id)}')">
+    <label class="ct-h" for="gr-name">Group name</label><input class="gr-name" id="gr-name" maxlength="40" autocomplete="off" value="${esc(i.name)}">
+    <p class="ct-foot" style="margin:0 0 12px">Everyone in the group sees the new name and who changed it.</p>
+    <button class="btn-primary" id="gr-go">Save</button></form><button type="button" class="ct-quiet" onclick="grPeople()">Back</button>`);
+}
+async function grNameGo(chat){
+  const inp=document.getElementById('gr-name'),name=inp.value.trim();
+  if(!name){inp.focus();return toast('Give the group a name');}
+  const r=await _grCall('group_rename',{p_chat:chat,p_name:name},document.getElementById('gr-go'));
+  if(!r)return;
+  closeOv('ct-sheet');
+  tabDirty('messages');
+  if(ncChatId()===chat)ncLoad(true); // the new name and the line in the chat
+  ncRows();
 }
 async function grRemove(id){
   const chat=ncChatId();
