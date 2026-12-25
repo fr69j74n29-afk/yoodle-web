@@ -152,9 +152,9 @@ function chatFit(){
   if(inp.value&&inp.scrollHeight)inp.style.height=inp.scrollHeight+3+'px'; // + the border
   if(atEnd)el.scrollTop=el.scrollHeight; // the newest message stays in view
 }
-// Enter sends, as before. Shift+Enter: new line, only with a real keyboard: iPhones report Shift by themselves at the start of a sentence.
+// Phones: Enter goes to the next line, the arrow sends (Roman, 25 Dec 2026). Computers: Enter sends, Shift+Enter goes to the next line.
 function chatKey(e){
-  if(e.key!=='Enter'||(e.shiftKey&&matchMedia('(any-pointer:fine)').matches))return;
+  if(e.key!=='Enter'||e.shiftKey||!matchMedia('(hover:hover) and (pointer:fine)').matches)return;
   e.preventDefault();sendMessage();
 }
 // The chat files set the text themselves (sent, put back after an error, suggestions): fit then too
