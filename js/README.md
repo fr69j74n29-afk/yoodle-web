@@ -12,6 +12,8 @@ Since 25 Nov 2026 the app's main code lives here, one file per feature, instead 
 - Roman's newer feature files (`home-services.js`, `yoodi.js`, `support-chat.js`, `swipe-actions.js`) load with `defer` from `<head>`, so they run after all of the above, as before. `index.html` calls into them through guarded hooks (`if (window.yoodiInit) yoodiInit()`).
 - The theme is applied by a one-line script right after `<body>` (dark-mode users don't see a light flash while the files load). `js/theme.js` is the full theme code.
 
+- `chat-photos.js` (25 Dec 2026): photos in job, private, group and support chats. Loads after `new-chats.js`; the chat files call it through guarded `cp…` hooks.
+
 ## Rules for changes
 
 - **Put code in the file for its feature.** New feature → new file (`js/<feature>.js`), loaded before `main.js`. Shared helpers → `core-ui.js`; shared state → `core-state.js`; constants → `core-config.js`.

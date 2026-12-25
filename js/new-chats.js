@@ -123,6 +123,7 @@ async function ncOpen(id,fallback){
   NC.chat={...row};
   if(window.pnClose)pnClose();
   if(window.grClose)grClose();
+  if(window.cpLeave)cpLeave(); // js/chat-photos.js
   activeChatTaskId=null;activeChatPosterId=null;activeChatConvId=null;
   activeChatDoerId=g?null:row.other_id;activeChatOtherName=name;activeChatSafetyTip=true; // doer = the other person: header, report and block use it (a group has none: js/groups.js)
   const modal=document.getElementById('chat-modal');modal.classList.remove('team-chat');modal.classList.add('nc-chat');modal.classList.toggle('gr-chat',g);
@@ -168,24 +169,28 @@ async function ncLoad(quiet,at){
   if(at)NC.chat.last_at=at;
   const pid=_ncPid();
   const msgs=(data||[]).reverse();
+  if(window.cpLoad){await cpLoad(msgs);if(ncChatId()!==id||seq!==_ncLoadSeq)return false;} // photos (js/chat-photos.js)
   if(g){
     if(!await grSet(id,info,msgs)||seq!==_ncLoadSeq)return false;
     if(window.gjSet)gjSet(jobs);
     const end=!quiet||el.scrollHeight-el.scrollTop-el.clientHeight<120||msgs[msgs.length-1]?.sender_id===pid; // reading older messages: don't jump
     el.innerHTML=safetyTipHtml()+(msgs.length?msgs.map((m,i)=>ncMsgHtml(m,m.sender_id===pid,grFrom(m,msgs[i-1],m.sender_id===pid))).join('')+(window.gjRest?gjRest(msgs):''):grEmpty());
     if(end)el.scrollTop=el.scrollHeight;
+    if(window.cpAfter)cpAfter(msgs);
     return true;
   }
   if(window.pnSet)pnSet(plans);
   const rest=window.pnRest?pnRest(msgs):'';
-  el.innerHTML=safetyTipHtml()+(msgs.length||rest?msgs.map(m=>ncMsgHtml(m,m.sender_id===pid)).join('')+rest+(window.pnTip?pnTip(msgs,pid):''):emptyState('💬','Start the conversation','Send a message below'));
+  el.innerHTML=safetyTipHtml()+(msgs.length||rest?msgs.map(m=>ncMsgHtml(m,m.sender_id===pid)).join('')+rest:emptyState('💬','Start the conversation','Send a message below'));
   el.scrollTop=el.scrollHeight;
+  if(window.cpAfter)cpAfter(msgs);
   return true;
 }
 function ncMsgHtml(m,isMe,from){ // from: who wrote it, in a group
   if(m.kind!=='text'&&from!==undefined){const h=window.gjMsgHtml?gjMsgHtml(m,isMe):'';if(h)return h;} // a group
   else if(m.kind!=='text'&&window.pnMsgHtml){const h=pnMsgHtml(m,isMe);if(h)return h;}
   if(m.kind==='system')return `<div style="text-align:center;margin:8px 24px;font-size:12px;line-height:1.4;color:var(--text2);font-weight:600;overflow-wrap:anywhere">${esc(m.body||'')}</div>`; // small, so it doesn't interrupt the conversation
+  const ph=window.cpMsgHtml?cpMsgHtml(m,isMe,from):'';if(ph)return ph;
   return `<div style="display:flex;justify-content:${isMe?'flex-end':'flex-start'};margin-bottom:10px"><div style="max-width:75%;padding:10px 14px;border-radius:${isMe?'18px 18px 4px 18px':'18px 18px 18px 4px'};background:${isMe?'var(--btn-a)':'var(--surface2)'};color:${isMe?'#fff':'var(--text)'};font-size:14px;font-weight:600;line-height:1.4">${from||''}<div style="white-space:pre-wrap;overflow-wrap:anywhere">${linkifyYoodle(esc(m.body||''))}</div><div style="font-size:11.5px;opacity:.6;margin-top:4px;text-align:right">${timeAgo(m.created_at)}</div></div></div>`;
 }
 

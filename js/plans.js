@@ -2,7 +2,7 @@
 // on a card in their chat. Plan: private yoodle-docs repo, ideas/2026-12-23-yoodle-connect-dev-plan.md.
 //
 // How it fits in:
-//  * Only in the new chats (js/new-chats.js), so it follows the same switch. "+ Plan" sits beside the message box.
+//  * Only in the new chats (js/new-chats.js), so it follows the same switch. Plan is in the orange + menu beside the message box.
 //  * The database holds every rule (chat_plan_send / _change / _agree / _decline / _cancel / _done, chat_plans_in): nothing
 //    is booked until both agree, and an agreed plan stays as it is until both agree to a change.
 //  * Every step is a chat message of kind 'handshake' ("🤝 New plan: Clean the gutters, Sat 9 Jan, 10:00 am"). The card is
@@ -15,7 +15,6 @@
 // Classic script, same global scope as the other js/ files. Others call it through guarded hooks (if(window.pnX)…).
 
 var PN={rows:[],busy:false,form:null};
-var PN_TIP='yoodle_plan_tip'; // this device has seen the "Ready to agree?" tip
 var PN_SHAKE='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 7l-2-1.500H6L2 9v7l2.500 1.500L10 21l3-1 7-6"/><path d="M12 7l-3.500 4c1.500 1.500 3.500 1 4.500-.5L20 16l2-1.500V9l-4-3.500h-4z"/></svg>';
 var PN_I={cal:'<path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/>',cash:'<path d="M12 3v18M16.500 7.500C15.500 6.300 13.900 6 12 6c-2.500 0-4 1.200-4 3s1.500 2.500 4 3 4.500 1.200 4.500 3.200S14.500 18 12 18c-2.200 0-3.900-.5-5-2"/>',
   person:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.400 3.600-7 8-7s8 2.600 8 7"/>',pin:'<path d="M12 21s7-6.200 7-11.500A7 7 0 0 0 5 9.500C5 14.800 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.500"/>',
@@ -25,7 +24,6 @@ function _pnIc(k){return `<svg viewBox="0 0 24 24" fill="none" stroke="currentCo
 (function(){
   const s=document.createElement('style');
   s.textContent=`
-#pn-btn{min-height:44px;padding:0 14px;flex-shrink:0;border:none;border-radius:100px;background:var(--surface2);color:var(--lime);font:800 14px 'Nunito',sans-serif;cursor:pointer}
 #chat-modal.nc-chat #chat-input{min-width:0}
 .pn-card{background:var(--surface);border:2px solid var(--border);border-radius:18px;overflow:hidden;margin:12px 0;color:var(--text);font-family:'Nunito',sans-serif}
 .pn-head{display:flex;align-items:center;gap:8px;padding:9px 16px;background:var(--surface2);font-size:15px;font-weight:800;overflow-wrap:anywhere}
@@ -52,8 +50,6 @@ function _pnIc(k){return `<svg viewBox="0 0 24 24" fill="none" stroke="currentCo
 .pn-note{font-size:13.5px;font-weight:700;color:var(--muted);text-align:center;line-height:1.4;margin:0 0 10px}
 .pn-stars{display:flex;gap:4px}
 .pn-stars button{width:44px;height:44px;padding:0;border:none;background:none;font-size:30px;line-height:1;color:var(--muted);cursor:pointer}
-.pn-tip{width:fit-content;max-width:300px;margin:14px 0 4px;padding:12px 14px;border-radius:16px;border:none;background:#2E4A38;color:#fff;font:700 14.5px 'Nunito',sans-serif;line-height:1.4;text-align:left;cursor:pointer;display:block}
-.pn-tip b{display:block;font-weight:800}
 .pn-f{display:flex;flex-direction:column;gap:14px;margin-top:14px}
 .pn-f label.l,.pn-f .l{display:block;font-size:14px;font-weight:800;color:var(--muted);margin-bottom:5px}
 .pn-f input:not([type=checkbox]){width:100%;box-sizing:border-box;height:48px;min-width:0;padding:0 14px;border-radius:12px;border:1.5px solid var(--border);background:var(--surface2);color:var(--text);font:700 16px 'Nunito',sans-serif;-webkit-appearance:none;appearance:none}
@@ -182,21 +178,12 @@ function _pnAnswer(p,w,no){
     +`<div class="pn-two"><button type="button" onclick="pnForm('${q}')">Suggest a change</button><button type="button" class="q" onclick="pnDecline('${q}')">${no}</button></div>`;
 }
 
-// ---------- the first-time tip ----------
-function pnTip(msgs,pid){
-  if(PN.failed||PN.rows.length||!msgs.some(m=>m.sender_id===pid)||!msgs.some(m=>m.sender_id&&m.sender_id!==pid))return '';
-  try{if(localStorage.getItem(PN_TIP))return '';}catch(e){return '';}
-  return `<button type="button" class="pn-tip" onclick="pnTipDone();pnForm()"><b>Ready to agree?</b>Tap Plan to send ${esc(_pnName())} a Handshake.</button>`;
-}
-function pnTipDone(){try{localStorage.setItem(PN_TIP,'1');}catch(e){}document.querySelector('.pn-tip')?.remove();}
-
 // ---------- the form ----------
 // no id: a new plan. With id: "Change" (mine, not answered yet), "Suggest a change" or "Change the plan".
 function pnForm(id){
   if(!ncActive())return;
   const p=id?_pnPlan(id):null,v=p?(p.waiting||p.agreed):null;
   if(id&&!v)return;
-  pnTipDone();
   const n=esc(_pnName()),own=!!(p&&p.status==='proposed'&&p.waiting.mine);
   let date='',time='10:00';
   if(v){date=v.date;time=v.time;}
