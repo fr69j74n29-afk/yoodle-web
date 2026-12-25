@@ -32,7 +32,7 @@ async function loadMessages(){
     ctSetChats(data.filter(isDirect)); // last message + unread for each contact, and the Contacts tab dot
     data=data.filter(t=>!isDirect(t));
   }
-  if(!data.length&&!nc.length){tabShow('messages',el,emptyState('💬','No conversations yet',window.ctSetChats?'Express interest in a job to start messaging. Chats with your contacts are under Contacts.':'Express interest in a job to start messaging'));return;}
+  if(!data.length&&!nc.length){tabShow('messages',el,emptyState('<svg viewBox="0 0 24 24" width="52" height="52" fill="currentColor" aria-hidden="true" style="opacity:.55"><path d="M12 3C6.5 3 2 6.8 2 11.4c0 2.6 1.4 4.9 3.7 6.5-.1 1.2-.6 2.3-1.5 3.1 1.9 0 3.7-.7 5-1.7.9.2 1.8.3 2.8.3 5.5 0 10-3.7 10-8.2C22 6.8 17.5 3 12 3z"/></svg>','No messages yet','New messages will show up here.'));return;}
 
   const rows=data.map(t=>{
     const isPoster=t.poster_id===pid;
