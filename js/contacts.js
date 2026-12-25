@@ -2,8 +2,8 @@
 // Plan: private yoodle-docs repo, ideas/2026-12-23-yoodle-connect-dev-plan.md, Milestone 2.
 //
 // How it fits in:
-//  * No tabs (Roman): a "Contacts" button at the top left of Messages opens Contacts as its own screen
-//    (#app-contacts) with a back button. The red count on the button = people who want to connect.
+//  * No tabs (Roman): a "Contacts and groups" row above the chats in Messages opens Contacts as its own screen
+//    (#app-contacts) with a back button. The red count on the row = people who want to connect.
 //  * Shown only where the new chats are on (NC.on, js/new-chats.js: the switch, test accounts, admins). When off, the icon
 //    stays hidden and nothing is called.
 //  * Everything goes through database functions (my_contacts, contact_respond, contact_set_consent, contact_set_note,
@@ -22,9 +22,12 @@ var CT_ACTIVE={today:'Active today',week:'Active this week',month:'Active this m
 (function(){ // styles live here so index.html stays small
   const s=document.createElement('style');
   s.textContent=`
-.ct-btn{position:relative}
-.ct-btn:not(.on){display:none}
-.vw-btn.ct-btn{gap:7px;padding:0 15px;font-size:15px;font-weight:800}
+.ct-btn{display:none;align-items:center;gap:12px;width:100%;min-height:54px;margin-bottom:14px;padding:8px 16px;border:1.5px solid var(--btn-a);border-radius:14px;background:var(--surface);color:var(--text);font:800 16px 'Nunito',sans-serif;text-align:left;cursor:pointer}
+.ct-btn.on{display:flex}
+.ct-btn svg{width:22px;height:22px;flex:none;color:var(--btn-a)}
+.ct-btn .ct-btn-go{width:18px;height:18px;color:var(--muted)}
+.ct-btn-t{flex:1;min-width:0}
+.ct-btn .nt-badge{position:static;flex:none}
 .ct-head{display:flex;align-items:center;gap:12px;margin-bottom:20px}
 .ct-back{width:44px;height:44px;flex-shrink:0;border:none;border-radius:50%;background:var(--surface2);color:var(--text);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
 .ct-back svg{width:20px;height:20px}
@@ -97,7 +100,7 @@ function ctBadge(){
   const n=CT.rows.filter(r=>r.state==='incoming').length,c=document.getElementById('ct-badge');
   c.textContent=n>9?'9+':n;c.style.display=n?'block':'none';
   _setMessageBadge(_msgUnread); // redraw the Messages tab dot
-  b.setAttribute('aria-label',n?`Contacts, ${n} ${n===1?'person wants':'people want'} to connect`:'Contacts');
+  b.setAttribute('aria-label',n?`Contacts and groups, ${n} ${n===1?'person wants':'people want'} to connect`:'Contacts and groups');
 }
 
 // ---------- the screen ----------
