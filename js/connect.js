@@ -133,7 +133,7 @@ function cnSheet(label,html){
 }
 
 // ---------- 3. invitation link ----------
-function cnInviteBtn(short){return`<button type="button" class="ct-act main"${short?' aria-label="Invite contact"':''} onclick="cnInvite(this)">${CN_SHARE}${short?'Invite':'Invite contact'}</button>`;} // at the top of Contacts, next to Create group
+function cnInviteBtn(){return`<button type="button" class="ct-act main" onclick="cnInvite(this)">${CN_SHARE}Send invite</button>`;} // at the top of Contacts, next to Create group
 // Own path (connect/index.html), so an iPhone with Yoodle 1.2 or newer opens it right in the app: /.well-known/apple-app-site-association.
 // Staging hands out staging links, so an invitation can be tried before it's live; those always open in the browser.
 function _cnUrl(d){return(IS_STAGING?AUTH_RETURN:'https://yoodle.ca/')+'connect/?c='+d.token;}

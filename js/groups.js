@@ -101,7 +101,7 @@ async function grOpenFromLink(id){
 }
 
 // ---------- make a group, add people ----------
-function grNewBtn(short){return `<button type="button" class="ct-act"${short?' aria-label="Create group"':''} onclick="grNew()">${GR_ICON}${short?'Group':'Create group'}</button>`;}
+function grNewBtn(){return `<button type="button" class="ct-act" onclick="grNew()">${GR_ICON}Create group</button>`;}
 // Contacts: my groups, above the people. A tap opens the group's chat.
 function grContacts(){
   const g=window.NC&&NC.on?NC.rows.filter(c=>c.kind==='group'&&!(window.tmIs&&tmIs(c.chat_id))).sort((a,b)=>String(a.name).localeCompare(String(b.name))):[];

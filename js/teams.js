@@ -18,7 +18,8 @@ var TM={on:false,owner:null,rows:[],loaded:false,at:0,seq:0};
 (function(){
   const s=document.createElement('style');
   s.textContent=`
-.ct-acts.three .ct-act{flex-direction:column;gap:4px;min-height:64px}
+.ct-acts.three{gap:8px}
+.ct-acts.three .ct-act{flex-direction:column;gap:4px;min-height:68px;padding:8px 4px}
 .tm-n{display:inline-block;min-width:22px;box-sizing:border-box;margin-left:4px;padding:2px 7px;border-radius:100px;background:var(--lime);color:#fff;font-size:12px;font-weight:800;text-align:center;vertical-align:1px}
 #tm-prof{display:contents}
 .ct-who>.tm-go{flex:none;color:var(--muted);font-size:18px;font-weight:800}
@@ -60,11 +61,11 @@ async function tmLoad(){
 function tmStale(){if(Date.now()-TM.at>15000)tmLoad();}
 function tmReset(){TM.on=false;TM.owner=null;TM.rows=[];TM.loaded=false;TM.at=0;TM.seq++;tmProfile();_tmPut('');} // signed out (js/new-chats.js ncReset)
 
-// ---------- Profile: "My Teams (3)" or "Start a team" ----------
+// ---------- Profile: "My Teams (3)" or "Create a team" ----------
 function _tmBtn(){
   if(!_tmOn()||!TM.loaded)return'';
   const n=TM.rows.length;
-  return `<button type="button" class="pf-btn sec" onclick="${n?'tmOpen()':'tmNew()'}">${n?`My Teams <span class="tm-n">${n}</span>`:'Start a team'} ›</button>`;
+  return `<button type="button" class="pf-btn sec" onclick="${n?'tmOpen()':'tmNew()'}">${n?`My Teams <span class="tm-n">${n}</span>`:'Create a team'} ›</button>`;
 }
 function tmProfileBtn(){return `<div id="tm-prof">${_tmBtn()}</div>`;} // js/helper-profile.js, under My Fixed-Price Services
 function tmProfile(){const e=document.getElementById('tm-prof');if(e)e.innerHTML=_tmBtn();}
@@ -90,13 +91,13 @@ function _tmRows(){
 }
 function tmRender(){
   _tmPut((_tmRows()||emptyState('👥','No teams yet','Work with people you know, and let neighbours find you together.'))
-    +`<button type="button" class="btn-primary" onclick="tmNew()">${TM.rows.length?'Start another team':'Start a team'}</button><p class="ct-foot" style="margin-top:14px">Teams are public. Tap a team to open its chat. Tap the people there to add someone, change the team or leave.</p>`);
+    +`<button type="button" class="btn-primary" onclick="tmNew()">${TM.rows.length?'Create another team':'Create a team'}</button><p class="ct-foot" style="margin-top:14px">Teams are public. Tap a team to open its chat. Tap the people there to add someone, change the team or leave.</p>`);
 }
 function tmChat(id){const t=_tmRow(id);if(t)ncOpen(id,{chat_id:id,kind:'group',name:t.name});}
 
 // ---------- Contacts (js/contacts.js) ----------
 function tmContacts(){return _tmOn()&&TM.rows.length?`<div class="ct-sec"><h2 class="ct-h">Your teams, public</h2>${_tmRows()}</div>`:'';}
-function tmNewBtn(){return `<button type="button" class="ct-act" aria-label="Start a team" onclick="tmNew()">${GR_ICON}Team</button>`;}
+function tmNewBtn(){return `<button type="button" class="ct-act" onclick="tmNew()">${GR_ICON}Create team</button>`;}
 
 // ---------- start a team ----------
 function _tmWorks(now){return `<option value="">Choose</option>`+YS_FALLBACK_CATS.map(c=>`<option${c.name===now?' selected':''}>${esc(c.name)}</option>`).join('');}
