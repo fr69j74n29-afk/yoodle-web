@@ -89,7 +89,7 @@ async function loadMyJobs(){
   // render help_offer tasks (direct contacts where I'm the helper)
   const hoCards=helpOfferTasks.map(j=>{
     const color=CAT_COLOR['other']||'#3D6B50';
-    const posterName=j.profiles?.name||'Neighbour';
+    const posterName=j.profiles?.name||'Neighbour',title=askTitle(j.title,j.poster_id,posterName);
     return `<div class="job-card" style="--jc:${color};cursor:default;overflow:visible">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
         <span style="color:var(--teal);font-size:13.5px;font-weight:800">Help Request</span>
@@ -100,10 +100,10 @@ async function loadMyJobs(){
           </div>
         </div>
       </div>
-      <div class="jc-top"><div class="jc-title">${esc(j.title)}</div></div>
+      <div class="jc-top"><div class="jc-title">${esc(title)}</div></div>
       <div class="jc-desc">${esc(j.description||'')}</div>
       <div style="display:flex;gap:8px;margin-top:10px">
-        <button onclick="event.stopPropagation();openChat('${j.id}','${escJs(j.title)}','${escJs(posterName)}','${j.poster_id}','${j.poster_id}','${j.profiles?.rating||''}')" style="flex:1;padding:11px;border-radius:var(--radius-sm);background:var(--surface2);border:1.5px solid var(--border);color:var(--text);font-family:'Nunito',sans-serif;font-size:14px;font-weight:800;cursor:pointer">Chat</button>
+        <button onclick="event.stopPropagation();openChat('${j.id}','${escJs(title)}','${escJs(posterName)}','${j.poster_id}','${j.poster_id}','${j.profiles?.rating||''}')" style="flex:1;padding:11px;border-radius:var(--radius-sm);background:var(--surface2);border:1.5px solid var(--border);color:var(--text);font-family:'Nunito',sans-serif;font-size:14px;font-weight:800;cursor:pointer">Chat</button>
       </div>
     </div>`;
   }).join('');
