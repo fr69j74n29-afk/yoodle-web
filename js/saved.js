@@ -2,7 +2,8 @@
 //
 // How it fits in:
 //  * The Share button on a job (js/job-detail.js) and on a helper or Pro (js/share.js) opens one card: "Share outside Yoodle" (the phone's own
-//    share sheet, as before) and "Save for later". Your own job or profile, or no answer from the database: straight to sharing outside.
+//    share sheet, as before), "Save for later" (not for your own), and the people, groups and teams to send it to (js/share-card.js).
+//    With only sharing outside left, there's no card: straight to the phone's share sheet.
 //  * Saved is private: only the person who saved something sees it, and nobody is told. Table saved_items, own rows only.
 //  * The ids come with the switches when the app opens (my_switches(), js/session.js), so the map can mark them without another call.
 //  * Shown in three places: a small bookmark at the top left of the pin (js/map-pins.js; the only corner no other mark uses), the same
@@ -77,22 +78,28 @@ function _svSheet(h){
   if(!el){
     el=document.createElement('div');el.className='modal-ov';el.id='sv-sheet';el.style.zIndex=1150;
     el.onclick=e=>{if(e.target===el||e.target.closest('.ct-x button'))closeOv('sv-sheet');};
-    el.innerHTML='<div class="modal-sheet" role="dialog" aria-modal="true" aria-label="Share"><div class="modal-handle"></div><div class="ct-x"><button type="button" class="x-btn" aria-label="Close">✕</button></div><div id="sv-body"></div></div>';
+    el.innerHTML='<div class="modal-sheet" role="dialog" aria-modal="true" aria-label="Save or share"><div class="modal-handle"></div><div class="ct-x"><button type="button" class="x-btn" aria-label="Close">✕</button></div><div id="sv-body"></div></div>';
     document.getElementById('op-modal').after(el);
   }
   document.getElementById('sv-body').innerHTML=h;
   openOv('sv-sheet');
 }
+// The button that opens it: "Save or share", or "Share" when there's nothing to save (my own, or not signed in)
+function svLabel(id,who){const b=document.getElementById(id);if(b)b.textContent=SV.on&&me&&who!==(myProfileId||me.id)?'Save or share':'Share';}
 // true: the card is open. false: share outside right away.
 function svShare(kind,x,out){
-  const pid=me&&(myProfileId||me.id);
-  if(!SV.on||!pid||(kind==='job'?x.poster_id:x.id)===pid||(kind==='job'&&x.status==='offered'))return false;
-  SV.item={kind,id:x.id,out};
+  const pid=me&&(myProfileId||me.id),who=kind==='job'?x.poster_id:x.id;
+  if(!pid||(kind==='job'&&x.status==='offered'))return false;
+  const save=SV.on&&who!==pid,send=!!window.shOn&&shOn(who); // send: js/share-card.js
+  if(!save&&!send)return false;
+  const name=kind==='job'?x.title:x.name,item=SV.item={kind,id:x.id,out,name,not:who,
+    url:'https://yoodle.ca/'+(kind==='job'?'job.html?job='+x.id:x.pro?`?helper=${x.id}&s=pro`:'helpers/'+x.id)};
   const on=svHas(x.id),o=(ic,t,s,fn)=>`<button type="button" class="pn-opt" onclick="${fn}">${ic}<span>${t}<small>${s}</small></span></button>`;
-  _svSheet(`<div class="modal-title">Share</div><div class="sv-what">${kind==='job'?_svJobPic(x)+`<span><b>${esc(x.title)}</b><small>${esc(_svJobSub(x))}</small></span>`
-    :avatarCircle(x.name,null,'44px','18px')+`<span><b>${esc(x.name)}</b><small>${esc(x.sub)}</small></span>`}</div>`
+  _svSheet(`<div class="modal-title">${save?'Save or share':'Share'}</div><div class="sv-what">${kind==='job'?_svJobPic(x)+`<span><b>${esc(name)}</b><small>${esc(_svJobSub(x))}</small></span>`
+    :avatarCircle(name,null,'44px','18px')+`<span><b>${esc(name)}</b><small>${esc(x.sub)}</small></span>`}</div>`
+    +(send?shOpenRow(item):'')+'<div id="sv-opts">'
     +o(SV_OUT,'Share outside Yoodle',navigator.share?'Text, WhatsApp, email and more':'Copy the link','svOut()')
-    +o(on?SV_MARK:SV_LINE,on?'Remove from Saved':'Save for later',on?'It’s in your Activity now':'Only you see it, in Activity','svTap()'));
+    +(save?o(on?SV_MARK:SV_LINE,on?'Remove from Saved':'Save for later',on?'It’s in your Activity now':'Only you see it, in Activity','svTap()'):'')+'</div>');
   return true;
 }
 function svOut(){const i=SV.item;closeOv('sv-sheet');if(i)i.out();}

@@ -58,7 +58,7 @@ async function shareMyHelperPage(d){
 function shareOtherHelperPage(){
   const d=window._opShare;if(!d)return;
   const sub=d.pro?d.pro.business||(d.pro.trades||[]).map(k=>proTrade(k).label).join(', '):[(d.categories||[]).slice(0,3).join(', '),helperShareArea(d.address||'').replace(/^my area$/,'')].filter(Boolean).join(', ');
-  if(!(window.svShare&&svShare('helper',{id:d.id,name:window._opName,sub},shareOtherHelperOut)))shareOtherHelperOut(); // the Share card (js/saved.js)
+  if(!(window.svShare&&svShare('helper',{id:d.id,name:window._opName,sub,pro:!!d.pro},shareOtherHelperOut)))shareOtherHelperOut(); // the Share card (js/saved.js)
 }
 async function shareOtherHelperOut(){
   const d=window._opShare;

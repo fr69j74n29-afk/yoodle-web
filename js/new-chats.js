@@ -75,7 +75,7 @@ function ncSig(rows){return (rows||[]).map(c=>'|nc'+c.chat_id+':'+(c.last_at||''
 // One row, same look as a job chat. data-chat (not data-conv): its swipe action is Delete (ncSwipe), not the job actions.
 function ncRowHtml(c){
   const un=c.has_unread===true,name=c.name||'Someone',g=c.kind==='group';
-  const preview=c.last_body?(g&&c.last_kind==='system'?'':c.last_sender_id===_ncPid()?'You: ':g&&c.last_sender_name?c.last_sender_name+': ':'')+c.last_body:'Say hello';
+  const preview=c.last_body?(g&&c.last_kind==='system'?'':c.last_sender_id===_ncPid()?'You: ':g&&c.last_sender_name?c.last_sender_name+': ':'')+(window.shPreview?shPreview(c.last_body):c.last_body):'Say hello';
   return `<div class="conv-row" style="${un?'background:rgba(236,72,153,.08);border-color:rgba(236,72,153,.3)':''}" data-chat="${esc(c.chat_id)}" onclick="ncOpen('${escJs(c.chat_id)}')">
       ${g?grIcon('28px',_grIsTeam(c.chat_id)):avatarCircle(name,null,'28px','12px')}
       <div class="conv-body">
@@ -180,6 +180,7 @@ async function ncLoad(quiet,at){
     el.innerHTML=safetyTipHtml()+(msgs.length?msgs.map((m,i)=>ncMsgHtml(m,m.sender_id===pid,grFrom(m,msgs[i-1],m.sender_id===pid))).join('')+(window.gjRest?gjRest(msgs):''):grEmpty());
     if(end)el.scrollTop=el.scrollHeight;
     if(window.cpAfter)cpAfter(msgs);
+    if(window.shAfter)shAfter();
     return true;
   }
   if(window.pnSet)pnSet(plans);
@@ -187,6 +188,7 @@ async function ncLoad(quiet,at){
   el.innerHTML=safetyTipHtml()+(msgs.length||rest?msgs.map(m=>ncMsgHtml(m,m.sender_id===pid)).join('')+rest:emptyState('💬','Start the conversation','Send a message below'));
   el.scrollTop=el.scrollHeight;
   if(window.cpAfter)cpAfter(msgs);
+    if(window.shAfter)shAfter();
   return true;
 }
 function ncMsgHtml(m,isMe,from){ // from: who wrote it, in a group
@@ -194,6 +196,10 @@ function ncMsgHtml(m,isMe,from){ // from: who wrote it, in a group
   else if(m.kind!=='text'&&window.pnMsgHtml){const h=pnMsgHtml(m,isMe);if(h)return h;}
   if(m.kind==='system')return `<div style="text-align:center;margin:8px 24px;font-size:12px;line-height:1.4;color:var(--text2);font-weight:600;overflow-wrap:anywhere">${esc(m.body||'')}</div>`; // small, so it doesn't interrupt the conversation
   const ph=window.cpMsgHtml?cpMsgHtml(m,isMe,from):'';if(ph)return ph;
+  const sh=window.shSplit?shSplit(m.body):null;if(sh)return shHtml(sh,isMe,from,m.created_at)+(sh.text?_ncBubble({...m,body:sh.text},isMe):''); // a job or helper someone sent (js/share-card.js)
+  return _ncBubble(m,isMe,from);
+}
+function _ncBubble(m,isMe,from){
   return `<div style="display:flex;justify-content:${isMe?'flex-end':'flex-start'};margin-bottom:10px"><div style="max-width:75%;padding:10px 14px;border-radius:${isMe?'18px 18px 4px 18px':'18px 18px 18px 4px'};background:${isMe?'var(--btn-a)':'var(--surface2)'};color:${isMe?'#fff':'var(--text)'};font-size:14px;font-weight:600;line-height:1.4">${from||''}<div style="white-space:pre-wrap;overflow-wrap:anywhere">${linkifyYoodle(esc(m.body||''))}</div><div style="font-size:11.5px;opacity:.6;margin-top:4px;text-align:right">${timeAgo(m.created_at)}</div></div></div>`;
 }
 
