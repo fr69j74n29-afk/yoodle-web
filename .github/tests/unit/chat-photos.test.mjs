@@ -54,6 +54,29 @@ test('group: no answer about my contacts means not shown', async () => {
   assert.match(html(yd), /cp-hide/);
 });
 
+test('group: after a failed answer, Show photos from one person brings my contacts\' photos back too', async () => {
+  const answers = { ...rows, chat_photo_from: { error: { message: 'offline' } } };
+  const { yd } = app(answers);
+  await yd.cpLoad([MSG]);
+  answers.chat_photo_from = { data: ['sam', 'ana'] };
+  await yd.cpShow({ dataset: { by: 'sam' } });
+  await yd.cpLoad([MSG]); // the reload cpShow() asks for
+  assert.ok(yd['CP.from.g.has("ana")']);
+  assert.match(html(yd), /class="cp-ph"/);
+});
+
+test('a photo an admin removed is gone the next time the chat loads', async () => {
+  const answers = { ...rows, chat_photo_from: { data: ['sam'] } };
+  const { yd } = app(answers);
+  await yd.cpLoad([MSG]);
+  yd['CP.urls["sam/chat/g/1.jpg"]="blob:x"'];
+  assert.match(html(yd), /class="cp-ph"/);
+  answers.chat_photos = { data: [{ ...PHOTO, chat_message_id: 'm1', deleted_at: '2026-12-26T12:00:00Z' }] };
+  await yd.cpLoad([MSG]);
+  assert.match(html(yd), /Photo deleted/);
+  assert.equal(yd['Object.keys(CP.urls).length'], 0);
+});
+
 test('private chat: shown right away, nothing asked about contacts', async () => {
   const { yd, calls } = app(rows);
   yd['grActive=()=>false'];

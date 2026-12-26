@@ -113,7 +113,8 @@ function _cpAsks(t,sender){return t.kind==='job'?!CP.shown[t.id]:_cpGroup()&&!CP
 // Asks nothing when there's no photo message. Never fails: without an answer the text is shown.
 async function cpLoad(msgs){
   const t=_cpThread();if(!CP.on||!t||!msgs.some(m=>(m.body||'').startsWith(CP_MARK)))return;
-  const ids=msgs.filter(m=>(m.body||'').startsWith(CP_MARK)&&!(m.id in CP.rows)).map(m=>m.id),col=t.kind==='job'?'message_id':'chat_message_id',who=CP.owner,asks=[];
+  // Known photos are asked again each time: an admin may have removed one since (deleted_at)
+  const ids=msgs.filter(m=>(m.body||'').startsWith(CP_MARK)&&(!(m.id in CP.rows)||(CP.rows[m.id]&&!CP.rows[m.id].deleted_at))).map(m=>m.id),col=t.kind==='job'?'message_id':'chat_message_id',who=CP.owner,asks=[];
   for(let i=0;i<ids.length;i+=100)asks.push(sb.from('chat_photos').select('id,sender_id,path,width,height,deleted_at,'+col).in(col,ids.slice(i,i+100)));
   const view=t.kind==='job'&&!CP.shown[t.id]?sb.from('chat_photo_views').select('conversation_id').eq('conversation_id',t.id).maybeSingle():null;
   const from=_cpGroup()&&!CP.from[t.id]?sb.rpc('chat_photo_from',{p_chat:t.id}):null;
@@ -126,7 +127,7 @@ async function cpLoad(msgs){
     if(f&&!f.error)CP.from[t.id]=new Set(f.data||[]); // no answer: they stay hidden behind the button
     if(h&&!h.error)CP.hid=new Set((h.data||[]).map(r=>r.photo_id));
     if(rs.some(r=>r.error))return;
-    rs.forEach(r=>r.data.forEach(p=>{CP.rows[p[col]]=p;}));
+    rs.forEach(r=>r.data.forEach(p=>{CP.rows[p[col]]=p;if(p.deleted_at)_cpForget(p.path);}));
     ids.forEach(id=>{if(!(id in CP.rows))CP.rows[id]=null;}); // someone typed "📷" themselves
   }catch(e){console.warn('photos',e);}
 }
@@ -161,6 +162,7 @@ function cpAfter(msgs){
   const io=CP.io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){io.unobserve(e.target);_cpFill(e.target);}}),{root:el,rootMargin:'400px'});
   todo.forEach(b=>io.observe(b));
 }
+function _cpForget(path){if(CP.urls[path]){URL.revokeObjectURL(CP.urls[path]);delete CP.urls[path];}} // the downloaded picture
 async function _cpFill(b){
   const p=CP.rows[b.dataset.cp],who=CP.owner;if(!p)return;
   b.textContent='';
@@ -179,7 +181,8 @@ async function cpShow(btn){
   btn.disabled=false;
   if(r.error)return toast('❌ '+(r.error.message||'Check your connection and try again'));
   if(_cpThread()?.id!==t.id){if(!grp)CP.shown[t.id]=true;return;} // another chat was opened meanwhile
-  if(grp)(CP.from[t.id]||(CP.from[t.id]=new Set())).add(by);else CP.shown[t.id]=true;
+  if(!grp)CP.shown[t.id]=true;
+  else CP.from[t.id]?.add(by); // no list yet (it couldn't be loaded): cpLoad() asks for all of it, or my contacts' photos would stay hidden
   loadChatMessages(true);
 }
 
@@ -197,7 +200,7 @@ function cpReport(b){
 function cpReported(id){
   if(CP.hid)CP.hid.add(id);
   const p=Object.values(CP.rows).find(x=>x&&x.id===id);
-  if(p&&CP.urls[p.path]){URL.revokeObjectURL(CP.urls[p.path]);delete CP.urls[p.path];}
+  if(p)_cpForget(p.path);
   if(_cpThread()&&document.getElementById('chat-modal')?.classList.contains('open'))loadChatMessages(true);
 }
 
