@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Partner training | Yoodle</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="description" content="For Yoodle members. Sign in to read this page.">
+<meta property="og:title" content="Yoodle partner training">
+<meta property="og:description" content="For Yoodle members. Sign in to read this page.">
+<link rel="icon" href="/favicon.ico">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0"></script>
+<style>
+:root{--bg:#F5F4EF;--card:#fff;--line:#D4D6CD;--text:#1E2620;--soft:#4A5A4E;--green:#2E7D52;--tint:#E8EFE7}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font:400 17px/1.6 'Nunito',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+.wrap{max-width:720px;margin:0 auto;padding:0 20px}
+header{border-bottom:1px solid var(--line);background:var(--card)}
+header .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;height:64px}
+.wm{font-family:'Fredoka One',cursive;font-size:28px;line-height:1;text-decoration:none;color:var(--green)}
+.link{background:none;border:0;font:700 15px 'Nunito',sans-serif;color:var(--soft);text-decoration:underline;text-underline-offset:3px;cursor:pointer;padding:10px 0}
+main{padding:36px 0 64px}
+h1{font-family:'Fredoka One',cursive;font-weight:400;font-size:clamp(30px,6vw,42px);line-height:1.15;margin-bottom:14px;text-wrap:balance}
+h2{font-size:22px;font-weight:800;line-height:1.3;margin:38px 0 10px}
+p+p{margin-top:12px}
+.eyebrow{font-weight:800;color:var(--green);margin-bottom:8px}
+.lead{font-size:19px;color:var(--soft)}
+.soon{background:var(--tint);border-radius:12px;padding:16px 18px;margin-top:24px}
+#body ol,#body ul{padding-left:24px}
+#body li{margin:8px 0;padding-left:4px}
+#body li::marker{color:var(--green);font-weight:800}
+.tbl{overflow-x:auto;margin:14px 0;background:var(--card);border:1px solid var(--line);border-radius:12px}
+table{border-collapse:collapse;width:100%;font-size:16px}
+th,td{text-align:left;padding:11px 14px;border-top:1px solid var(--line);vertical-align:top}
+thead th{border-top:0;font-weight:800}
+td:nth-child(n+2){font-weight:700}
+.end{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px;margin-top:40px}
+.end h2{margin-top:0}
+.box{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:24px;max-width:440px;margin:0 auto}
+.box h1{font-size:28px}
+.box>*+*{margin-top:12px}
+.btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:50px;border-radius:12px;border:1px solid var(--green);background:var(--green);color:#fff;font:800 16px 'Nunito',sans-serif;cursor:pointer;text-decoration:none;padding:10px 16px}
+.btn.out{background:var(--card);color:var(--text);border-color:var(--line)}
+.btn:disabled{opacity:.6;cursor:default}
+.end .btn{margin-top:14px;max-width:340px}
+label{font-weight:700;display:block;margin-bottom:6px}
+input{width:100%;min-height:50px;font:400 17px 'Nunito',sans-serif;color:var(--text);background:#fff;border:1px solid #8A9A8C;border-radius:12px;padding:10px 14px;margin-bottom:12px}
+.or{text-align:center;color:var(--soft)}
+.small{font-size:15px;color:var(--soft)}
+.err{color:#A3261B;font-weight:700}
+h3{font-size:18px;font-weight:800;margin:24px 0 8px}
+blockquote{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:12px 0}
+.where{font-weight:800;color:var(--green)}
+progress{appearance:none;-webkit-appearance:none;width:100%;height:8px;border:0;border-radius:8px;background:var(--line);overflow:hidden;margin:8px 0 26px;display:block}
+progress::-webkit-progress-bar{background:var(--line)}
+progress::-webkit-progress-value{background:var(--green)}
+progress::-moz-progress-bar{background:var(--green)}
+#title{outline:none;font-size:clamp(28px,5.5vw,36px)}
+.check{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;margin-top:30px}
+.check::before{content:"Try it";font-weight:800;color:var(--green)}
+.check>p:first-of-type{font-weight:800;font-size:18px;margin-bottom:12px}
+.opt{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;text-align:left;background:var(--card);color:var(--text);border:1.5px solid #8A9A8C;border-radius:12px;font:600 16px/1.4 'Nunito',sans-serif;padding:12px 14px;margin-top:10px;cursor:pointer}
+.opt:hover:not(:disabled){border-color:var(--green)}
+.opt[aria-pressed=true]{border-color:var(--green);background:var(--tint)}
+.opt.good{border-color:var(--green);background:var(--tint)}
+.opt.bad{border-color:#A3261B;background:#FBEDEB}
+.opt:disabled{color:var(--text);opacity:1;cursor:default}
+.why{margin-top:14px}
+.nav{display:flex;gap:12px;margin-top:32px}
+.nav .btn{flex:1}.nav .btn.out{flex:0 0 auto;width:auto;min-width:110px}
+.result{font:400 48px/1 'Fredoka One',cursive;color:var(--green);margin:14px 0}
+[hidden]{display:none!important}
+:focus-visible{outline:3px solid #7FB394;outline-offset:2px}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <a class="wm" href="/" aria-label="Yoodle home">yoodle</a>
+  <button class="link" id="signout" type="button" hidden>Sign out</button>
+</div></header>
+<main><div class="wrap">
+
+<p id="v-loading" role="status">Loading…</p>
+
+<section id="v-out" class="box" hidden>
+  <h1>For Yoodle members</h1>
+  <p>Sign in with your Yoodle account to start the partner training.</p>
+  <button class="btn out" id="google" type="button"><svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.9 1.2 8 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.9 1.2 8 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>Continue with Google</button>
+  <p class="or">or</p>
+  <form id="f-email"><label for="email">Email</label><input id="email" type="email" autocomplete="email" required><button class="btn" id="b-email">Email me a sign-in code</button></form>
+  <form id="f-code" hidden><p>We sent a 6-digit code to <b id="addr"></b>.</p><label for="code" style="margin-top:12px">Code</label><input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required><button class="btn" id="b-code">Sign in</button><button class="link" id="again" type="button">Use a different email</button></form>
+  <p class="err" id="err" role="alert" hidden></p>
+  <p class="small">Not a member yet? <a href="/">Join free on yoodle.ca</a>, then open this link again.</p>
+</section>
+
+<section id="v-note" class="box" hidden><h1 id="n-title"></h1><p id="n-text"></p><a class="btn" id="n-link" href="/"></a></section>
+
+<article id="v-page" hidden>
+  <p class="where" id="where"></p>
+  <progress id="bar" max="100" value="0" aria-label="Training progress"></progress>
+  <h1 id="title" tabindex="-1"></h1>
+  <div id="body"></div>
+  <p class="err" id="t-err" role="alert" hidden></p>
+  <div class="nav"><button class="btn out" id="back" type="button">Back</button><button class="btn" id="next" type="button"></button></div>
+</article>
+
+</div></main>
+<script>
+// yoodle.ca/partners-training (26 Dec 2026): lessons and a test for sales partner candidates. This code is public, so the lessons
+// (public.member_pages, slug partner-training), the test questions and the answers (public.training_questions) stay in the database.
+// submit_partner_training() marks the test; the right answers are never sent to the page. "Try it" questions are practice only.
+(function () {
+  const $ = id => document.getElementById(id);
+  const sb = window.supabase.createClient('https://pyzugtltkbpcxvokdmps.supabase.co', 'sb_publishable_9qnjqRwusYBArg79bBv81w_kauJZPBZ', { auth: { flowType: 'pkce', detectSessionInUrl: true } });
+  const HERE = location.origin + location.pathname;
+  const show = v => ['loading', 'out', 'note', 'page'].forEach(x => { $('v-' + x).hidden = x !== v; });
+  const err = t => { $('err').textContent = t || ''; $('err').hidden = !t; };
+  const note = (title, text, label, href) => { $('n-title').textContent = title; $('n-text').textContent = text; $('n-link').textContent = label; $('n-link').href = href; show('note'); };
+  let turn = 0, T = null;
+  const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  const terr = t => { $('t-err').textContent = t || ''; $('t-err').hidden = !t; };
+  function screen(where, title, pct, back, label, next, quiet) {
+    terr(); $('where').textContent = where; $('title').textContent = title; $('bar').value = pct; $('bar').hidden = pct == null;
+    $('back').hidden = !back; $('back').textContent = 'Back'; $('back').onclick = back; $('next').hidden = !label; $('next').textContent = label || ''; $('next').disabled = false; $('next').onclick = next;
+    window.scrollTo(0, 0); if (!quiet) $('title').focus({ preventScroll: true });
+  }
+  const total = () => T.lessons.length + T.qs.length + 1;
+  // Lessons, then a start screen for the test
+  function step(i, quiet) {
+    const n = T.lessons.length;
+    try { localStorage.setItem(T.key, i); } catch (e) {}
+    if (i >= n) {
+      $('body').replaceChildren(el('p', 'lead', T.qs.length + ' questions, one at a time. You need ' + T.mark + ' right to pass. You can go back and change an answer before you send it.'), el('p', '', 'Not there on the first try? Read the lessons again and retake it. You have 5 tries a day.'));
+      return screen('Final test', 'Ready for the test?', n / total() * 100, () => step(n - 1), 'Start the test', () => ask(0), quiet);
+    }
+    $('body').replaceChildren(T.lessons[i]);
+    T.lessons[i].querySelectorAll('.check').forEach(practice);
+    screen('Lesson ' + (i + 1) + ' of ' + n, T.lessons[i].dataset.title, i / total() * 100, i ? () => step(i - 1) : null, i === n - 1 ? 'Go to the test' : 'Next lesson', () => step(i + 1), quiet);
+  }
+  // Practice question: try until it's right
+  function practice(box) {
+    const why = box.querySelector('.why'); why.setAttribute('role', 'status');
+    if (!why.dataset.text) { why.dataset.text = why.textContent; why.textContent = ''; }
+    box.querySelectorAll('button').forEach((b, i) => {
+      b.classList.add('opt');
+      b.onclick = () => {
+        const good = i + 1 === Number(box.dataset.answer);
+        b.classList.add(good ? 'good' : 'bad'); why.hidden = false;
+        why.textContent = good ? 'That\'s right. ' + why.dataset.text : 'Not quite. Try another answer.';
+        if (good) box.querySelectorAll('button').forEach(x => { x.disabled = true; }); else b.disabled = true;
+      };
+    });
+  }
+  function ask(i) {
+    const q = T.qs[i], group = el('div'); group.setAttribute('role', 'group'); group.setAttribute('aria-labelledby', 'title');
+    q.order.forEach(o => {
+      const b = el('button', 'opt', q.options[o]); b.type = 'button'; b.setAttribute('aria-pressed', T.ans[q.id] === o + 1);
+      b.onclick = () => { T.ans[q.id] = o + 1; terr(); group.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); };
+      group.append(b);
+    });
+    $('body').replaceChildren(group);
+    const last = i === T.qs.length - 1;
+    screen('Question ' + (i + 1) + ' of ' + T.qs.length, q.prompt, (T.lessons.length + 1 + i) / total() * 100, () => i ? ask(i - 1) : step(T.lessons.length), last ? 'Finish the test' : 'Next question', () => {
+      if (!T.ans[q.id]) return terr('Choose an answer first.');
+      if (last) send(); else ask(i + 1);
+    });
+  }
+  async function send() {
+    const mine = turn; $('next').disabled = true; $('next').textContent = 'Checking…';
+    const { data, error } = await sb.rpc('submit_partner_training', { p_answers: T.ans });
+    if (mine !== turn) return;
+    if (error || !data) { $('next').disabled = false; $('next').textContent = 'Finish the test'; return terr("We couldn't check your test. Your answers are still here. Please try again."); }
+    if (data.passed) return done(new Date(), data);
+    if (data.wait) { $('body').replaceChildren(el('p', 'lead', "You've used today's 5 tries. Read the lessons again and come back tomorrow.")); return screen('Final test', "That's all for today", null, null, 'Read the lessons', () => step(0)); }
+    const list = el('ul'); data.review.forEach(l => { const s = T.lessons[l - 1]; if (s) list.append(el('li', '', 'Lesson ' + l + ': ' + s.dataset.title)); });
+    $('body').replaceChildren(el('p', 'result', data.score + ' of ' + data.total), el('p', '', 'You need ' + T.mark + ' to pass. These lessons cover what you missed:'), list, el('p', 'small', data.left > 0 ? 'Tries left today: ' + data.left : 'That was your last try today. You can try again tomorrow.'));
+    T.ans = {}; T.qs = shuffle(T.qs).map(q => ({ ...q, order: shuffle(q.order) }));
+    screen('Final test', 'Not quite there yet', null, data.left > 0 ? () => step(T.lessons.length) : null, 'Read the lessons', () => step((data.review[0] || 1) - 1));
+    $('back').textContent = 'Try again';
+  }
+  function done(when, data) {
+    const parts = []; if (data && !data.already) parts.push(el('p', 'result', data.score + ' of ' + data.total));
+    parts.push(el('p', 'lead', 'You passed on ' + new Date(when).toLocaleDateString('en-CA', { year: 'numeric', month: 'long', day: 'numeric' }) + '. Your result is saved to your Yoodle account.'), el('p', '', 'Next, tell Yoodle Partners that you passed. We\'ll reply with the next steps. Passing the training doesn\'t make you a partner yet.'));
+    $('body').replaceChildren(...parts);
+    screen('Training complete', 'You passed!', 100, () => step(0), T.chat ? 'Open my chat' : 'Open Yoodle', () => { location.href = T.chat ? '/?task_id=' + encodeURIComponent(T.chat) : '/'; }, !data);
+    $('back').textContent = 'Read the lessons';
+  }
+  async function start(session) {
+    const mine = ++turn;
+    $('signout').hidden = !session;
+    $('body').innerHTML = '';
+    if (!session) return show('out');
+    show('loading');
+    const { data, error } = await sb.rpc('get_member_page', { p_slug: 'partner-training' });
+    if (mine !== turn) return;
+    if (error || !data) return note("The page didn't open", 'Please check your connection and try again.', 'Try again', HERE);
+    if (data.reason === 'signed_out') return show('out');
+    if (data.reason === 'suspended') return note('This page is not available', 'Your Yoodle account is suspended. Email support@yoodle.ca if you think this is a mistake.', 'Go to Yoodle', '/');
+    if (data.reason === 'not_member') return note('Finish joining Yoodle', 'Open Yoodle and accept the Terms of Use. Then open this link again.', 'Open Yoodle', '/');
+    if (data.reason === 'interest_first') return note('Tell us you\'re interested first', "On the Yoodle map, tap a red pin called “Help local businesses grow” and then I'm Interested. Then open this link again.", 'Open the map', '/');
+    if (!data.ok) return note('Nothing here yet', 'Please try again later.', 'Go to Yoodle', '/');
+    const box = document.createElement('div'); box.innerHTML = data.html;
+    T = { lessons: [...box.querySelectorAll('section')], qs: shuffle(data.questions || []).map(q => ({ ...q, order: shuffle(q.options.map((_, i) => i)) })), mark: data.pass_mark, chat: data.chat_task, passed: data.passed_at, ans: {}, key: 'yoodle_training_' + session.user.id };
+    show('page');
+    if (T.passed) return done(T.passed);
+    let at = 0; try { at = Math.min(Number(localStorage.getItem(T.key)) || 0, T.lessons.length); } catch (e) {}
+    step(at, true);
+  }
+  $('google').onclick = async () => { err(); const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: HERE } }); if (error) err('Sign-in error: ' + error.message); };
+  $('f-email').onsubmit = async e => {
+    e.preventDefault(); err(); const b = $('b-email'), email = $('email').value.trim(); b.disabled = true; b.textContent = 'Sending…';
+    const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: HERE, shouldCreateUser: false } });
+    b.disabled = false; b.textContent = 'Email me a sign-in code';
+    if (error) return err(/signups? not allowed/i.test(error.message) ? "We couldn't find a Yoodle account with that email. Check the address, or join free on yoodle.ca." : error.message);
+    $('addr').textContent = email; $('f-email').hidden = true; $('f-code').hidden = false; $('code').focus();
+  };
+  $('f-code').onsubmit = async e => {
+    e.preventDefault(); err(); const token = $('code').value.replace(/\D/g, ''); if (token.length < 6) return err('Enter the 6-digit code from your email.');
+    const b = $('b-code'); b.disabled = true; b.textContent = 'Checking…';
+    const { error } = await sb.auth.verifyOtp({ email: $('email').value.trim(), token, type: 'email' });
+    b.disabled = false; b.textContent = 'Sign in';
+    if (error) err(/expired|invalid/i.test(error.message) ? 'That code is wrong or expired. Ask for a new one.' : error.message);
+  };
+  $('again').onclick = () => { err(); $('code').value = ''; $('f-code').hidden = true; $('f-email').hidden = false; $('email').focus(); };
+  $('signout').onclick = () => sb.auth.signOut({ scope: 'local' }); // this device only
+  let who;
+  sb.auth.onAuthStateChange((ev, session) => {
+    const id = session ? session.user.id : null;
+    if (id === who) return; // token refresh, tab focus
+    who = id; setTimeout(() => start(session), 0); // outside the auth lock
+  });
+})();
+</script>
+</body>
+</html>
