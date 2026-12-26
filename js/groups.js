@@ -30,11 +30,6 @@ var GR_ICON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-w
 .gr-inv .ct-nm{white-space:normal;overflow-wrap:anywhere}
 .gr-two{display:flex;gap:10px}
 .gr-two .ct-pill{flex:1}
-.gr-pick{display:flex;align-items:center;gap:12px;min-height:60px;box-sizing:border-box;padding:8px 14px;margin-bottom:8px;border:1.5px solid var(--border);border-radius:12px;background:var(--surface);color:var(--text);font-family:'Nunito',sans-serif;cursor:pointer}
-.gr-pick:has(input:checked){border-color:var(--btn-a)}
-.gr-pick:has(input:disabled){opacity:.55}
-.gr-pick>span{flex:1;min-width:0}
-.gr-pick input{width:24px;height:24px;margin:0;flex:none;accent-color:var(--btn-a)}
 .gr-name{width:100%;box-sizing:border-box;height:48px;margin:5px 0 16px;padding:0 14px;border-radius:12px;border:1.5px solid var(--border);background:var(--surface2);color:var(--text);font:700 16px 'Nunito',sans-serif}
 .gr-from{font-size:13px;font-weight:800;color:var(--lime);margin:0 0 2px;overflow-wrap:anywhere}
 #chat-modal.nc-chat.gr-chat #pn-btn,#chat-modal.gr-chat #chat-menu .destructive,#chat-modal.gr-chat #chat-menu .menu-divider,#chat-modal.gr-chat #nc-del,#chat-modal:not(.gr-chat) .gr-menu{display:none}`;
@@ -112,25 +107,10 @@ function grContacts(){
   const g=window.NC&&NC.on?NC.rows.filter(c=>c.kind==='group'&&!(window.tmIs&&tmIs(c.chat_id))).sort((a,b)=>String(a.name).localeCompare(String(b.name))):[];
   return g.length?`<div class="ct-sec"><h2 class="ct-h">${window._tmOn&&_tmOn()?'Your groups, private':'Your groups'}</h2>`+g.map(c=>`<div class="ct-row"><button type="button" class="ct-who" onclick="ncOpen('${escJs(c.chat_id)}')">${grIcon('40px')}<span><span class="ct-nm">${esc(c.name)}</span><span class="ct-sub">${_grCount(c.members)}</span></span></button></div>`).join('')+'</div>':'';
 }
-function _grPicker(rows){
-  return rows.map(r=>`<label class="gr-pick">${avatarCircle(r.name,null,'40px','16px',true,r.can_message?undefined:'#8A948C')}<span><span class="ct-nm">${esc(r.name)}</span><span class="ct-sub">${esc(!r.can_message&&!r.taking_jobs?'Not taking jobs right now':CT_ACTIVE[r.last_active]||'')}</span></span><input type="checkbox" value="${esc(r.other_id)}" onchange="grPicked()"></label>`).join('');
-}
-function _grChosen(){return[...document.querySelectorAll('#ct-body .gr-pick input:checked')].map(i=>i.value);}
-function grPicked(){
-  const f=document.getElementById('gr-form'),b=document.getElementById('gr-go');if(!f||!b)return;
-  const n=_grChosen().length,room=+f.dataset.room;
-  document.querySelectorAll('#ct-body .gr-pick input').forEach(i=>{i.disabled=!i.checked&&n>=room;});
-  b.disabled=!n;
-  b.textContent=f.dataset.chat?(n?`Invite ${_grCount(n)}`:'Choose who to invite'):(n?`${f.dataset.team?'Start team':'Create group'} with ${_grCount(n)}`:'Choose who to add');
-}
-function grNew(){
+function grNew(){ // js/people-picker.js: who, then the name
   const rows=CT.rows.filter(r=>r.state==='contact');
   if(!rows.length)return toast('Add a contact first');
-  cnSheet('New group',`<div class="modal-title">New group</div><form id="gr-form" data-room="${GR_MAX-1}" onsubmit="event.preventDefault();grCreate()">
-    <label class="ct-h" for="gr-name">Group name</label><input class="gr-name" id="gr-name" maxlength="40" autocomplete="off" placeholder="Snow season">
-    <h2 class="ct-h">Add your contacts</h2>${_grPicker(rows)}
-    <p class="ct-foot" style="margin:12px 0">Everyone accepts before they join. Up to 10 people, and anyone can leave at any time.</p>
-    <button class="btn-primary" id="gr-go" disabled>Choose who to add</button></form><button type="button" class="ct-quiet" onclick="closeOv('ct-sheet')">Close</button>`);
+  ppStart('group',rows,GR_MAX-1);
 }
 async function _grCall(fn,args,btn){
   if(GR.busy||!_grOn())return null;
@@ -141,11 +121,11 @@ async function _grCall(fn,args,btn){
   return{data:r.data};
 }
 async function grCreate(){
-  const inp=document.getElementById('gr-name'),name=inp.value.trim(),people=_grChosen();
+  const inp=document.getElementById('pp-name'),name=inp.value.trim(),people=ppChosen();
   if(!name){inp.focus();return toast('Give the group a name');}
-  const r=await _grCall('group_create',{p_name:name,p_people:people},document.getElementById('gr-go'));
+  const r=await _grCall('group_create',{p_name:name,p_people:people},document.getElementById('pp-go'));
   if(!r)return;
-  closeOv('ct-sheet');toast('Group created. Invitations sent');
+  ppClose();toast('Group created. Invitations sent');
   tabDirty('messages');
   await ncRows();
   ncOpen(r.data,{chat_id:r.data,kind:'group',name});
@@ -154,14 +134,13 @@ function grAdd(){
   const i=GR.info;if(!grActive()||!i||!i.i_run_it)return;
   const inIt=new Set(i.people.map(p=>p.id)),rows=CT.rows.filter(r=>r.state==='contact'&&!inIt.has(r.other_id)),room=GR_MAX-i.people.length;
   if(room<1)return toast(`A ${i.team?'team':'group'} can have up to 10 people`);
-  cnSheet('Add people',`<div class="modal-title">Add people</div>`+(rows.length?`<form id="gr-form" data-room="${room}" data-chat="${esc(i.chat_id)}" onsubmit="event.preventDefault();grAddGo()">${_grPicker(rows)}
-    <p class="ct-foot" style="margin:12px 0">They join once they accept, and see messages from then on.</p><button class="btn-primary" id="gr-go" disabled>Choose who to invite</button></form>`
-    :`<p class="ct-p">Everyone in your contacts is already here. Connect with someone first, then add them.</p>`)+`<button type="button" class="ct-quiet" onclick="grPeople()">Back</button>`);
+  ppStart('add',rows,room,i.chat_id);
 }
 async function grAddGo(){
-  const chat=document.getElementById('gr-form').dataset.chat;
-  const r=await _grCall('group_add',{p_chat:chat,p_people:_grChosen()},document.getElementById('gr-go'));
+  const chat=PP.chat;
+  const r=await _grCall('group_add',{p_chat:chat,p_people:ppChosen()},document.getElementById('pp-go'));
   if(!r)return;
+  ppClose();
   toast('Invitations sent');
   if(ncChatId()!==chat)return closeOv('ct-sheet');
   await ncLoad(true);grPeople();

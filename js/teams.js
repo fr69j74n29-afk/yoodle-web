@@ -104,21 +104,15 @@ function tmNew(){
   if(!_tmOn())return;
   const rows=CT.rows.filter(r=>r.state==='contact');
   if(!rows.length)return toast('Add a contact first, in Messages');
-  cnSheet('Start a team',`<div class="modal-title" style="margin-bottom:8px">Start a team</div><p class="ct-p">Teams are public. Neighbours see the team and who is in it, and you reply for the team.</p>
-    <form id="gr-form" data-room="${GR_MAX-1}" data-team="1" onsubmit="event.preventDefault();tmCreate()">
-    <label class="ct-h" for="gr-name">Team name</label><input class="gr-name" id="gr-name" maxlength="40" autocomplete="off" placeholder="Maple Street Snow">
-    <label class="ct-h" for="tm-work">What does the team do?</label><select class="gr-name" id="tm-work">${_tmWorks()}</select>
-    <h2 class="ct-h">Add your contacts</h2>${_grPicker(rows)}
-    <p class="ct-foot" style="margin:12px 0">Everyone agrees before their name is shown. Up to 10 people, and anyone can leave at any time.</p>
-    <button class="btn-primary" id="gr-go" disabled>Choose who to add</button></form><button type="button" class="ct-quiet" onclick="closeOv('ct-sheet')">Close</button>`);
+  ppStart('team',rows,GR_MAX-1); // js/people-picker.js: who, then the name and the work
 }
 async function tmCreate(){
-  const inp=document.getElementById('gr-name'),w=document.getElementById('tm-work'),name=inp.value.trim();
+  const inp=document.getElementById('pp-name'),w=document.getElementById('pp-work'),name=inp.value.trim();
   if(!name){inp.focus();return toast('Give the team a name');}
   if(!w.value){w.focus();return toast('Choose what the team does');}
-  const r=await _grCall('team_create',{p_name:name,p_work:w.value,p_people:_grChosen()},document.getElementById('gr-go'));
+  const r=await _grCall('team_create',{p_name:name,p_work:w.value,p_people:ppChosen()},document.getElementById('pp-go'));
   if(!r)return;
-  closeOv('ct-sheet');toast('Team created. Invitations sent');
+  ppClose();toast('Team created. Invitations sent');
   tabDirty('messages');
   await Promise.all([ncRows(),tmLoad()]);
   ncOpen(r.data,{chat_id:r.data,kind:'group',name});
