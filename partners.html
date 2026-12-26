@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Partner program | Yoodle</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="description" content="For Yoodle members. Sign in to read this page.">
+<meta property="og:title" content="Yoodle partner program">
+<meta property="og:description" content="For Yoodle members. Sign in to read this page.">
+<link rel="icon" href="/favicon.ico">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0"></script>
+<style>
+:root{--bg:#F5F4EF;--card:#fff;--line:#D4D6CD;--text:#1E2620;--soft:#4A5A4E;--green:#2E7D52;--tint:#E8EFE7}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font:400 17px/1.6 'Nunito',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+.wrap{max-width:720px;margin:0 auto;padding:0 20px}
+header{border-bottom:1px solid var(--line);background:var(--card)}
+header .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;height:64px}
+.wm{font-family:'Fredoka One',cursive;font-size:28px;line-height:1;text-decoration:none;color:var(--green)}
+.link{background:none;border:0;font:700 15px 'Nunito',sans-serif;color:var(--soft);text-decoration:underline;text-underline-offset:3px;cursor:pointer;padding:10px 0}
+main{padding:36px 0 64px}
+h1{font-family:'Fredoka One',cursive;font-weight:400;font-size:clamp(30px,6vw,42px);line-height:1.15;margin-bottom:14px;text-wrap:balance}
+h2{font-size:22px;font-weight:800;line-height:1.3;margin:38px 0 10px}
+p+p{margin-top:12px}
+.eyebrow{font-weight:800;color:var(--green);margin-bottom:8px}
+.lead{font-size:19px;color:var(--soft)}
+.soon{background:var(--tint);border-radius:12px;padding:16px 18px;margin-top:24px}
+#page ol,#page ul{padding-left:24px}
+#page li{margin:8px 0;padding-left:4px}
+#page li::marker{color:var(--green);font-weight:800}
+.tbl{overflow-x:auto;margin:14px 0;background:var(--card);border:1px solid var(--line);border-radius:12px}
+table{border-collapse:collapse;width:100%;font-size:16px}
+th,td{text-align:left;padding:11px 14px;border-top:1px solid var(--line);vertical-align:top}
+thead th{border-top:0;font-weight:800}
+td:nth-child(n+2){font-weight:700}
+.end{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px;margin-top:40px}
+.end h2{margin-top:0}
+.box{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:24px;max-width:440px;margin:0 auto}
+.box h1{font-size:28px}
+.box>*+*{margin-top:12px}
+.btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:50px;border-radius:12px;border:1px solid var(--green);background:var(--green);color:#fff;font:800 16px 'Nunito',sans-serif;cursor:pointer;text-decoration:none;padding:10px 16px}
+.btn.out{background:var(--card);color:var(--text);border-color:var(--line)}
+.btn:disabled{opacity:.6;cursor:default}
+.end .btn{margin-top:14px;max-width:340px}
+label{font-weight:700;display:block;margin-bottom:6px}
+input{width:100%;min-height:50px;font:400 17px 'Nunito',sans-serif;color:var(--text);background:#fff;border:1px solid #8A9A8C;border-radius:12px;padding:10px 14px;margin-bottom:12px}
+.or{text-align:center;color:var(--soft)}
+.small{font-size:15px;color:var(--soft)}
+.err{color:#A3261B;font-weight:700}
+[hidden]{display:none!important}
+:focus-visible{outline:3px solid #7FB394;outline-offset:2px}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <a class="wm" href="/" aria-label="Yoodle home">yoodle</a>
+  <button class="link" id="signout" type="button" hidden>Sign out</button>
+</div></header>
+<main><div class="wrap">
+
+<p id="v-loading" role="status">Loading…</p>
+
+<section id="v-out" class="box" hidden>
+  <h1>For Yoodle members</h1>
+  <p>Sign in with your Yoodle account to read about our partner program.</p>
+  <button class="btn out" id="google" type="button"><svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.9 1.2 8 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.9 1.2 8 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>Continue with Google</button>
+  <p class="or">or</p>
+  <form id="f-email"><label for="email">Email</label><input id="email" type="email" autocomplete="email" required><button class="btn" id="b-email">Email me a sign-in code</button></form>
+  <form id="f-code" hidden><p>We sent a 6-digit code to <b id="addr"></b>.</p><label for="code" style="margin-top:12px">Code</label><input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required><button class="btn" id="b-code">Sign in</button><button class="link" id="again" type="button">Use a different email</button></form>
+  <p class="err" id="err" role="alert" hidden></p>
+  <p class="small">Not a member yet? <a href="/">Join free on yoodle.ca</a>, then open this link again.</p>
+</section>
+
+<section id="v-note" class="box" hidden><h1 id="n-title"></h1><p id="n-text"></p><a class="btn" id="n-link" href="/"></a></section>
+
+<article id="v-page" hidden>
+  <div id="page"></div>
+  <div class="end"><h2>Interested or have a question?</h2><p id="end-text"></p><a class="btn" id="end-link" href="/"></a></div>
+</article>
+
+</div></main>
+<script>
+// yoodle.ca/partners (26 Dec 2026): the partner program, for signed-in Yoodle members only. The text isn't in this file (this code is public):
+// get_member_page('partners') returns it only to a signed-in member. To change the text, update public.member_pages.
+(function () {
+  const $ = id => document.getElementById(id);
+  const sb = window.supabase.createClient('https://pyzugtltkbpcxvokdmps.supabase.co', 'sb_publishable_9qnjqRwusYBArg79bBv81w_kauJZPBZ', { auth: { flowType: 'pkce', detectSessionInUrl: true } });
+  const HERE = location.origin + location.pathname;
+  const show = v => ['loading', 'out', 'note', 'page'].forEach(x => { $('v-' + x).hidden = x !== v; });
+  const err = t => { $('err').textContent = t || ''; $('err').hidden = !t; };
+  const note = (title, text, label, href) => { $('n-title').textContent = title; $('n-text').textContent = text; $('n-link').textContent = label; $('n-link').href = href; show('note'); };
+  let turn = 0;
+  async function start(session) {
+    const mine = ++turn;
+    $('signout').hidden = !session;
+    $('page').innerHTML = '';
+    if (!session) return show('out');
+    show('loading');
+    const { data, error } = await sb.rpc('get_member_page', { p_slug: 'partners' });
+    if (mine !== turn) return;
+    if (error || !data) return note("The page didn't open", 'Please check your connection and try again.', 'Try again', HERE);
+    if (data.reason === 'signed_out') return show('out');
+    if (data.reason === 'suspended') return note('This page is not available', 'Your Yoodle account is suspended. Email support@yoodle.ca if you think this is a mistake.', 'Go to Yoodle', '/');
+    if (data.reason === 'not_member') return note('Finish joining Yoodle', 'Open Yoodle and accept the Terms of Use. Then open this link again.', 'Open Yoodle', '/');
+    if (!data.ok) return note('Nothing here yet', 'Please try again later.', 'Go to Yoodle', '/');
+    $('page').innerHTML = data.html;
+    $('end-text').textContent = data.chat_task ? 'Reply in your chat with Yoodle Partners.' : "On the Yoodle map, tap a red pin called “Help local businesses grow” and then I'm Interested. We'll reply in your messages.";
+    $('end-link').textContent = data.chat_task ? 'Open my chat' : 'Open the map';
+    $('end-link').href = data.chat_task ? '/?task_id=' + encodeURIComponent(data.chat_task) : '/';
+    show('page');
+  }
+  $('google').onclick = async () => { err(); const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: HERE } }); if (error) err('Sign-in error: ' + error.message); };
+  $('f-email').onsubmit = async e => {
+    e.preventDefault(); err(); const b = $('b-email'), email = $('email').value.trim(); b.disabled = true; b.textContent = 'Sending…';
+    const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: HERE, shouldCreateUser: false } });
+    b.disabled = false; b.textContent = 'Email me a sign-in code';
+    if (error) return err(/signups? not allowed/i.test(error.message) ? "We couldn't find a Yoodle account with that email. Check the address, or join free on yoodle.ca." : error.message);
+    $('addr').textContent = email; $('f-email').hidden = true; $('f-code').hidden = false; $('code').focus();
+  };
+  $('f-code').onsubmit = async e => {
+    e.preventDefault(); err(); const token = $('code').value.replace(/\D/g, ''); if (token.length < 6) return err('Enter the 6-digit code from your email.');
+    const b = $('b-code'); b.disabled = true; b.textContent = 'Checking…';
+    const { error } = await sb.auth.verifyOtp({ email: $('email').value.trim(), token, type: 'email' });
+    b.disabled = false; b.textContent = 'Sign in';
+    if (error) err(/expired|invalid/i.test(error.message) ? 'That code is wrong or expired. Ask for a new one.' : error.message);
+  };
+  $('again').onclick = () => { err(); $('code').value = ''; $('f-code').hidden = true; $('f-email').hidden = false; $('email').focus(); };
+  $('signout').onclick = () => sb.auth.signOut({ scope: 'local' }); // this device only
+  let who;
+  sb.auth.onAuthStateChange((ev, session) => {
+    const id = session ? session.user.id : null;
+    if (id === who) return; // token refresh, tab focus
+    who = id; setTimeout(() => start(session), 0); // outside the auth lock
+  });
+})();
+</script>
+</body>
+</html>
