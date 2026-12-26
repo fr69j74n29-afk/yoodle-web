@@ -111,7 +111,7 @@ progress::-moz-progress-bar{background:var(--green)}
 <script>
 // yoodle.ca/partners-training (26 Dec 2026): lessons and a test for sales partner candidates. This code is public, so the lessons
 // (public.member_pages, slug partner-training), the test questions and the answers (public.training_questions) stay in the database.
-// submit_partner_training() marks the test; the right answers are never sent to the page. "Try it" questions are practice only.
+// get_partner_page() opens it only after the member has submitted yoodle.ca/partners. submit_partner_training() marks the test; the right answers are never sent to the page. "Try it" questions are practice only.
 (function () {
   const $ = id => document.getElementById(id);
   const sb = window.supabase.createClient('https://pyzugtltkbpcxvokdmps.supabase.co', 'sb_publishable_9qnjqRwusYBArg79bBv81w_kauJZPBZ', { auth: { flowType: 'pkce', detectSessionInUrl: true } });
@@ -179,14 +179,14 @@ progress::-moz-progress-bar{background:var(--green)}
     const list = el('ul'); data.review.forEach(l => { const s = T.lessons[l - 1]; if (s) list.append(el('li', '', 'Lesson ' + l + ': ' + s.dataset.title)); });
     $('body').replaceChildren(el('p', 'result', data.score + ' of ' + data.total), el('p', '', 'You need ' + T.mark + ' to pass. These lessons cover what you missed:'), list, el('p', 'small', data.left > 0 ? 'Tries left today: ' + data.left : 'That was your last try today. You can try again tomorrow.'));
     T.ans = {}; T.qs = shuffle(T.qs).map(q => ({ ...q, order: shuffle(q.order) }));
-    screen('Final test', 'Not quite there yet', null, data.left > 0 ? () => step(T.lessons.length) : null, 'Read the lessons', () => step((data.review[0] || 1) - 1));
-    $('back').textContent = 'Try again';
+    screen('Final test', 'Not quite there yet', null, data.left > 0 ? () => step(T.lessons.length) : null, 'Study again', () => step((data.review[0] || 1) - 1));
+    $('back').textContent = 'Retake test';
   }
   function done(when, data) {
     const parts = []; if (data && !data.already) parts.push(el('p', 'result', data.score + ' of ' + data.total));
-    parts.push(el('p', 'lead', 'You passed on ' + new Date(when).toLocaleDateString('en-CA', { year: 'numeric', month: 'long', day: 'numeric' }) + '. Your result is saved to your Yoodle account.'), el('p', '', 'Next, tell Yoodle Partners that you passed. We\'ll reply with the next steps. Passing the training doesn\'t make you a partner yet.'));
+    parts.push(el('p', 'lead', 'You passed on ' + new Date(when).toLocaleDateString('en-CA', { year: 'numeric', month: 'long', day: 'numeric' }) + '. Your result is saved to your Yoodle account.'), el('p', '', 'Next is the partner agreement. You\'ll find it with your other steps on the partner page. Passing the training doesn\'t make you a partner yet.'));
     $('body').replaceChildren(...parts);
-    screen('Training complete', 'You passed!', 100, () => step(0), T.chat ? 'Open my chat' : 'Open Yoodle', () => { location.href = T.chat ? '/?task_id=' + encodeURIComponent(T.chat) : '/'; }, !data);
+    screen('Training complete', 'You passed!', 100, () => step(0), 'See my next step', () => { location.href = 'partners'; }, !data);
     $('back').textContent = 'Read the lessons';
   }
   async function start(session) {
@@ -195,19 +195,20 @@ progress::-moz-progress-bar{background:var(--green)}
     $('body').innerHTML = '';
     if (!session) return show('out');
     show('loading');
-    const { data, error } = await sb.rpc('get_member_page', { p_slug: 'partner-training' });
+    const { data, error } = await sb.rpc('get_partner_page', { p_slug: 'partner-training' });
     if (mine !== turn) return;
     if (error || !data) return note("The page didn't open", 'Please check your connection and try again.', 'Try again', HERE);
     if (data.reason === 'signed_out') return show('out');
     if (data.reason === 'suspended') return note('This page is not available', 'Your Yoodle account is suspended. Email support@yoodle.ca if you think this is a mistake.', 'Go to Yoodle', '/');
     if (data.reason === 'not_member') return note('Finish joining Yoodle', 'Open Yoodle and accept the Terms of Use. Then open this link again.', 'Open Yoodle', '/');
-    if (data.reason === 'interest_first') return note('Tell us you\'re interested first', "On the Yoodle map, tap a red pin called “Help local businesses grow” and then I'm Interested. Then open this link again.", 'Open the map', '/');
+    if (['no_link', 'expired', 'review_first'].includes(data.reason)) return note('Read the partner page first', 'When you submit it, your training opens.', 'Open the partner page', 'partners');
     if (!data.ok) return note('Nothing here yet', 'Please try again later.', 'Go to Yoodle', '/');
     const box = document.createElement('div'); box.innerHTML = data.html;
-    T = { lessons: [...box.querySelectorAll('section')], qs: shuffle(data.questions || []).map(q => ({ ...q, order: shuffle(q.options.map((_, i) => i)) })), mark: data.pass_mark, chat: data.chat_task, passed: data.passed_at, ans: {}, key: 'yoodle_training_' + session.user.id };
+    T = { lessons: [...box.querySelectorAll('section')], qs: shuffle(data.questions || []).map(q => ({ ...q, order: shuffle(q.options.map((_, i) => i)) })), mark: data.pass_mark, passed: data.passed_at, ans: {}, key: 'yoodle_training_' + session.user.id };
     show('page');
     if (T.passed) return done(T.passed);
     let at = 0; try { at = Math.min(Number(localStorage.getItem(T.key)) || 0, T.lessons.length); } catch (e) {}
+    if (/[?&]study=1/.test(location.search)) at = 0; // "Study again" on the partner page
     step(at, true);
   }
   $('google').onclick = async () => { err(); const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: HERE } }); if (error) err('Sign-in error: ' + error.message); };

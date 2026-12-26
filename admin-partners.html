@@ -63,14 +63,15 @@ td .small{display:block;color:var(--muted)}
     <h1>Sales partners</h1>
     <p class="muted" id="when"></p>
     <p class="err" id="err" role="alert" hidden></p>
+    <p class="t ok" id="done" role="status"></p>
     <div class="cards" id="cards"></div>
     <h2>People</h2>
     <div class="bar"><div class="bar" id="filters" role="group" aria-label="Show" style="margin:0"></div><label><input type="checkbox" id="team"> Show Yoodle team accounts</label></div>
-    <div class="tbl" tabindex="0" role="region" aria-label="People"><table><thead><tr><th>Name</th><th>Applied</th><th>Partner page</th><th>Training</th><th>Last mark</th><th>Best mark</th><th>Result</th><th>Last message</th></tr></thead><tbody id="rows"></tbody></table><p class="empty" id="none" hidden></p></div>
+    <div class="tbl" tabindex="0" role="region" aria-label="People"><table><thead><tr><th>Name</th><th>Applied</th><th>Link</th><th>Partner page</th><th>Training</th><th>Last mark</th><th>Best mark</th><th>Result</th><th>Last message</th></tr></thead><tbody id="rows"></tbody></table><p class="empty" id="none" hidden></p></div>
     <h2>Questions people miss</h2>
     <p class="muted small" style="margin-bottom:12px">From each person's latest try. If many people miss the same one, that lesson may need clearer wording.</p>
     <div class="tbl" tabindex="0" role="region" aria-label="Questions people miss"><table><thead><tr><th>Question</th><th>Lesson</th><th>Missed by</th></tr></thead><tbody id="qs"></tbody></table><p class="empty" id="q-none" hidden>Nobody has missed a question yet.</p></div>
-    <p class="muted small" style="margin-top:22px">Page visits are counted from 26 December 2026, for signed-in members only. Coming back within 30 minutes counts as the same visit. "Opened the ad" counts signed-in members who tapped a partner pin.</p>
+    <p class="muted small" style="margin-top:22px">Page visits are counted from 26 December 2026, for signed-in members only. Send link posts in their chat with Yoodle Partners and works for 24 hours, for that person only. Coming back within 30 minutes counts as the same visit. "Opened the ad" counts signed-in members who tapped a partner pin.</p>
   </section>
 </div></main>
 <script>
@@ -85,7 +86,7 @@ td .small{display:block;color:var(--muted)}
   const full = d => new Date(d).toLocaleString('en-CA', { timeZone: 'America/Toronto', dateStyle: 'medium', timeStyle: 'short' });
   const nice = s => String(s || '').split('-').map(w => w ? w[0].toUpperCase() + w.slice(1) : w).join(' ');
   const times = n => n + (n === 1 ? ' visit' : ' visits');
-  const FILTERS = [['all', 'Everyone', () => true], ['applied', 'Applied', p => p.applied_at], ['reply', 'Needs a reply', p => p.needs_reply], ['notest', "Applied, no test yet", p => p.applied_at && !p.attempts], ['passed', 'Passed', p => p.passed_at], ['failed', 'Not passed', p => p.attempts && !p.passed_at]];
+  const FILTERS = [['all', 'Everyone', () => true], ['applied', 'Applied', p => p.applied_at], ['reply', 'Needs a reply', p => p.needs_reply], ['link', 'Needs a link', p => p.can_send && (!p.link_sent_at || p.asked_again_at) && !p.reviewed_at], ['notest', "Applied, no test yet", p => p.applied_at && !p.attempts], ['passed', 'Passed', p => p.passed_at], ['failed', 'Not passed', p => p.attempts && !p.passed_at]];
   let D = null, filter = 'all', user = null, turn = 0;
 
   async function load() {
@@ -100,6 +101,24 @@ td .small{display:block;color:var(--muted)}
     D = data; $('refresh').hidden = false; $('when').textContent = D.pins_live + ' pins on the map · Updated ' + full(Date.now()); draw(); show('dash');
   }
   function cell(main, sub, cls) { const td = el('td'); td.append(el('span', cls || '', main)); if (sub) td.append(el('span', 'small', sub)); return td; }
+  // Send link: posts the partner page link in their chat with Yoodle Partners. It works for 24 hours, for that member only.
+  function linkCell(p) {
+    if (p.reviewed_at) return cell('Used', 'submitted ' + day(p.reviewed_at), 't ok');
+    const live = p.link_expires_at && new Date(p.link_expires_at) > Date.now();
+    const td = !p.link_sent_at ? cell('Not sent') : live ? cell('Sent', 'until ' + full(p.link_expires_at)) : cell('Expired', p.asked_again_at ? 'asked for a new one' : 'sent ' + day(p.link_sent_at), 't no');
+    if (!p.can_send) { if (!p.link_sent_at) td.append(el('span', 'small', p.applied_at ? 'chat is closed' : 'no chat yet')); return td; }
+    const b = el('button', '', p.link_sent_at ? 'Send again' : 'Send link'), who = p.name || 'this person'; b.type = 'button'; b.style.cssText = 'display:block;margin-top:8px';
+    b.setAttribute('aria-label', b.textContent + ' to ' + who);
+    b.onclick = async () => {
+      if (b.disabled) return; b.disabled = true; b.textContent = 'Sending…'; $('err').hidden = true;
+      const { data, error } = await sb.rpc('admin_send_partner_link', { p_profile: p.id });
+      if (!error && data && data.ok) { $('done').textContent = 'Link sent to ' + who + '. It works until ' + full(data.expires_at); return load(); }
+      const why = { no_chat: 'their chat is closed.', already_in: 'they already submitted the partner page.', just_sent: 'you just sent one. Wait a minute.' };
+      $('done').textContent = ''; $('err').textContent = "The link wasn't sent to " + who + ': ' + ((data && why[data.reason]) || (error && error.message) || 'please try again.'); $('err').hidden = false; $('err').scrollIntoView({ block: 'center' });
+      b.disabled = false; b.textContent = p.link_sent_at ? 'Send again' : 'Send link';
+    };
+    td.append(b); return td;
+  }
   function draw() {
     const all = D.people.filter(p => $('team').checked || !p.team), n = f => all.filter(f).length;
     const applied = n(p => p.applied_at), tested = all.filter(p => p.attempts), passed = n(p => p.passed_at);
@@ -110,6 +129,7 @@ td .small{display:block;color:var(--muted)}
       ['Opened the ad', n(p => p.ad_at), 'members who tapped a pin'],
       ['Applied', applied, "tapped I'm Interested"],
       ['Read the partner page', n(p => p.page_visits), times(visits('page_visits'))],
+      ['Asked for training', n(p => p.reviewed_at), 'submitted the partner page'],
       ['Opened the training', n(p => p.training_visits), times(visits('training_visits'))],
       ['Took the test', tested.length, avg == null ? 'no marks yet' : 'average best mark ' + avg + ' of ' + tested[0].total],
       ['Passed', passed, of(passed, tested.length, 'those who took it') || 'need ' + D.pass_mark + ' to pass'],
@@ -123,7 +143,8 @@ td .small{display:block;color:var(--muted)}
       if (p.suspended) name.append(el('span', 'small bad', 'Suspended'));
       tr.append(name,
         p.applied_at ? cell(day(p.applied_at), p.pin + (p.pins > 1 ? ' + ' + (p.pins - 1) + ' more' : '') + (p.apply_status === 'withdrawn' ? ' · withdrawn' : '')) : cell('No'),
-        p.page_visits ? cell(times(p.page_visits), 'last ' + day(p.page_at)) : cell('Not opened'),
+        linkCell(p),
+        p.page_visits ? cell(times(p.page_visits), p.reviewed_at ? 'submitted ' + day(p.reviewed_at) : 'last ' + day(p.page_at)) : cell('Not opened'),
         p.training_visits ? cell(times(p.training_visits), 'last ' + day(p.training_at)) : cell('Not opened'),
         p.attempts ? cell(p.last_score == null ? '–' : p.last_score + ' of ' + p.total, p.attempts + (p.attempts === 1 ? ' try' : ' tries')) : cell('–'),
         p.attempts ? cell(p.best_score + ' of ' + p.total, Math.round(p.best_score / p.total * 100) + '%') : cell('–'),
@@ -141,7 +162,7 @@ td .small{display:block;color:var(--muted)}
   $('switch').onclick = () => sb.auth.signOut({ scope: 'local' });
   let who;
   sb.auth.onAuthStateChange((ev, session) => {
-    const id = session ? session.user.id : null; if (id === who) return; who = id; user = session && session.user; turn++; D = null;
+    const id = session ? session.user.id : null; if (id === who) return; who = id; user = session && session.user; turn++; D = null; $('done').textContent = '';
     ['cards', 'rows', 'qs', 'filters'].forEach(x => $(x).replaceChildren());
     if (!session) { $('refresh').hidden = true; return show('out'); }
     show('loading'); setTimeout(load, 0); // outside the auth lock
