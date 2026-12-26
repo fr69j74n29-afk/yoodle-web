@@ -128,7 +128,7 @@ function cnSheet(label,html){
   CT.sheet=null;CT.pick='active';
   const el=_ctSheetEl(),box=el.querySelector('.modal-sheet');
   document.getElementById('ct-body').innerHTML=html;
-  box.setAttribute('aria-label',label);box.scrollTop=0;
+  box.setAttribute('aria-label',label);box.scrollTop=0;el.style.zIndex='';
   openOv('ct-sheet');
 }
 

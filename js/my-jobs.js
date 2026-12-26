@@ -7,6 +7,7 @@ async function loadMyJobs(){
   const g=document.getElementById('my-grid');
   if(!sb||!me){g._tabHtml=null;g.innerHTML=emptyState('🔌','Connect Supabase','Add credentials to see your jobs');return;}
   const pid=myProfileId||me.id;
+  if(window.svLoad)svLoad(); // the Saved list above (js/saved.js)
   tabBegin('myjobs',g); // last list stays on screen while this reloads (js/core-state.js)
   const lid=tabCache.myjobs.seq;
   const expSince=new Date(Date.now()-30*24*60*60*1000).toISOString();
@@ -32,7 +33,7 @@ async function loadMyJobs(){
   await addTaskLocation({data:apps.map(a=>a.tasks).filter(Boolean)}); // jobs I applied to: exact once assigned, else the map's spot and area
   if(!tabCurrent('myjobs',lid))return;
 
-  if(!posted.length&&!apps.length&&!helpOfferTasks.length){tabShow('myjobs',g,emptyState('📋','Nothing here yet','Post a job, or browse the map to find one to help with.'));return;}
+  if(!posted.length&&!apps.length&&!helpOfferTasks.length){tabShow('myjobs',g,`<div class="mj-none">${emptyState('📋','Nothing here yet','Post a job, or browse the map to find one to help with.')}</div>`);return;}
 
   // posted jobs: doer names and applicant counts
   let doerNames={};

@@ -45,7 +45,7 @@ function helperCard(h){
         <div style="display:flex;align-items:center;gap:12px">
           ${avatarCircle(name,h.avatar_color,'28px','12px')}
           <div style="min-width:0;flex:1">
-            <div style="font-size:15px;font-weight:800">${esc(name)}${idvChip(h.id,true)}${rtwChip(h.id)}</div>
+            <div style="font-size:15px;font-weight:800">${esc(name)}${idvChip(h.id,true)}${rtwChip(h.id)}${window.svIn?svIn(h.id):''}</div>
             <div style="display:flex;align-items:center;gap:8px">
               <span style="font-size:13.5px;color:var(--yellow);font-weight:800">${rating}</span>
               <span style="font-size:13.5px;color:var(--lime);font-weight:800">${rateLabel}</span>
@@ -125,7 +125,7 @@ function renderListTabContent(){
         <div style="display:flex;align-items:center;gap:12px">
           ${avatarCircle(name,h.avatar_color,'28px','12px')}
           <div style="min-width:0;flex:1">
-            <div style="font-size:15px;font-weight:800">${esc(name)}${idvChip(h.id,true)}${rtwChip(h.id)}</div>
+            <div style="font-size:15px;font-weight:800">${esc(name)}${idvChip(h.id,true)}${rtwChip(h.id)}${window.svIn?svIn(h.id):''}</div>
             <div style="display:flex;align-items:center;gap:8px">
               <span style="font-size:13.5px;color:var(--yellow);font-weight:800">${rating}</span>
               <span style="font-size:13.5px;color:var(--lime);font-weight:800">${rateLabel}</span>

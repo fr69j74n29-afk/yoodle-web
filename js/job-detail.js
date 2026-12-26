@@ -32,7 +32,7 @@ function listCard(j,profile){
   }
   return `<div class="list-card" style="--jc:${color}" onclick='logTap("job","${j.id}","card");openJob(${jsonAttr(j)})'>
     <div class="lc-top">
-      <span class="lc-title">${esc(j.title)}</span>
+      <span class="lc-title">${esc(j.title)}${window.svIn?svIn(j.id):''}</span>
       <div style="display:flex;flex-direction:row;align-items:center;gap:4px;flex-shrink:0">${myAppliedTaskIds.has(j.id)?'<span style="font-size:11.5px;font-weight:800;color:var(--lime);letter-spacing:.5px">Applied-</span>':''}<span class="lc-budget">${isAgencyJob(j)?agencyPay(j):`$${j.price??'?'}`}</span></div>
     </div>
     <div class="lc-desc">${esc(j.description||'')}</div>
@@ -191,7 +191,10 @@ async function openJob(j){
 }
 function closeModal(e){if(e.target.id==='modal')closeOv('modal');}
 
-async function shareJob(){
+function shareJob(){
+  if(activeJob&&!(window.svShare&&svShare('job',activeJob,shareJobOut)))shareJobOut(); // the Share card (js/saved.js)
+}
+async function shareJobOut(){
   if(!activeJob)return;
   // App: the page's own origin is capacitor://localhost (iOS) / https://localhost (Android), so share the public site link
   const url=`${IS_NATIVE?'https://yoodle.ca':window.location.origin}/job.html?job=${activeJob.id}`;
