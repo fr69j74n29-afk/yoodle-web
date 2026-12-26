@@ -21,10 +21,12 @@ async function submitReport(){
   const alsoBlock=document.getElementById('report-also-block').checked;
   const btn=document.getElementById('report-submit');btn.disabled=true;btn.textContent='Sending…';
   const r=_report;
-  const{error}=await sb.from('reports').insert({reporter_id:myProfileId||me.id,reported_id:r.reportedId,reason,details,task_id:r.taskId,conversation_id:r.convId,...(r.chatId?{chat_id:r.chatId}:{})}); // chat_id: a new chat (js/new-chats.js)
+  const{error}=r.photoId?await sb.rpc('chat_photo_report',{p_photo:r.photoId,p_reason:reason,p_details:details}) // one photo (js/chat-photos.js)
+    :await sb.from('reports').insert({reporter_id:myProfileId||me.id,reported_id:r.reportedId,reason,details,task_id:r.taskId,conversation_id:r.convId,...(r.chatId?{chat_id:r.chatId}:{})}); // chat_id: a new chat (js/new-chats.js)
   btn.disabled=false;btn.textContent='Send report';
   if(error)return toast('❌ '+error.message);
   closeReport();
+  if(r.photoId&&window.cpReported)cpReported(r.photoId);
   if(alsoBlock){await doBlock(r.reportedId);}
   toast('✅ Thanks. We\'ll review this within 24 hours');
 }

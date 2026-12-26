@@ -17,7 +17,7 @@ Since 25 Nov 2026 the app's main code lives here, one file per feature, instead 
 - `share-card.js` (26 Dec 2026): sending a job, helper or Pro to a contact, group or team from the Share card, and the card in the chat.
 - `team-jobs.js` (25 Dec 2026): sharing a job from a job chat with a team, and Plan in a group's or team's chat. Uses the card in `group-jobs.js`; `chat.js` and `new-chats.js` call it through guarded `tj…` hooks.
 - `teams.js` (25 Dec 2026): teams, the public kind of group. Loads after `groups.js`; `new-chats.js`, `contacts.js`, `groups.js` and `helper-profile.js` call it through guarded `tm…` hooks.
-- `chat-photos.js` (25 Dec 2026): photos in job, private, group and support chats. Loads after `new-chats.js`; the chat files call it through guarded `cp…` hooks.
+- `chat-photos.js` (25 Dec 2026): photos in job, private, group and support chats, and reporting one photo (with `report-block.js`; admins: `admin.html` → REPORTS → Photos). Loads after `new-chats.js`; the chat files call it through guarded `cp…` hooks.
 
 ## Rules for changes
 
