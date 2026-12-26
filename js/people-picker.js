@@ -1,5 +1,5 @@
 // Choosing contacts for a group or a team, full screen (Roman, 25 Dec 2026, the way WhatsApp does it): search, tap a person, their
-// picture appears at the top, search for the next one. Used by "Create group" and "Add people" (js/groups.js) and "Start a team" (js/teams.js).
+// picture appears at the top, search for the next one. Used by "Create group" and "Add people" (js/groups.js) and "Create team" (js/teams.js).
 //
 //  * Two steps for something new: who, then the name (and, for a team, what it does). Adding people is only the first step.
 //  * Next / Create / Invite sits at the top right, so the keyboard never covers it.
@@ -62,7 +62,7 @@ function ppStart(mode,rows,room,chat){
 }
 function ppClose(){closeOv('pp-modal');}
 function ppChosen(){return PP.sel.slice();}
-function _ppTitle(){return PP.mode==='team'?'Start a team':PP.mode==='add'?'Add people':'New group';}
+function _ppTitle(){return PP.mode==='team'?'Create team':PP.mode==='add'?'Add people':'Create group';}
 function _ppTop(left,label,title,sub,go,fn){
   return `<div class="pp-top"><button type="button" class="pp-ic" aria-label="${label}" onclick="${left}">${label==='Back'?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>':PP_X}</button>
     <div class="pp-ttl"><b>${title}</b><span id="pp-n" aria-live="polite">${sub}</span></div><button type="button" class="pp-go" id="pp-go" onclick="${fn}">${go}</button></div>`;

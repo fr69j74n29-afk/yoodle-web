@@ -135,7 +135,7 @@ function ctRender(){
   if(mine.length)h+=`<div class="ct-sec"><h2 class="ct-h">Your contacts</h2>`+mine.map(r=>`<div class="ct-row">${who(r,ctSub(r),true,!r.can_message)}${r.can_message?`<button type="button" class="ct-msg" aria-label="Message ${esc(r.name)}" onclick="ctMessage('${escJs(r.other_id)}')">${CT_CHAT}</button>`:''}</div>`).join('')+'</div>';
   if(sent.length)h+=`<div class="ct-sec"><h2 class="ct-h">Waiting for a reply</h2>`+sent.map(r=>`<div class="ct-row">${who(r,`Asked ${ctDay(r.since)}`,false)}<button type="button" class="ct-pill line" onclick="tapConfirm(this,'Tap again',()=>ctRemove('${escJs(r.other_id)}'))">Cancel</button></div>`).join('')+'</div>';
   const three=!!(mine.length&&window._tmOn&&_tmOn()&&window.grNewBtn);
-  const acts=(window.cnInviteBtn?cnInviteBtn(three):'')+(mine.length&&window.grNewBtn?grNewBtn(three):'')+(three?tmNewBtn():''); // js/connect.js, js/groups.js: always at the top, however long the list is
+  const acts=(window.cnInviteBtn?cnInviteBtn():'')+(mine.length&&window.grNewBtn?grNewBtn():'')+(three?tmNewBtn():''); // js/connect.js, js/groups.js: always at the top, however long the list is
   _ctPut((acts?`<div class="ct-acts${three?' three':''}">${acts}</div>`:'')+(h||emptyState('👥','No contacts yet','People you agree to stay in touch with show up here, so you can message them without a new job.')));
 }
 
