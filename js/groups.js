@@ -62,7 +62,7 @@ function grAsks(){return _grOn()&&GR.invites.length>0;} // js/realtime.js: also 
 function _grInvite(id){return GR.invites.find(x=>x.chat_id===id);}
 function _grInvHtml(v){
   const q=escJs(v.chat_id),who=v.people||[];
-  return `<div class="gr-inv"><div class="ct-who">${grIcon('40px',v.work)}<span><span class="ct-nm">${esc(v.name)}</span><span class="ct-sub">${esc(v.by)} invites you to this ${v.work?'team':'group'}. ${who.length>1?_grList(who)+' are in it.':''}${v.work?' Teams are public: neighbours will see your name in it.':''}</span></span></div>
+  return `<div class="gr-inv"><div class="ct-who">${grIcon('40px',v.work)}<span><span class="ct-nm">${esc(v.name)}</span><span class="ct-sub">${esc(v.by)} invites you to this ${v.work?'team':'group'}. ${who.length>1?_grList(who)+' are in it.':''}${v.work?' When you join, neighbours see your name in it, but not where you live.':''}</span></span></div>
     <div class="gr-two"><button type="button" class="ct-pill line" onclick="grAnswer('${q}',false,this)">No thanks</button><button type="button" class="ct-pill" onclick="grAnswer('${q}',true,this)">Join</button></div></div>`;
 }
 function grInvites(){
@@ -161,6 +161,7 @@ async function grSet(id,info,msgs){
   if(info===null){grGone();return false;}
   if(info){GR.info=info;info.people.forEach(p=>{GR.names[p.id]=p.name;});}
   GR.wrote=[...new Set(msgs.filter(m=>m.kind!=='system'&&m.sender_id).map(m=>m.sender_id))];
+  if(info&&info.team&&_grIsTeam(id)&&!_tmRow(id).missing!==!info.team.missing)tmLoad(); // went live, or not anymore: the lists say so too
   if(info){grHeader();if(_grPeopleOpen())grPeople();}
   const miss=GR.wrote.filter(x=>!GR.names[x]);
   if(miss.length){
@@ -174,7 +175,8 @@ function grHeader(){
   const i=GR.info,o=document.getElementById('chat-other');if(!i||!o)return;
   document.getElementById('chat-title').textContent=i.name;
   const n=i.people.filter(p=>p.state==='in').length;
-  o.innerHTML=`${_grCount(n)}<span style="font-size:11.5px;opacity:.5;margin-left:4px">›</span>`;
+  const t=i.team&&_grIsTeam(i.chat_id);
+  o.innerHTML=`${t?'Team, ':''}${_grCount(n)}${t?tmLive(i.team.missing):''}<span style="font-size:11.5px;opacity:.5;margin-left:4px">›</span>`;
 }
 function grFrom(m,prev,isMe){return isMe||m.kind!=='text'||(prev&&prev.kind==='text'&&prev.sender_id===m.sender_id)?'':`<div class="gr-from">${esc(GR.names[m.sender_id]||'Someone')}</div>`;}
 function grEmpty(){return GR.info&&GR.info.people.filter(p=>p.state==='in').length<2?emptyState('👥','Waiting for people to join','They see messages from the moment they join'):emptyState('💬','Start the conversation',`Everyone in the ${GR.info&&GR.info.team?'team':'group'} sees your message`);}
@@ -212,8 +214,8 @@ async function _grReady(){
 async function grPeople(){
   const i=GR.info||await _grReady();if(!grActive()||!i)return;
   const pid=_ncPid(),n=i.people.filter(p=>p.state==='in').length,team=!!(i.team&&window.tmBox); // js/teams.js; also while teams are switched off for me, so I can say if I want to be shown
-  cnSheet(i.name,`<div class="ct-top" id="gr-people">${grIcon('52px',team)}<div style="min-width:0"><b>${esc(i.name)}</b>${!team||i.i_run_it?'<button type="button" class="pf-edit" onclick="grName()">Change name ›</button>':''}<span class="ct-sub">${team?'Team, ':''}${_grCount(n)}</span></div></div>${team?tmBox(i):''}`
-    +i.people.map(p=>{const mine=p.id===pid,q=escJs(p.id),sub=p.organizer?(team?'Leader':'Organizer'):p.state==='invited'?'Invited':'';
+  cnSheet(i.name,`<div class="ct-top" id="gr-people">${grIcon('52px',team)}<div style="min-width:0"><b>${esc(i.name)}</b>${!team||i.i_run_it?'<button type="button" class="pf-edit" onclick="grName()">Change name ›</button>':''}<span class="ct-sub">${team?'Team, ':''}${_grCount(n)}${team?tmLive(i.team.missing):''}</span></div></div>${team?tmBox(i):''}`
+    +i.people.map(p=>{const mine=p.id===pid,q=escJs(p.id),sub=[p.organizer?(team?'Leader':'Organizer'):p.state==='invited'?'Invited':'',team&&p.state==='in'?tmOnMap(i,p.id):''].filter(Boolean).join('. ');
       return `<div class="ct-row"><${mine?'div':'button type="button"'} class="ct-who"${mine?' style="cursor:default"':` onclick="openOtherProfile('${q}')"`}>${avatarCircle(p.name,null,'40px','16px',true,p.state==='in'?undefined:'#8A948C')}<span><span class="ct-nm">${esc(p.name)}${mine?' (you)':''}</span>${sub?`<span class="ct-sub">${sub}</span>`:''}</span></${mine?'div':'button'}>${i.i_run_it&&!mine?`<button type="button" class="ct-pill line" aria-label="Remove ${esc(p.name)}" onclick="tapConfirm(this,'Tap again',()=>grRemove('${q}'))">Remove</button>`:''}</div>`;}).join('')
     +(i.i_run_it&&i.people.length<GR_MAX?`<button type="button" class="btn-primary" style="margin-top:8px" onclick="grAdd()">Add people</button>`:'')
     +`<button type="button" class="ct-quiet bad" onclick="grLeaveAsk('${escJs(i.chat_id)}')">${team?'Leave team':'Leave group'}</button>`);
