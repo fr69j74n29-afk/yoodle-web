@@ -275,8 +275,7 @@ function pnOptions(id){
     +(p.i_help?'':o('','check','Mark as done',`Then you can rate ${n}`,`tapConfirm(this,'Tap again if it’s done',()=>pnDone('${q}'))`))
     +(p.waiting?'':o('','cal','Change the plan',`This plan stays until ${n} agrees`,`pnForm('${q}')`))
     +(p.i_help||!a.address?'':o('','pin','Change the address',`${n} sees it right away`,`pnAddress('${q}')`))
-    +o('bad','close','Cancel the plan',`${n} is told right away`,`pnCancel('${q}')`)
-    +`<button type="button" class="ct-quiet" onclick="closeOv('ct-sheet')">Close</button>`);
+    +o('bad','close','Cancel the plan',`${n} is told right away`,`pnCancel('${q}')`));
 }
 // The exact address after both agreed: saved right away, the other one is told
 function pnAddress(id){
@@ -284,7 +283,7 @@ function pnAddress(id){
   const n=esc(_pnName()),t=a.address?'Change the address':'Add the address';
   cnSheet(t,`<div class="modal-title" style="margin-bottom:0">${t}</div><div class="ct-sub">${esc(a.title)}, ${esc(pnWhen(a))}</div>
     <form class="pn-f" onsubmit="event.preventDefault();pnAddressGo('${escJs(id)}')"><div><label class="l" for="pn-addr">Address</label><input id="pn-addr" maxlength="300" autocomplete="street-address" placeholder="12 Maple Street, Toronto" value="${esc(a.address||'')}"><div class="pn-hint">${n} sees it right away. Yoodle doesn’t share it.</div></div>
-    <button type="submit" class="btn-primary" id="pn-a">Save</button></form><button type="button" class="ct-quiet" onclick="closeOv('ct-sheet')">Close</button>`);
+    <button type="submit" class="btn-primary" id="pn-a">Save</button></form>`);
 }
 async function pnAddressGo(id){
   const v=document.getElementById('pn-addr').value.trim();
