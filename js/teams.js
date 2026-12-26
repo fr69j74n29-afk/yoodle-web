@@ -191,7 +191,7 @@ function tmProfileSlot(id){
 async function tmCard(id,from){
   const box=document.getElementById('op-content'),name=from?window._opName:'';
   box.innerHTML=spin();
-  const share=document.getElementById('op-share-btn');if(share)share.style.display='none';
+  ['op-share-btn','op-save-btn'].forEach(i=>{const b=document.getElementById(i);if(b)b.style.display='none';});
   window._opShare=null;
   const r=await sb.rpc('team_card',{p_chat:id}).then(x=>x,e=>({error:e}));
   if(!box.querySelector('.spinner')||!document.getElementById('op-modal').classList.contains('open'))return; // closed, or another profile meanwhile
