@@ -50,7 +50,7 @@ function listCard(j,profile){
 async function openJob(j){
   activeJob=j;const color=CAT_COLOR[j.category]||'#3D6B50';
   document.getElementById('m-title').textContent=j.title;
-  if(window.svLabel)svLabel('m-share',j.status==='offered'?(myProfileId||me?.id):j.poster_id); // "Save or share" (js/saved.js)
+  if(window.svBtn)svBtn('m-save','job',j.id,j.status==='offered'?null:j.poster_id); // Save (js/saved.js)
   const locTag=j.location_verified?'<span style="color:var(--lime);font-size:12.5px">GPS Verified</span>':'<span style="color:var(--yellow);font-size:12.5px">GPS Unverified</span>';
   let modalLocLabel=null;
   if(gpsLat&&gpsLng&&j.lat&&j.lng){

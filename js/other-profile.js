@@ -15,7 +15,7 @@ async function openOtherProfile(userId, mode){ // mode 'pro' = Pro card only (pr
   const opShareBtn=document.getElementById('op-share-btn');
   if(opShareBtn)opShareBtn.style.display='none';
   window._opShare=null;
-  if(window.svLabel)svLabel('op-share-btn',userId); // "Save or share" (js/saved.js)
+  if(window.svBtn)svBtn('op-save-btn','helper',userId,null); // hidden until the profile is here
   modal.classList.add('open');
 
   const [profRes,lastActiveRes,proRes]=await Promise.all([
@@ -40,6 +40,7 @@ async function openOtherProfile(userId, mode){ // mode 'pro' = Pro card only (pr
     if(prof.visible_on_map&&userId!==(myProfileId||me?.id)&&!iBlockedIds.has(userId)){
       window._opShare={id:userId,address:prof.helper_address,categories:prof.helper_categories};
       if(opShareBtn)opShareBtn.style.display='flex';
+    if(window.svBtn)svBtn('op-save-btn','helper',userId,userId); // js/saved.js
     }
 
   // Pro listing block (pro.yoodle.ca): shown when the person has a live Pro listing
@@ -70,6 +71,7 @@ async function openOtherProfile(userId, mode){ // mode 'pro' = Pro card only (pr
     const _sa=_pro.address?helperShareArea(_pro.address):'';   // same rule as helper shares: neighbourhood, never the street
     window._opShare={id:userId,pro:{trades:_pro.trades,business:_pro.business_name,verified:!!_pro.licence_verified_at,area:_sa&&_sa!=='my area'?_sa:''}};
     if(opShareBtn)opShareBtn.style.display='flex';
+    if(window.svBtn)svBtn('op-save-btn','helper',userId,userId); // js/saved.js
   }
 
   content.innerHTML=`

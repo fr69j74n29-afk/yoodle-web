@@ -1,9 +1,9 @@
 // Save for later, and the Share card (26 Dec 2026, Roman).
 //
 // How it fits in:
-//  * The Share button on a job (js/job-detail.js) and on a helper or Pro (js/share.js) opens one card: "Share outside Yoodle" (the phone's own
-//    share sheet, as before), "Save for later" (not for your own), and the people, groups and teams to send it to (js/share-card.js).
-//    With only sharing outside left, there's no card: straight to the phone's share sheet.
+//  * A job (js/job-detail.js) and a helper or Pro (js/other-profile.js) have two buttons beside the X. Save: one tap, saved.
+//    Share: a card with the people, groups and teams to send it to (js/share-card.js) and "Share outside Yoodle", the phone's own share
+//    sheet. With nobody to send it to, that sheet opens right away.
 //  * Saved is private: only the person who saved something sees it, and nobody is told. Table saved_items, own rows only.
 //  * The ids come with the switches when the app opens (my_switches(), js/session.js), so the map can mark them without another call.
 //  * Shown in three places: a small bookmark at the top left of the pin (js/map-pins.js; the only corner no other mark uses), the same
@@ -53,7 +53,9 @@ function svReset(){SV.on=false;SV.ids=new Set();SV.rows=null;SV.all=false;SV.seq
 function svHas(id){return SV.ids.has(id);}
 function svPin(ids){return (Array.isArray(ids)?ids:[ids]).some(svHas)?`<span class="sv-pin" title="Saved">${SV_MARK}</span>`:'';} // one pin, or a bubble with several
 function svIn(id){return svHas(id)?`<span class="sv-in" title="Saved">${SV_MARK}</span>`:'';}
-function _svDraw(){if(map&&typeof renderMapPins==='function')renderMapPins();if(document.getElementById('app-list')?.classList.contains('active')&&typeof renderListTabContent==='function')renderListTabContent();}
+function _svDraw(){
+  ['m-save','op-save-btn'].forEach(i=>{const b=document.getElementById(i);if(b&&b.dataset.id)_svFace(b);});
+  if(map&&typeof renderMapPins==='function')renderMapPins();if(document.getElementById('app-list')?.classList.contains('active')&&typeof renderListTabContent==='function')renderListTabContent();}
 
 async function _svSet(kind,id,on){
   if(SV.busy||!SV.on)return false;
@@ -78,37 +80,37 @@ function _svSheet(h){
   if(!el){
     el=document.createElement('div');el.className='modal-ov';el.id='sv-sheet';el.style.zIndex=1150;
     el.onclick=e=>{if(e.target===el||e.target.closest('.ct-x button'))closeOv('sv-sheet');};
-    el.innerHTML='<div class="modal-sheet" role="dialog" aria-modal="true" aria-label="Save or share"><div class="modal-handle"></div><div class="ct-x"><button type="button" class="x-btn" aria-label="Close">✕</button></div><div id="sv-body"></div></div>';
+    el.innerHTML='<div class="modal-sheet" role="dialog" aria-modal="true" aria-label="Share"><div class="modal-handle"></div><div class="ct-x"><button type="button" class="x-btn" aria-label="Close">✕</button></div><div id="sv-body"></div></div>';
     document.getElementById('op-modal').after(el);
   }
   document.getElementById('sv-body').innerHTML=h;
   openOv('sv-sheet');
 }
-// The button that opens it: "Save or share", or "Share" when there's nothing to save (my own, or not signed in)
-function svLabel(id,who){const b=document.getElementById(id);if(b)b.textContent=SV.on&&me&&who!==(myProfileId||me.id)?'Save or share':'Share';}
 // true: the card is open. false: share outside right away.
 function svShare(kind,x,out){
   const pid=me&&(myProfileId||me.id),who=kind==='job'?x.poster_id:x.id;
   if(!pid||(kind==='job'&&x.status==='offered'))return false;
-  const save=SV.on&&who!==pid,send=!!window.shOn&&shOn(who); // send: js/share-card.js
-  if(!save&&!send)return false;
+  if(!window.shOn||!shOn(who))return false; // nobody to send it to (js/share-card.js)
   const name=kind==='job'?x.title:x.name,item=SV.item={kind,id:x.id,out,name,not:who,
     url:'https://yoodle.ca/'+(kind==='job'?'job.html?job='+x.id:x.pro?`?helper=${x.id}&s=pro`:'helpers/'+x.id)};
-  const on=svHas(x.id),o=(ic,t,s,fn)=>`<button type="button" class="pn-opt" onclick="${fn}">${ic}<span>${t}<small>${s}</small></span></button>`;
-  _svSheet(`<div class="modal-title">${save?'Save or share':'Share'}</div><div class="sv-what">${kind==='job'?_svJobPic(x)+`<span><b>${esc(name)}</b><small>${esc(_svJobSub(x))}</small></span>`
+  _svSheet(`<div class="modal-title">Share</div><div class="sv-what">${kind==='job'?_svJobPic(x)+`<span><b>${esc(name)}</b><small>${esc(_svJobSub(x))}</small></span>`
     :avatarCircle(name,null,'44px','18px')+`<span><b>${esc(name)}</b><small>${esc(x.sub)}</small></span>`}</div>`
-    +(send?shOpenRow(item):'')+'<div id="sv-opts">'
-    +o(SV_OUT,'Share outside Yoodle',navigator.share?'Text, WhatsApp, email and more':'Copy the link','svOut()')
-    +(save?o(on?SV_MARK:SV_LINE,on?'Remove from Saved':'Save for later',on?'It’s in your Activity now':'Only you see it, in Activity','svTap()'):'')+'</div>');
+    +shOpenRow(item)+`<div id="sv-opts"><button type="button" class="pn-opt" onclick="svOut()">${SV_OUT}<span>Share outside Yoodle<small>${navigator.share?'Text, WhatsApp, email and more':'Copy the link'}</small></span></button></div>`);
   return true;
 }
 function svOut(){const i=SV.item;closeOv('sv-sheet');if(i)i.out();}
-async function svTap(){
-  const i=SV.item;if(!i)return;
-  const on=!svHas(i.id);
-  if(!await _svSet(i.kind,i.id,on))return;
-  if(SV.item===i)closeOv('sv-sheet');
-  toast(on?'Saved. Find it in Activity':'Removed from Saved');
+
+// ---------- the Save button beside Share, on a job and a profile ----------
+// One tap saves, another removes (Roman, 26 Dec 2026). who: the poster, or the helper. Not on my own, and not when saving isn't available.
+function svBtn(btn,kind,id,who){
+  const b=document.getElementById(btn);if(!b)return;
+  b.style.display=SV.on&&me&&who&&who!==(myProfileId||me.id)?'':'none';
+  b.dataset.kind=kind;b.dataset.id=id;_svFace(b);
+}
+function _svFace(b){const on=svHas(b.dataset.id);b.innerHTML=on?SV_MARK:SV_LINE;b.setAttribute('aria-pressed',String(on));b.setAttribute('aria-label',on?'Saved. Tap to remove':'Save for later');b.title=on?'Saved':'Save';}
+async function svTap(b){
+  const{kind,id}=b.dataset,on=!svHas(id);
+  if(await _svSet(kind,id,on))toast(on?'Saved. Find it in Activity':'Removed from Saved');
 }
 
 // ---------- the Saved list in Activity ----------
