@@ -49,6 +49,9 @@
 	     Yoodle never asks for background location, so this text is never shown; it says the same as the When In Use text. -->
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
 	<string>Yoodle uses your location only while you're using the app, to show jobs and neighbours near you and how far away they are.</string>
+	<!-- Photos in chats (js/chat-photos.js): Apple's photo menu offers "Take Photo"; without this text iOS closes the app. -->
+	<key>NSCameraUsageDescription</key>
+	<string>Yoodle uses your camera so you can take photos to send in chats.</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>
