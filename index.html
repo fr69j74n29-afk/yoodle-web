@@ -69,7 +69,7 @@
 <!-- OneSignal web push: website only. The app uses the native OneSignal SDK (js/native-push.js); Capacitor sets window.Capacitor before this runs -->
 <script>if(!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform())){var _os=document.createElement('script');_os.src='https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js';_os.defer=true;document.head.appendChild(_os);}</script>
 <!-- Standard services (17 Nov 2026): own file, classic deferred script; bump ?v= on every change -->
-<script src="js/home-services.js?v=20261201d" defer></script>
+<script src="js/home-services.js?v=20261226e" defer></script>
 <script src="js/native-push.js?v=20261224u" defer></script>
 <!-- Yoodi Live (23 Nov 2026): Yoodi, Yoodle's AI assistant, floating on the map; own file, classic deferred script; bump ?v= on every change -->
 <script src="js/yoodi.js?v=20261225v" defer></script>
@@ -87,7 +87,7 @@
 :root{
   --purple:#5C8A6A;--lime:#2E7D52;--pink:#3D6B50;
   --teal:#4A9E7A;--orange:#F97316;--yellow:#C8A96E;
-  --bg:#F5F4EF;--surface:#FFFFFF;--surface2:#EFF0EA;
+  --bg:#F5F4EF;--surface:#FFFFFF;--surface2:#EFF0EA;--x-bg:#E3E6DE;
   --border:#D4D6CD;--text:#1E2620;--muted:#7A8A7C;--text2:#4A5A4E;
   --radius:20px;--radius-sm:12px;
   --btn-a:#5C8A6A;--btn-b:#3D6B50;--btn-lime:#2E7D52; /* filled buttons with white text */
@@ -113,7 +113,7 @@ body.theme-sage-dark{
   --btn-a:#178A52;--btn-b:#0F6B3C;--btn-lime:#15803D;
   --idv:#60A5FA;--idv-soft:rgba(96,165,250,.10);--idv-line:rgba(96,165,250,.35);
   --teal:#3AC0CF;--orange:#FF8A3D;--yellow:#F0CF5A;
-  --bg:#050706;--surface:#0D120F;--surface2:#141A16;
+  --bg:#050706;--surface:#0D120F;--surface2:#141A16;--x-bg:#38423B;
   --border:#232C25;--text:#F0EFEA;--muted:#93A596;--text2:#C9CFC9;
   --badge-bg:rgba(255,255,255,.06);
 }
@@ -380,7 +380,6 @@ body.theme-sage-dark .theme-btn .ic-moon{display:none}
 .nt-btn{position:relative;flex-shrink:0}
 .nt-badge{position:absolute;top:-3px;right:-3px;min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:#DC2626;color:#fff;font:800 10.5px/17px 'Nunito',sans-serif;text-align:center;display:none}
 .nt-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
-.nt-close{width:34px;height:34px;border-radius:50%;border:none;background:var(--surface2);color:var(--muted);font-size:15px;cursor:pointer;flex-shrink:0}
 .nt-row{display:flex;align-items:flex-start;gap:6px;width:100%;border-bottom:1px solid var(--border)}
 .nt-col{flex:1;min-width:0} /* 6 Dec 2026: text button + .nt-foot (link, time) under it */
 .nt-main{display:flex;gap:12px;width:100%;min-width:0;padding:12px 4px 0;border:none;background:none;color:var(--text);text-align:left;font-family:'Nunito',sans-serif;cursor:pointer}
@@ -440,7 +439,6 @@ body.theme-sage-dark .theme-btn .ic-moon{display:none}
 .ref-sheet{width:100%;max-width:480px;background:var(--surface);border-radius:28px 28px 0 0;padding:28px 24px max(28px,calc(var(--sab) + 16px));max-height:85dvh;overflow-y:auto;-webkit-overflow-scrolling:touch}
 .ref-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}
 .ref-title{font-size:22px;font-weight:800}
-.ref-close{width:32px;height:32px;border-radius:50%;border:none;background:var(--surface2);color:var(--muted);font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;font-weight:800}
 .ref-balance{text-align:center;background:linear-gradient(135deg,rgba(92,138,106,.10),rgba(74,158,122,.10));border:1.5px solid rgba(92,138,106,.20);border-radius:20px;padding:24px;margin-bottom:20px}
 .ref-pts-big{font-size:48px;font-weight:800;color:var(--yellow);line-height:1}
 .ref-pts-label{font-size:14px;color:var(--muted);font-weight:800;margin-top:4px}
@@ -706,8 +704,17 @@ svg.star-off{fill:none;stroke:#4a4a4a}
 .op-sheet{width:100%;max-width:480px;background:var(--surface);border-radius:28px 28px 0 0;max-height:90vh;max-height:90dvh;display:flex;flex-direction:column;overflow:hidden}
 .op-hdr{display:flex;align-items:center;justify-content:space-between;padding:14px 20px;border-bottom:1px solid var(--border);flex-shrink:0}
 .op-hdr-wm{font-family:'Fredoka One',cursive;font-size:22px;line-height:1}
-.op-close{width:36px;height:36px;border-radius:50%;background:var(--surface2);border:1.5px solid var(--border);display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--text);font-size:18px;flex-shrink:0}
-.op-close:active{background:var(--border)}
+/* The X that closes a card: one look everywhere (26 Dec 2026). Drawn here, so the ✕ in the button is only a fallback. */
+.x-btn{position:relative;flex-shrink:0;width:44px;height:44px;padding:0;border:none;border-radius:50%;background:var(--x-bg);color:var(--text);font-size:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.x-btn::before,.x-btn::after{content:'';position:absolute;left:50%;top:50%;width:22px;height:2.5px;border-radius:2px;background:currentColor;transform:translate(-50%,-50%) rotate(45deg)}
+.x-btn::after{transform:translate(-50%,-50%) rotate(-45deg)}
+.x-btn:active{opacity:.7}
+.x-btn.sm{width:36px;height:36px}
+.x-btn.sm::before,.x-btn.sm::after{width:18px}
+/* at the top right of a card; stays there while the card scrolls */
+.ct-x{position:sticky;top:0;z-index:3;height:0;display:flex;justify-content:flex-end}
+.ct-x .x-btn{margin-top:-10px}
+.ct-x+.modal-title,#ct-body .modal-title{padding-right:52px}
 .op-hdr-act{display:flex;align-items:center;gap:10px}
 .op-share{width:36px;height:36px;border-radius:50%;background:var(--surface2);border:1.5px solid var(--border);display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--text);flex-shrink:0;padding:0}
 .op-share:active{background:var(--border)}
@@ -845,7 +852,6 @@ body.theme-sage-dark .fs-become{color:#F58A07}
 @keyframes hsIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
 .hs-head{display:flex;align-items:center;justify-content:space-between}
 .hs-head b{font-size:17px;font-weight:900;color:var(--text)}
-.hs-close{border:none;background:var(--surface2);color:var(--muted);width:30px;height:30px;border-radius:50%;font-size:13px;font-weight:900;cursor:pointer}
 .hs-sub{font-size:12px;font-weight:800;color:var(--muted);margin:2px 0 12px;text-transform:uppercase;letter-spacing:.8px}
 .hs-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .hs-cat{display:flex;align-items:center;gap:7px;min-width:0;padding:11px 9px;border:1.5px solid var(--border);border-radius:12px;background:var(--surface);font-family:'Nunito',sans-serif;font-size:13.5px;font-weight:800;color:var(--text);cursor:pointer;text-align:left}
@@ -1080,7 +1086,7 @@ body.theme-sage-dark .safety-tip{--tip-bg:#2A2110;--tip-bd:#5A4520;--tip-tx:#F0C
   <!-- NOTIFICATIONS sheet (15 Nov 2026): opened from the bell in the top bar. Filled by renderNotifList(). -->
   <div class="modal-ov" id="nt-sheet" onclick="if(event.target===this)closeOv('nt-sheet')">
     <div class="modal-sheet" role="dialog" aria-label="Notifications" style="max-height:85dvh">
-      <div class="nt-head"><div class="modal-title" style="margin:0">Notifications</div><button class="nt-close" onclick="closeOv('nt-sheet')" aria-label="Close">✕</button></div>
+      <div class="nt-head"><div class="modal-title" style="margin:0">Notifications</div><button type="button" class="x-btn" onclick="closeOv('nt-sheet')" aria-label="Close">✕</button></div>
       <div style="text-align:right;margin:4px 0 2px"><button id="nt-markall" class="pf-edit" onclick="markAllNotifsRead()">Mark all as read</button></div>
       <div id="nt-list"></div>
     </div>
@@ -1089,7 +1095,7 @@ body.theme-sage-dark .safety-tip{--tip-bg:#2A2110;--tip-bd:#5A4520;--tip-tx:#F0C
   <!-- VIEWS popup (15 Nov 2026): opened from the eye badge -->
   <div id="vw-ov" class="hs-ov" onclick="if(event.target===this)closeViewPanel()">
     <div class="hs-pop" role="dialog" aria-label="Your views">
-      <div class="hs-head"><b class="vw-ttl" id="vw-ttl">Your views</b><button class="hs-close" onclick="closeViewPanel()" aria-label="Close">✕</button></div>
+      <div class="hs-head"><b class="vw-ttl" id="vw-ttl">Your views</b><button type="button" class="x-btn sm" onclick="closeViewPanel()" aria-label="Close">✕</button></div>
       <div id="vw-body"></div>
     </div>
   </div>
@@ -1098,25 +1104,25 @@ body.theme-sage-dark .safety-tip{--tip-bg:#2A2110;--tip-bd:#5A4520;--tip-tx:#F0C
   <div id="hs-ov" class="hs-ov" onclick="if(event.target===this)hsClose()">
     <div class="hs-pop" id="fs-pop" role="dialog" aria-label="Filter">
       <div class="fs-pane on" id="fs-start">
-        <div class="hs-head"><b>What do you need?</b><button class="hs-close" onclick="hsClose()" aria-label="Close">✕</button></div>
+        <div class="hs-head"><b>What do you need?</b><button type="button" class="x-btn sm" onclick="hsClose()" aria-label="Close">✕</button></div>
         <div class="hs-sub">Pick one</div>
         <button class="fs-choice help" onclick="fsStep('help')"><span class="e">🤝</span><span><b>Find a helper in the community</b><small>Neighbours · ready today or tomorrow</small></span></button>
         <button class="fs-choice pro" onclick="fsStep('pro')"><span class="e">🧰</span><span><b>Find me a professional</b><small>Plumbers, electricians, HVAC &amp; more</small></span></button>
       </div>
       <div class="fs-pane" id="fs-help">
-        <div class="hs-head"><b><button class="fs-back" onclick="fsStep('start')" aria-label="Back">‹</button>Find a helper</b><button class="hs-close" onclick="hsClose()" aria-label="Close">✕</button></div>
+        <div class="hs-head"><b><button class="fs-back" onclick="fsStep('start')" aria-label="Back">‹</button>Find a helper</b><button type="button" class="x-btn sm" onclick="hsClose()" aria-label="Close">✕</button></div>
         <div id="hs-grid" class="hs-grid" style="margin-top:12px"></div>
         <div class="fs-fast"><b>⚡ Need someone fast?</b><span>Everyone above takes jobs. These helpers are on standby and can start right away.</span>
           <div id="hs-ready" class="fs-ready"></div></div>
       </div>
       <div class="fs-pane ps-pop" id="fs-pro">
-        <div class="hs-head"><b><button class="fs-back" onclick="fsStep('start')" aria-label="Back">‹</button>Find a Pro</b><button class="hs-close" onclick="hsClose()" aria-label="Close">✕</button></div>
+        <div class="hs-head"><b><button class="fs-back" onclick="fsStep('start')" aria-label="Back">‹</button>Find a Pro</b><button type="button" class="x-btn sm" onclick="hsClose()" aria-label="Close">✕</button></div>
         <div class="hs-sub" id="ps-sub">Yoodle Pros</div>
         <div id="ps-grid" class="hs-grid"></div>
         <button class="fs-become" onclick="fsStep('become')">Are you a pro? Become a PRO →</button>
       </div>
       <div class="fs-pane fs-become-box" id="fs-become">
-        <div class="hs-head"><b><button class="fs-back" onclick="fsStep('pro')" aria-label="Back">‹</button>Become a PRO</b><button class="hs-close" onclick="hsClose()" aria-label="Close">✕</button></div>
+        <div class="hs-head"><b><button class="fs-back" onclick="fsStep('pro')" aria-label="Back">‹</button>Become a PRO</b><button type="button" class="x-btn sm" onclick="hsClose()" aria-label="Close">✕</button></div>
         <p>This will leave <b>yoodle.ca</b> and take you to <b>pro.yoodle.ca</b> to set up your professional account. Sign in with the same email you use on Yoodle.</p>
         <div class="row"><button class="fs-cancel" onclick="fsStep('pro')">Cancel</button><button class="fs-go" id="fs-go" onclick="fsBecomePro()">Continue</button></div>
       </div>
@@ -1453,7 +1459,7 @@ body.theme-sage-dark .safety-tip{--tip-bg:#2A2110;--tip-bd:#5A4520;--tip-tx:#F0C
           <button class="destructive" onclick="event.stopPropagation();closeAllCardMenus();blockFromChat()">Block</button>
         </div>
       </div>
-      <button onclick="closeChat()" style="width:44px;height:44px;border-radius:50%;border:none;background:var(--surface2);color:var(--text);font-size:22px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-weight:800">✕</button>
+      <button type="button" class="x-btn" aria-label="Close" onclick="closeChat()">✕</button>
     </div>
     <div id="chat-actions" style="display:none;gap:8px;padding:10px 16px;border-bottom:1px solid var(--border);flex-shrink:0;background:var(--surface)"></div>
     <div id="chat-messages" style="flex:1;overflow-y:auto;padding:16px;-webkit-overflow-scrolling:touch"></div>
@@ -1476,6 +1482,7 @@ body.theme-sage-dark .safety-tip{--tip-bg:#2A2110;--tip-bd:#5A4520;--tip-tx:#F0C
 <div class="modal-ov" id="stack-modal" onclick="if(event.target.id==='stack-modal')closeOv('stack-modal')">
   <div class="modal-sheet" style="max-height:80vh;overflow-y:auto">
     <div class="modal-handle"></div>
+    <div class="ct-x"><button type="button" class="x-btn" aria-label="Close" onclick="closeOv('stack-modal')">✕</button></div>
     <div class="modal-title" id="stack-title" style="margin-bottom:12px">-</div>
     <div class="jobs-grid" id="stack-list"></div>
   </div>
@@ -1489,7 +1496,7 @@ body.theme-sage-dark .safety-tip{--tip-bg:#2A2110;--tip-bd:#5A4520;--tip-tx:#F0C
         <button class="op-share sm" onclick="shareJob()" aria-label="Share this job" title="Share">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 8l5-5 5 5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>
         </button>
-        <button onclick="closeOv('modal')" style="width:32px;height:32px;border-radius:50%;border:none;background:var(--surface2);color:var(--muted);font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-weight:800;line-height:1">✕</button>
+        <button type="button" class="x-btn" aria-label="Close" onclick="closeOv('modal')">✕</button>
       </div>
     </div>
     <div class="modal-title" id="m-title">-</div>
@@ -1516,7 +1523,7 @@ body.theme-sage-dark .safety-tip{--tip-bg:#2A2110;--tip-bd:#5A4520;--tip-tx:#F0C
   <div class="modal-sheet">
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px">
       <div class="modal-handle" style="margin:0"></div>
-      <button onclick="closeOv('biz-modal')" style="width:32px;height:32px;border-radius:50%;border:none;background:var(--surface2);color:var(--muted);font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-weight:800;line-height:1">✕</button>
+      <button type="button" class="x-btn" aria-label="Close" onclick="closeOv('biz-modal')">✕</button>
     </div>
     <div style="height:4px;background:linear-gradient(90deg,#BA7517,#FAC775);border-radius:4px;margin-bottom:16px"></div>
     <div style="display:flex;align-items:center;gap:14px;margin-bottom:12px">
@@ -1640,9 +1647,12 @@ body.theme-sage-dark .safety-tip{--tip-bg:#2A2110;--tip-bd:#5A4520;--tip-tx:#F0C
     <div style="padding:16px 20px 0;flex-shrink:0">
       <div class="modal-handle"></div>
       <!-- Tabs -->
-      <div style="display:flex;gap:0;background:var(--surface2);border-radius:var(--radius-sm);padding:4px;margin-bottom:16px">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px">
+      <div style="display:flex;gap:0;background:var(--surface2);border-radius:var(--radius-sm);padding:4px;flex:1;min-width:0">
         <button id="sheet-tab-jobs" onclick="switchSheetTab('jobs')" style="flex:1;padding:10px;border-radius:8px;border:1.5px solid var(--lime);background:#000;color:#fff;font-family:'Nunito',sans-serif;font-size:14px;font-weight:800;cursor:pointer">Jobs <span id="sheet-jobs-count" style="color:var(--purple)">0</span></button>
         <button id="sheet-tab-helpers" onclick="switchSheetTab('helpers')" style="flex:1;padding:10px;border-radius:8px;border:1.5px solid transparent;background:transparent;color:var(--muted);font-family:'Nunito',sans-serif;font-size:14px;font-weight:800;cursor:pointer">Help <span id="sheet-helpers-count" style="color:var(--lime)">0</span></button>
+      </div>
+      <button type="button" class="x-btn" aria-label="Close" onclick="closeOv('radius-sheet')">✕</button>
       </div>
     </div>
     <div id="sheet-content" style="flex:1;overflow-y:auto;padding:0 20px 20px;-webkit-overflow-scrolling:touch"></div>
@@ -1654,7 +1664,8 @@ body.theme-sage-dark .safety-tip{--tip-bg:#2A2110;--tip-bd:#5A4520;--tip-tx:#F0C
   <div class="modal-sheet" style="max-height:85dvh;display:flex;flex-direction:column;padding:0">
     <div style="padding:16px 20px 0;flex-shrink:0">
       <div class="modal-handle"></div>
-      <div style="font-size:20px;font-weight:800;margin-bottom:4px">Pending Ratings</div>
+      <div class="ct-x"><button type="button" class="x-btn" aria-label="Close" onclick="closeOv('ratings-sheet')">✕</button></div>
+      <div style="font-size:20px;font-weight:800;margin-bottom:4px;padding-right:52px">Pending Ratings</div>
       <div style="font-size:14px;color:var(--muted);font-weight:700;margin-bottom:16px">Rate these to complete the job lifecycle</div>
     </div>
     <div id="ratings-sheet-list" style="flex:1;overflow-y:auto;padding:0 20px 20px;-webkit-overflow-scrolling:touch"></div>
@@ -1667,7 +1678,7 @@ body.theme-sage-dark .safety-tip{--tip-bg:#2A2110;--tip-bd:#5A4520;--tip-tx:#F0C
     <div class="modal-handle"></div>
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
       <div style="font-size:22px;font-weight:800">Settings</div>
-      <button onclick="closeSettings()" aria-label="Close" style="background:var(--surface2);border:none;border-radius:50%;width:34px;height:34px;font-size:18px;color:var(--muted);cursor:pointer">✕</button>
+      <button type="button" class="x-btn" aria-label="Close" onclick="closeSettings()">✕</button>
     </div>
       <!-- Your profile (moved here from the Profile tab, 13 Nov 2026) -->
       <div style="padding:16px;background:var(--surface);border-radius:var(--radius-sm);margin-bottom:12px;border:1.5px solid var(--border)">
@@ -1718,7 +1729,7 @@ body.theme-sage-dark .safety-tip{--tip-bg:#2A2110;--tip-bd:#5A4520;--tip-tx:#F0C
         <button class="op-share" id="op-share-btn" style="display:none" onclick="shareOtherHelperPage()" aria-label="Share this helper" title="Share">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 8l5-5 5 5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>
         </button>
-        <div class="op-close" onclick="closeOtherProfile()">✕</div>
+        <button type="button" class="x-btn" aria-label="Close" onclick="closeOtherProfile()">✕</button>
       </div>
     </div>
     <div class="op-scroll" id="op-content">
@@ -1731,6 +1742,7 @@ body.theme-sage-dark .safety-tip{--tip-bg:#2A2110;--tip-bd:#5A4520;--tip-tx:#F0C
 <div class="modal-ov" id="contact-modal" onclick="if(event.target.id==='contact-modal')closeOv('contact-modal')">
   <div class="modal-sheet">
     <div class="modal-handle"></div>
+    <div class="ct-x"><button type="button" class="x-btn" aria-label="Close" onclick="closeOv('contact-modal')">✕</button></div>
     <div class="modal-title" style="margin-bottom:4px">Ask a Question</div>
     <div style="font-size:14px;color:var(--muted);margin-bottom:20px">Send a message to <strong style="color:var(--text)" id="contact-helper-name">-</strong></div>
     <div class="form-g">
@@ -1747,7 +1759,7 @@ body.theme-sage-dark .safety-tip{--tip-bg:#2A2110;--tip-bd:#5A4520;--tip-tx:#F0C
   <div class="ref-sheet">
     <div class="ref-header">
       <div class="ref-title">Yoodle Points</div>
-      <button class="ref-close" onclick="closeReferralModal()">✕</button>
+      <button type="button" class="x-btn" aria-label="Close" onclick="closeReferralModal()">✕</button>
     </div>
     <div class="ref-balance">
       <div class="ref-pts-big" id="ref-pts-big">0</div>
@@ -1942,14 +1954,14 @@ body.theme-sage-dark .safety-tip{--tip-bg:#2A2110;--tip-bd:#5A4520;--tip-tx:#F0C
 <script src="js/home-base.js?v=20261212a"></script>
 <script src="js/report-block.js?v=20261224w"></script>
 <script src="js/other-profile.js?v=20261225z"></script>
-<script src="js/navigation.js?v=20261226c"></script>
+<script src="js/navigation.js?v=20261226d"></script>
 <script src="js/landing.js?v=20261212b"></script>
 <script src="js/guest-map.js?v=20261212a"></script>
 <script src="js/auth.js?v=20261224b"></script>
 <script src="js/settings.js?v=20261202a"></script>
 <script src="js/tutor-link.js?v=20261125a"></script>
 <script src="js/notifications.js?v=20261223v"></script>
-<script src="js/session.js?v=20261225p"></script>
+<script src="js/session.js?v=20261226d"></script>
 <script src="js/push-web.js?v=20261130a"></script>
 <script src="js/realtime.js?v=20261224u"></script>
 <script src="js/job-detail.js?v=20261224b"></script>
@@ -1959,16 +1971,17 @@ body.theme-sage-dark .safety-tip{--tip-bg:#2A2110;--tip-bd:#5A4520;--tip-tx:#F0C
 <script src="js/job-edit.js?v=20261201d"></script>
 <script src="js/profile.js?v=20261224b"></script>
 <script src="js/messages.js?v=20261225p"></script>
-<script src="js/chat.js?v=20261225v"></script>
-<script src="js/new-chats.js?v=20261225w"></script>
-<script src="js/contacts.js?v=20261226c"></script>
+<script src="js/chat.js?v=20261226d"></script>
+<script src="js/new-chats.js?v=20261226d"></script>
+<script src="js/contacts.js?v=20261226e"></script>
 <script src="js/connect.js?v=20261225y"></script>
-<script src="js/plans.js?v=20261226c"></script>
-<script src="js/chat-photos.js?v=20261225v"></script>
-<script src="js/people-picker.js?v=20261225z2"></script>
-<script src="js/groups.js?v=20261226c"></script>
-<script src="js/teams.js?v=20261225z3"></script>
-<script src="js/group-jobs.js?v=20261226c"></script>
+<script src="js/plans.js?v=20261226d"></script>
+<script src="js/chat-photos.js?v=20261226d"></script>
+<script src="js/people-picker.js?v=20261226e"></script>
+<script src="js/groups.js?v=20261226d"></script>
+<script src="js/teams.js?v=20261226d"></script>
+<script src="js/group-jobs.js?v=20261226d"></script>
+<script src="js/team-jobs.js?v=20261226d"></script>
 <script src="js/reactions.js?v=20261125a"></script>
 <script src="js/id-verification.js?v=20261223x"></script>
 <script src="js/ready-to-work.js?v=20261201d"></script>

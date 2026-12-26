@@ -9,6 +9,7 @@
 //    agreed plan shares it, with one group at a time; a new time asks everyone again; a cancelled plan tells the group.
 //  * Each step is a group message of kind 'handshake' that names only the time, because not everyone in the group may be allowed to see
 //    the job. The card is drawn at the latest step (job.message_id). Never add details to those lines here.
+//  * The same card also shows jobs shared from a job chat with a team (job.team, js/team-jobs.js). The helper typed everything on those.
 //  * The person being helped sees who is coming under their own plan card (plan.group, from chat_plans_in).
 // Classic script, same global scope as the other js/ files. Others call it through guarded hooks (if(window.gjX)…). Prefix gj.
 
@@ -56,7 +57,8 @@ function _gjCard(j){
   const head={open:'Job agreed',done:'Done',expired:'Expired',cancelled:'Cancelled',stopped:'No longer needs help'}[j.state]||'Closed';
   let b=j.title?`<div class="pn-title">${esc(j.title)}</div>`+_gjFact('cal',pnWhen(j)):'';
   if(open){
-    b+=_gjFact('cash',j.price_hidden&&!j.mine?'Price not shown':_pnPrice(j)+(j.price_hidden?' (hidden from the group)':''))+(j.address||j.place?_gjFact('pin',(j.address||j.place)+(j.mine&&j.address_hidden?' (hidden from the group)':'')):'');
+    b+=(j.team&&j.price==null)?'':_gjFact('cash',j.price_hidden&&!j.mine?'Price not shown':_pnPrice(j)+(j.price_hidden?' (hidden from the group)':''));
+    b+=(j.address||j.place?_gjFact('pin',(j.address||j.place)+(j.mine&&j.address_hidden?' (hidden from the group)':'')):'');
     const me=_ncPid(),who=[j.mine?'You':j.lead].concat(j.coming.map(c=>c.id===me?'you':c.name)),past=_pnPast(j);
     b+=`<div class="gj-in">${_gjNames(who)} ${who.length===1&&who[0]!=='You'?'is':'are'} in</div>`;
     const yes=t=>`<button type="button" class="btn-primary" onclick="gjAnswer('${q}',true)">${t}</button>`,no=`<div class="pn-two"><button type="button" class="q" onclick="gjAnswer('${q}',false)">Can’t make it</button></div>`;
@@ -83,7 +85,7 @@ async function _gjCall(fn,args){
 }
 async function gjAnswer(id,yes){
   const j=GJ.rows.find(x=>x.id===id);if(!j)return;
-  if(await _gjCall('group_job_answer',{p_job:id,p_coming:yes,p_at:j.starts_at}))toast(yes?'🤝 You’re in':`We’ll tell ${j.lead}`);
+  if(await (j.team?_gjCall('team_job_answer',{p_job:id,p_coming:yes}):_gjCall('group_job_answer',{p_job:id,p_coming:yes,p_at:j.starts_at})))toast(yes?'🤝 You’re in':`We’ll tell ${j.lead}`);
 }
 // The two ticks (Roman): ticked means shared, also when it's added or changed later
 function _gjTicks(a){
@@ -91,7 +93,7 @@ function _gjTicks(a){
   return t('gj-address',false,'Share the address',a.address||(a.place==='Address after you agree'?'':a.place)||'None yet. Shared once it’s added')+t('gj-price',true,'Share the price',a.price==null?'None yet. Shared if you agree on one':_pnPrice(a));
 }
 function _gjTicked(i){return !!document.getElementById(i)?.checked;}
-async function gjStop(id){if(await _gjCall('group_job_stop',{p_job:id}))toast('The group no longer sees this job');}
+async function gjStop(id){const t=!!GJ.rows.find(x=>x.id===id)?.team;if(await _gjCall(t?'team_job_stop':'group_job_stop',{p_job:id}))toast(t?'Your team doesn’t need to come anymore':'The group no longer sees this job');}
 
 // ---------- under the plan card, in the chat with the person being helped ----------
 // js/plans.js pnCard(): an agreed plan

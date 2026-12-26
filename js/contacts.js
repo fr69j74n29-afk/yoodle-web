@@ -56,9 +56,6 @@ var CT_ACTIVE={today:'Active today',week:'Active this week',month:'Active this m
 .ct-opt[aria-checked="true"] i{border:7px solid var(--purple)}
 .ct-opt b{display:block;font-size:16px;font-weight:800}
 .ct-opt small{display:block;font-size:14px;font-weight:700;color:var(--muted)}
-.ct-x{position:sticky;top:0;z-index:3;height:0;display:flex;justify-content:flex-end}
-.ct-x .op-close{width:44px;height:44px;margin-top:-10px}
-#ct-body .modal-title{padding-right:52px}
 .ct-quiet{display:block;width:100%;min-height:48px;margin-top:4px;border:none;background:none;color:var(--muted);font:800 15px 'Nunito',sans-serif;cursor:pointer}
 .ct-quiet.bad{color:#DC5046}
 .ct-foot{font-size:13.5px;font-weight:700;color:var(--muted);text-align:center;line-height:1.45}
@@ -149,7 +146,7 @@ function _ctSheetEl(){
     el=document.createElement('div');el.className='modal-ov';el.id='ct-sheet';
     const close=()=>{closeOv('ct-sheet');if(window.cnDismiss)cnDismiss();};
     el.onclick=e=>{if(e.target===el||e.target.closest('.ct-x button'))close();}; // beside the card, or its X
-    el.innerHTML='<div class="modal-sheet" role="dialog" aria-modal="true"><div class="modal-handle"></div><div class="ct-x"><button type="button" class="op-close" aria-label="Close"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div id="ct-body"></div></div>';
+    el.innerHTML='<div class="modal-sheet" role="dialog" aria-modal="true"><div class="modal-handle"></div><div class="ct-x"><button type="button" class="x-btn" aria-label="Close">✕</button></div><div id="ct-body"></div></div>';
     document.getElementById('op-modal').before(el); // under the profile card, so a profile opened from here is on top
   }
   return el;

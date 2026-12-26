@@ -5,7 +5,7 @@
 //  * A photo is an ordinary message ("📷 Photo", or "📷 " + the words sent with it) plus a row in chat_photos. Unread dots,
 //    pushes, emails and app versions without this file just show the text. Here the words are drawn under the photo.
 //  * Switch: feature_flags 'chat_photos' (admin.html → KILL SWITCHES). While it's off only admins have photos.
-//    Asked once per sign-in (chat_photos_enabled()); when off, nothing else here runs.
+//    Asked once per sign-in (my_switches(), js/session.js); when off, nothing else here runs.
 //  * Sending: picked → made smaller on the phone (also drops the hidden location) → uploaded to the private bucket
 //    chat-photos → chat_photo_send() writes the message. The database checks who may send; Photo in the + menu
 //    (index.html, shown with class cp-ok on the chat) only follows it.
@@ -66,9 +66,9 @@ async function cpInit(){
   if(!sb||!me)return;
   cpReset();
   const who=CP.owner=myProfileId||me.id;
-  const[r,can]=await Promise.all([sb.rpc('chat_photos_enabled').then(x=>x,()=>({})),_cpCanSend()]);
+  const[r,can]=await Promise.all([mySwitches().then(x=>x,()=>({})),_cpCanSend()]);
   if(CP.owner!==who)return; // signed out or switched account meanwhile
-  CP.canSend=can;CP.on=!r.error&&r.data===true;
+  CP.canSend=can;CP.on=!r.error&&r.data?.chat_photos===true;
   if(CP.on&&document.getElementById('chat-modal')?.classList.contains('open'))loadChatMessages(true); // a chat opened from a push before the answer came
 }
 // Signed out (js/session.js closeAllMemberOverlays): nothing of this account stays in memory

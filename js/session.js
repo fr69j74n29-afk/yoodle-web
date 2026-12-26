@@ -141,3 +141,12 @@ async function setAvatar(){
     av.textContent=(me.user_metadata?.full_name||me.email||'?')[0].toUpperCase();
   }
 }
+
+// Which features are switched on for me (feature_flags; admin.html → KILL SWITCHES), and my teams: one question when the app opens.
+// js/new-chats.js and js/chat-photos.js both use the same answer. No answer: everything stays off.
+let _sw=null;
+function mySwitches(){
+  const pid=myProfileId||me.id;
+  if(!_sw||_sw.pid!==pid||Date.now()-_sw.at>5000)_sw={pid,at:Date.now(),p:sb.rpc('my_switches').then(x=>x)};
+  return _sw.p;
+}

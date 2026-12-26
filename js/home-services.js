@@ -411,7 +411,7 @@ function hsvcFilterMarkup(){
   var pro=st.querySelector('.fs-choice.pro');if(pro)pro.insertAdjacentElement('afterend',b);else st.appendChild(b);
   var pane=document.createElement('div');pane.className='fs-pane';pane.id='fs-svc';
   pane.innerHTML='<div class="hs-head"><b><button class="fs-back" onclick="fsStep(\'start\')" aria-label="Back">‹</button>Fixed-price services</b>'+
-    '<button class="hs-close" onclick="hsClose()" aria-label="Close">✕</button></div>'+
+    '<button type="button" class="x-btn sm" onclick="hsClose()" aria-label="Close">✕</button></div>'+
     '<div class="hs-sub">Helpers near you who list their prices</div><div id="fs-svc-grid" class="hs-grid" style="margin-top:12px"></div>'+
     '<button class="fs-become fs-sugg-link" onclick="fsStep(\'suggest\')">Missing a service? Suggest one →</button>';
   var pp=document.getElementById('fs-pro');
@@ -426,7 +426,7 @@ function hsvcSuggestMarkup(after){
   if(document.getElementById('fs-suggest'))return;
   var pane=document.createElement('div');pane.className='fs-pane fs-become-box';pane.id='fs-suggest';
   pane.innerHTML='<div class="hs-head"><b><button class="fs-back" onclick="fsStep(\'svc\')" aria-label="Back">‹</button>Suggest a service</b>'+
-    '<button class="hs-close" onclick="hsClose()" aria-label="Close">✕</button></div>'+
+    '<button type="button" class="x-btn sm" onclick="hsClose()" aria-label="Close">✕</button></div>'+
     '<p>What fixed-price service should Yoodle add?</p>'+
     '<input id="fs-sugg-in" class="fs-sugg-in" type="text" maxlength="80" autocomplete="off" enterkeyhint="send" placeholder="e.g. Pressure washing" '+
     'onkeydown="if(event.key===\'Enter\'){event.preventDefault();hsvcSuggestSend();}">'+

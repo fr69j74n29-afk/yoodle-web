@@ -7,7 +7,7 @@
 //  * They open in the EXISTING chat screen (#chat-modal), like Yoodi and Contact support. activeChatConvId stays null
 //    (it always means a job chat); ncActive() says whether the chat on screen is a new chat.
 //  * Switch: feature_flags 'new_chats' (admin.html → KILL SWITCHES). While it's off, only test accounts have them.
-//    Asked once per sign-in (new_chats_enabled()); when off, nothing else is called and Messages is exactly as before.
+//    Asked once per sign-in (my_switches(), js/session.js); when off, nothing else is called and Messages is exactly as before.
 //  * The database does the checks (chat_send: contacts only, blocks, suspensions, banned words, outside links).
 //  * Live updates: a private Realtime channel per chat ('chat:<id>') that carries ids only; the message is then read
 //    through the normal access rules. A chat's first message is picked up by the 60 s check or its push.
@@ -30,13 +30,13 @@ function ncInit(){
   const pid=_ncPid();
   if(NC.owner!==pid)ncReset();
   NC.owner=pid;
-  NC.ready=sb.rpc('new_chats_enabled').then(({data,error})=>{
+  NC.ready=mySwitches().then(({data,error})=>{
     if(NC.owner!==pid)return; // signed out or switched account meanwhile
-    NC.on=!error&&data===true;
+    NC.on=!error&&data?.new_chats===true;
     if(window.ctBadge)ctBadge(); // address-book icon (js/contacts.js)
     if(!NC.on)return;
     if(window.ctRefresh)ctRefresh();
-    if(window.tmInit)tmInit(); // teams, if switched on for this member (js/teams.js)
+    if(window.tmInit)tmInit(data); // teams, if switched on for this member (js/teams.js)
     tabDirty('messages');refreshUnreadCount(); // the list may have loaded before the answer came
     if(document.getElementById('app-messages')?.classList.contains('active'))loadMessages();
   },()=>{});
@@ -126,6 +126,7 @@ async function ncOpen(id,fallback){
   if(window.pnClose)pnClose();
   if(window.grClose)grClose();
   if(window.cpLeave)cpLeave(); // js/chat-photos.js
+  if(window.tjReset)tjReset(); // js/team-jobs.js
   activeChatTaskId=null;activeChatPosterId=null;activeChatConvId=null;
   activeChatDoerId=g?null:row.other_id;activeChatOtherName=name;activeChatSafetyTip=true; // doer = the other person: header, report and block use it (a group has none: js/groups.js)
   const modal=document.getElementById('chat-modal');modal.classList.remove('team-chat');modal.classList.add('nc-chat');modal.classList.toggle('gr-chat',g);
