@@ -131,8 +131,8 @@ async function loadMyJobs(){
       const appBadge=appCount>0?`<div style="margin-top:8px;padding:8px 12px;background:rgba(92,138,106,.08);border:1.5px solid rgba(92,138,106,.20);border-radius:var(--radius-sm);display:flex;align-items:center;justify-content:space-between">
         <span style="font-size:14px;font-weight:800;color:var(--purple)">${appCount} interested</span>
         <span style="display:flex;gap:6px">
-          <button data-act="pause" data-id="${esc(j.id)}" style="padding:6px 12px;border-radius:100px;background:transparent;border:1.5px solid var(--border);color:var(--text);font-family:'Nunito',sans-serif;font-size:13.5px;font-weight:800;cursor:pointer">⏸ Pause</button>
-          <button onclick="event.stopPropagation();openApplicants('${j.id}','${escJs(j.title)}')" style="padding:6px 14px;border-radius:100px;background:var(--btn-a);border:none;color:#fff;font-family:'Nunito',sans-serif;font-size:13.5px;font-weight:800;cursor:pointer">Review →</button>
+          <button data-act="pause" data-id="${esc(j.id)}" style="padding:6px 12px;border-radius:100px;background:transparent;border:1.5px solid var(--border);color:var(--text);font-family:'Nunito',sans-serif;font-size:13.5px;font-weight:800;cursor:pointer">Pause</button>
+          <button onclick="event.stopPropagation();openApplicants('${j.id}','${escJs(j.title)}')" style="padding:6px 14px;border-radius:100px;background:var(--btn-a);border:none;color:#fff;font-family:'Nunito',sans-serif;font-size:13.5px;font-weight:800;cursor:pointer">Review</button>
         </span>
       </div>`:'';
       cardMenu=`<div class="card-menu-wrap">
@@ -161,8 +161,8 @@ async function loadMyJobs(){
       </div>`;
       actionBtn=`<div style="margin-top:8px;font-size:13.5px;color:var(--text2)">${paused?'Paused. Not on the map. Chats stay open.':'Not on the map any more.'}${appCount>0?` <strong style="color:var(--purple)">${appCount} interested</strong>${paused?'':'. Renew to chat with them.'}`:''}</div>
       <div style="display:flex;gap:8px;margin-top:10px">
-        <button data-act="renew" data-id="${esc(j.id)}" data-chosen="${j.end_date_chosen?1:0}" style="flex:1;padding:11px;border-radius:var(--radius-sm);font-family:'Nunito',sans-serif;font-size:14px;font-weight:800;cursor:pointer;background:linear-gradient(135deg,var(--btn-a),var(--btn-b));border:none;color:#fff">🔄 Renew</button>
-        ${appCount>0?`<button data-act="review" data-id="${esc(j.id)}" data-title="${esc(j.title||'')}" style="flex:1;padding:11px;border-radius:var(--radius-sm);font-family:'Nunito',sans-serif;font-size:14px;font-weight:800;cursor:pointer;background:var(--surface2);border:1.5px solid var(--border);color:var(--text)">Review →</button>`:''}
+        <button data-act="renew" data-id="${esc(j.id)}" data-chosen="${j.end_date_chosen?1:0}" style="flex:1;padding:11px;border-radius:var(--radius-sm);font-family:'Nunito',sans-serif;font-size:14px;font-weight:800;cursor:pointer;background:linear-gradient(135deg,var(--btn-a),var(--btn-b));border:none;color:#fff">Renew</button>
+        ${appCount>0?`<button data-act="review" data-id="${esc(j.id)}" data-title="${esc(j.title||'')}" style="flex:1;padding:11px;border-radius:var(--radius-sm);font-family:'Nunito',sans-serif;font-size:14px;font-weight:800;cursor:pointer;background:var(--surface2);border:1.5px solid var(--border);color:var(--text)">Review</button>`:''}
         <button data-act="archive" data-id="${esc(j.id)}" style="flex:1;padding:11px;border-radius:var(--radius-sm);font-family:'Nunito',sans-serif;font-size:14px;font-weight:800;cursor:pointer;background:transparent;border:1.5px solid rgba(220,80,70,.25);color:#DC5046">Archive</button>
       </div>`;
     } else if(j.status==='offered'){
@@ -195,7 +195,8 @@ async function loadMyJobs(){
           </div>
         </div>`;
         actionBtn=`<div style="display:flex;gap:8px;margin-top:10px">
-          <button onclick="event.stopPropagation();tapConfirm(this,'Tap again to complete',()=>chatComplete('${j.id}','${j.doer_id}'))" style="flex:1;padding:11px;border-radius:var(--radius-sm);background:linear-gradient(135deg,var(--btn-a),var(--btn-b));border:none;color:#fff;font-family:'Nunito',sans-serif;font-size:14px;font-weight:800;cursor:pointer">✅ Complete</button>
+          <button onclick="event.stopPropagation();openChat('${j.id}','${escJs(j.title)}','${escJs(doerName)}','${j.poster_id}','${j.doer_id}')" style="flex:1;padding:11px;border-radius:var(--radius-sm);background:var(--surface2);border:1.5px solid var(--border);color:var(--text);font-family:'Nunito',sans-serif;font-size:14px;font-weight:800;cursor:pointer">Chat</button>
+          <button onclick="event.stopPropagation();tapConfirm(this,'Tap again to complete',()=>chatComplete('${j.id}','${j.doer_id}'))" style="flex:1;padding:11px;border-radius:var(--radius-sm);background:linear-gradient(135deg,var(--btn-a),var(--btn-b));border:none;color:#fff;font-family:'Nunito',sans-serif;font-size:14px;font-weight:800;cursor:pointer">Complete</button>
           <button onclick="event.stopPropagation();tapConfirm(this,'Tap again to cancel',()=>cancelHelpOffer('${j.id}'))" style="flex:1;padding:11px;border-radius:var(--radius-sm);font-family:'Nunito',sans-serif;font-size:14px;font-weight:800;cursor:pointer;background:transparent;border:1.5px solid rgba(220,80,70,.25);color:#DC5046">Cancel</button>
         </div>`;
       } else {
@@ -207,7 +208,7 @@ async function loadMyJobs(){
         </div>`;
         actionBtn=`<div style="display:flex;gap:8px;margin-top:10px">
           <button onclick="event.stopPropagation();openChat('${j.id}','${escJs(j.title)}','${escJs(doerName)}','${j.poster_id}','${j.doer_id}')" style="flex:1;padding:11px;border-radius:var(--radius-sm);background:var(--surface2);border:1.5px solid var(--border);color:var(--text);font-family:'Nunito',sans-serif;font-size:14px;font-weight:800;cursor:pointer">Chat</button>
-          <button onclick="event.stopPropagation();tapConfirm(this,'Tap again to complete',()=>chatComplete('${j.id}','${j.doer_id}'))" style="flex:1;padding:11px;border-radius:var(--radius-sm);background:linear-gradient(135deg,var(--btn-a),var(--btn-b));border:none;color:#fff;font-family:'Nunito',sans-serif;font-size:14px;font-weight:800;cursor:pointer">✅ Complete</button>
+          <button onclick="event.stopPropagation();tapConfirm(this,'Tap again to complete',()=>chatComplete('${j.id}','${j.doer_id}'))" style="flex:1;padding:11px;border-radius:var(--radius-sm);background:linear-gradient(135deg,var(--btn-a),var(--btn-b));border:none;color:#fff;font-family:'Nunito',sans-serif;font-size:14px;font-weight:800;cursor:pointer">Complete</button>
         </div>`;
       }
     }
