@@ -142,8 +142,8 @@ function open(r){
     rpc('yoodi_save',{p_token:token,p_name:n,p_categories:all.length?null:pick.qSkills,p_bio:t}).then(function(s){
       if(s.ok)return tell('Saved. Thank you!','Neighbours can see your new profile now. You can change it any time in Yoodle, in your helper profile.',s.url,'See my profile');
       if(!s.message)return closed(s);
-      $('err').textContent=s.reason==='bio'&&t.length>600?'Please keep the text under 600 characters.':s.message;
-    }).catch(function(){$('err').textContent="That didn't save. Please check your connection and try again.";})
+      $('err').textContent=/30 and 600/.test(s.message)?'Please keep the text under 600 characters.':s.message;
+    }).catch(function(){$('err').textContent="We couldn't confirm that it saved. Please check your connection and tap Save again.";})
     .then(function(){$('save').disabled=false;$('save').textContent='Save';});
   };
 }
