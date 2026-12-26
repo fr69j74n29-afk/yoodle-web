@@ -12,6 +12,7 @@ function closeAllMemberOverlays(){
     activeChatConvId=null;
   }}catch(e){}
   try{if(window.cpReset)cpReset();}catch(e){} // photos in chats (js/chat-photos.js)
+  try{if(window.svReset)svReset();}catch(e){} // saved jobs and helpers (js/saved.js)
   try{if(window.ncReset)ncReset();}catch(e){} // new chats: list, live channels, switch (js/new-chats.js)
   try{_opParentModal=null;}catch(e){}
   // Sheets and panels opened with openOv() / classList 'open' (Settings, chat, job, profiles, ratings, services, ...)
@@ -148,6 +149,7 @@ let _sw=null;
 function _swAsk(){return sb.rpc('my_switches').then(x=>x,e=>({error:e}));} // asked once more after 3 s if it fails: chats, photos and teams all wait for it
 function mySwitches(){
   const pid=myProfileId||me.id;
-  if(!_sw||_sw.pid!==pid||Date.now()-_sw.at>5000)_sw={pid,at:Date.now(),p:_swAsk().then(x=>x.error?new Promise(r=>setTimeout(r,3000)).then(_swAsk):x)};
+  if(!_sw||_sw.pid!==pid||Date.now()-_sw.at>5000)_sw={pid,at:Date.now(),p:_swAsk().then(x=>x.error?new Promise(r=>setTimeout(r,3000)).then(_swAsk):x)
+    .then(x=>{if(window.svInit&&(myProfileId||me?.id)===pid)svInit(x.data?.saved);return x;})}; // saved jobs and helpers (js/saved.js)
   return _sw.p;
 }
