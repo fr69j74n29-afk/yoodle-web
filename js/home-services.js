@@ -17,13 +17,8 @@ var HSVC_PT={visit:['Per visit','/visit'],season:['Season','/season'],job:['Per 
 
 (function(){ // styles live here so index.html stays untouched
   var css=`
-.hsvc-line:empty,.hsvc-prof:empty{display:none}
+.hsvc-line:empty{display:none}
 .hsvc-line{display:inline-block;align-self:flex-start;font-size:12.5px;font-weight:800;color:var(--lime);background:rgba(46,125,82,.08);border-radius:100px;padding:3px 10px}
-.hsvc-prof{margin-top:12px}
-.hsvc-prof .lbl{font-size:12.5px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin-bottom:8px}
-.hsvc-prof.top{margin-top:14px;padding:12px 12px 5px;border:1.5px solid rgba(46,125,82,.35);background:rgba(46,125,82,.06);border-radius:var(--radius-sm)}
-.hsvc-prof.top .lbl{font-weight:900;color:var(--lime)}
-.hsvc-prof.top .hsvc-row{background:var(--surface)}
 .hsvc-row{border:1.5px solid var(--border);border-radius:var(--radius-sm);margin-bottom:7px;overflow:hidden}
 .hsvc-row.open{border-color:var(--lime)}
 .hsvc-rh{display:flex;align-items:center;gap:8px;padding:11px 12px;cursor:pointer;font-size:14.5px;font-weight:800;color:var(--text)}
@@ -141,30 +136,30 @@ async function hsvcFill(){
   });
 }
 
-// ── Profile card: "Fixed prices" box right under the helper's name (moved up 21 Nov 2026: was buried at the bottom).
-// One row per service; the first row is open (prices visible without a tap). If the viewer came from the
-// Filter → 💲 Fixed-price services pick, that service goes first. Once services show, the helper's general
-// rate line (.op-rate in index.html) is relabelled "Other jobs: …" so the two prices don't look like they conflict.
-function hsvcProfileSlot(userId,top){ // top=true: new layout (box under the name). Old call (no 2nd arg) keeps the old look.
+// ── Profile: the "Fixed prices" row (js/other-profile.js opRow), filled in when the answer arrives ──
+// Tap: the services, and a tap on one shows its prices. It's open from the start with one service, or when the viewer came from the
+// Filter → 💲 Fixed-price services pick; then that service goes first with its prices showing.
+function hsvcProfileSlot(userId){
   if(!userId)return '';
   setTimeout(async function(){
     try{HSVC.cache.delete(userId);await hsvcLoad([userId]);}catch(e){return;}
-    var el=document.querySelector('.hsvc-prof[data-hsvc-prof="'+userId+'"]');
+    var el=document.querySelector('[data-hsvc-prof="'+userId+'"]');
     if(!el)return;
     var s=hsvcSummary(HSVC.cache.get(userId));
     if(!s.length){el.innerHTML='';return;}
     var pick=(typeof hsCat!=='undefined'&&typeof hsCat==='string'&&hsCat.indexOf('svc:')===0)?hsCat.slice(4):null;
-    if(top&&pick)s.sort(function(a,b){return (a.key===pick?0:1)-(b.key===pick?0:1);});
-    el.innerHTML='<div class="lbl">'+(top?'💲 Fixed prices':'Services')+'</div>'+s.map(function(x,i){
-      return '<div class="hsvc-row'+(top&&i===0?' open':'')+'"><div class="hsvc-rh" onclick="hsvcToggleRow(this.parentNode)">'+x.emoji+' '+esc(x.name)+
+    if(pick&&!s.some(function(x){return x.key===pick;}))pick=null;
+    if(pick)s.sort(function(a,b){return (a.key===pick?0:1)-(b.key===pick?0:1);});
+    var show=!!pick||s.length===1,mins=s.filter(function(x){return x.min!==null;}).map(function(x){return x.min;});
+    el.innerHTML=opRow(OP_IC.price,'Fixed prices'+(s.length>1?', '+s.length:''),opNames(s.map(function(x){return x.name;})),mins.length?'from '+hsvcMoney(Math.min.apply(null,mins)):'',s.map(function(x,i){
+      return '<div class="hsvc-row'+(show&&i===0?' open':'')+'"><div class="hsvc-rh" onclick="hsvcToggleRow(this.parentNode)">'+x.emoji+' '+esc(x.name)+
         '<span class="p">'+(x.quoteOnly?'Custom quote':'from '+hsvcMoney(x.min)+x.unit)+'</span><span class="c">›</span></div>'+
         '<div class="hsvc-rb">'+x.lines.map(function(l){return '<div><span>'+esc(l[0])+'</span><span>'+esc(l[1])+'</span></div>';}).join('')+'</div></div>';
-    }).join('');
-    var card=el.parentNode,rate=card&&card.querySelector('.op-rate');
-    if(top&&rate&&!rate.getAttribute('data-hsvc')){rate.setAttribute('data-hsvc','1');rate.textContent='Other jobs: '+rate.textContent;}
+    }).join(''));
+    if(show)opRowTap(el.querySelector('.op-rh'));
     document.querySelectorAll('.hsvc-line[data-hsvc="'+userId+'"]').forEach(function(l){l.textContent=hsvcLineHtml(userId);});
   },0);
-  return '<div class="hsvc-prof'+(top?' top':'')+'" data-hsvc-prof="'+esc(userId)+'"></div>';
+  return '<div data-hsvc-prof="'+esc(userId)+'"></div>';
 }
 function hsvcToggleRow(el){
   var wasOpen=el.classList.contains('open');

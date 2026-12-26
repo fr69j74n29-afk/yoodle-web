@@ -36,7 +36,7 @@ var TM={on:false,owner:null,rows:[],loaded:false,at:0,seq:0,leaders:new Set(),ca
 .tm-step i{flex:none;width:22px;height:22px;box-sizing:border-box;border:2px dashed var(--muted);border-radius:50%;display:flex;align-items:center;justify-content:center;font:900 13px 'Nunito',sans-serif}
 .tm-step.ok i{border:none;background:var(--btn-a);color:#fff}
 .tm-step .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-.hsvc-prof .tm-row{width:100%;display:flex;align-items:center;gap:10px;min-height:46px;padding:8px 12px;color:var(--text);font:800 14.5px 'Nunito',sans-serif;text-align:left;cursor:pointer}
+.tm-row{width:100%;background:var(--surface);display:flex;align-items:center;gap:10px;min-height:46px;padding:8px 12px;color:var(--text);font:800 14.5px 'Nunito',sans-serif;text-align:left;cursor:pointer}
 .tm-row svg{width:20px;height:20px;flex:none;color:var(--lime)}
 .tm-row-n{flex:1;min-width:0;overflow-wrap:anywhere}
 .tm-row .ct-sub{flex:none}
@@ -193,16 +193,16 @@ async function tmDelete(id){
 }
 
 // ---------- what neighbours see: teams on a profile, the team's page, Contact the team ----------
-// js/other-profile.js: a box under the fixed prices, filled in when the answer arrives. Empty when there's no public team.
+// js/other-profile.js: a row under the fixed prices, filled in when the answer arrives. Empty when there's no public team.
 function tmProfileSlot(id){
   if(!_tmOn())return'';
   setTimeout(async()=>{
     const r=await sb.rpc('teams_of',{p_profile:id}).then(x=>x,()=>({}));
     const el=document.querySelector(`[data-tm-prof="${CSS.escape(id)}"]`),rows=Array.isArray(r.data)?r.data:[];
     if(!el||!rows.length)return;
-    el.innerHTML=`<div class="lbl">Teams</div>`+rows.map(t=>`<button type="button" class="hsvc-row tm-row" onclick="tmCard('${escJs(t.chat_id)}','${escJs(id)}')">${GR_ICON}<span class="tm-row-n">${esc(t.name)}</span><span class="ct-sub">${t.leads?'Leader':'Member'} ›</span></button>`).join('');
+    el.innerHTML=opRow(GR_ICON,rows.length>1?'Teams, '+rows.length:'Team',opNames(rows.map(t=>t.name||'')),'',rows.map(t=>`<button type="button" class="hsvc-row tm-row" onclick="tmCard('${escJs(t.chat_id)}','${escJs(id)}')">${GR_ICON}<span class="tm-row-n">${esc(t.name)}</span><span class="ct-sub">${t.leads?'Leader':'Member'} ›</span></button>`).join(''));
   },0);
-  return `<div class="hsvc-prof top" data-tm-prof="${esc(id)}"></div>`;
+  return `<div data-tm-prof="${esc(id)}"></div>`;
 }
 // The team's page, in the same sheet as a profile. from: whose profile it was opened from.
 async function tmCard(id,from){

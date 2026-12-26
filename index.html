@@ -69,7 +69,7 @@
 <!-- OneSignal web push: website only. The app uses the native OneSignal SDK (js/native-push.js); Capacitor sets window.Capacitor before this runs -->
 <script>if(!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform())){var _os=document.createElement('script');_os.src='https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js';_os.defer=true;document.head.appendChild(_os);}</script>
 <!-- Standard services (17 Nov 2026): own file, classic deferred script; bump ?v= on every change -->
-<script src="js/home-services.js?v=20261226e" defer></script>
+<script src="js/home-services.js?v=20261226u" defer></script>
 <script src="js/native-push.js?v=20261224u" defer></script>
 <!-- Yoodi Live (23 Nov 2026): Yoodi, Yoodle's AI assistant, floating on the map; own file, classic deferred script; bump ?v= on every change -->
 <script src="js/yoodi.js?v=20261226l" defer></script>
@@ -752,12 +752,38 @@ body.theme-sage-dark .rtw-seg button.on{color:#F5B82E}
 .op-active .dot{width:8px;height:8px;border-radius:50%;background:var(--muted);opacity:.6;flex:none}
 .op-active.on{color:var(--text)}
 .op-active.on .dot{background:#22C55E;opacity:1}
-.op-mod-links{display:flex;align-items:center;gap:6px;margin-top:3px;font-size:12.5px;color:var(--muted)}
-.op-mod-links button{background:none;border:none;padding:2px 0;font-family:'Nunito',sans-serif;font-size:12.5px;font-weight:700;color:#DC5046;text-decoration:underline;cursor:pointer}
-.op-mod-links .op-mod-unblock{color:var(--muted)}
 .op-bio{background:var(--surface2);border-radius:var(--radius-sm);border:1.5px solid var(--border);padding:14px 16px;word-break:break-word;overflow-wrap:break-word}
 .op-bio-lbl{font-size:11.5px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px}
 .op-bio-text{font-size:14px;font-weight:600;color:var(--text2);line-height:1.7;word-break:break-word;overflow-wrap:break-word}
+.clip{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:var(--n,3);overflow:hidden}
+.clip.open{display:block;white-space:pre-line} /* open: the lines and lists as the member wrote them */
+.clip-b{display:block;align-self:flex-start;min-height:36px;padding:4px 12px 4px 0;border:none;background:none;color:var(--lime);font:800 14.5px 'Nunito',sans-serif;cursor:pointer}
+.clip-b[hidden]{display:none}
+#m-desc+.clip-b{margin:-20px 0 16px}
+/* A member's profile (26 Dec 2026, Roman): who, one text, skills, then one row for each thing they have (js/other-profile.js opRow) */
+.op-hero.big .op-av{width:56px;height:56px;border:none;font-size:23px}
+.op-facts{display:flex;flex-wrap:wrap;align-items:center;gap:2px 14px;margin-top:4px;font-size:14px;font-weight:800}
+.op-facts .op-active{margin-top:0}
+.op-text{font-size:15px;line-height:1.5}
+.op-sk{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.op-sk>*{font:800 12.5px/1.5 'Nunito',sans-serif;color:var(--purple);background:rgba(92,138,106,.08);border:1px solid rgba(92,138,106,.18);border-radius:100px;padding:3px 10px}
+.op-sk>button{cursor:pointer}
+.op-sk .x,.op-sk.all>button,.clip.open~.op-sk>button{display:none}
+.op-sk.all .x,.clip.open~.op-sk .x{display:inline}
+.op-r{border-top:1px solid var(--border)}
+.op-rh{width:100%;display:flex;align-items:center;gap:12px;min-height:62px;padding:8px 0;border:none;background:none;color:var(--text);font-family:'Nunito',sans-serif;text-align:left;cursor:pointer}
+.op-ri{width:38px;height:38px;flex:none;border-radius:50%;background:var(--surface2);color:var(--lime);display:flex;align-items:center;justify-content:center}
+.op-ri svg{width:20px;height:20px}
+.op-rt{flex:1;min-width:0}
+.op-rt b{display:block;font-size:15.5px;font-weight:800;line-height:1.3}
+.op-rt small{display:block;font-size:13px;font-weight:700;line-height:1.35;color:var(--muted);overflow-wrap:anywhere}
+.op-rv{flex:none;font-size:13.5px;font-weight:800;color:var(--lime)}
+.op-rc{flex:none;color:var(--muted);font-size:20px;font-weight:800;transition:transform .2s}
+.op-rh[aria-expanded=true] .op-rc{transform:rotate(90deg)}
+.op-rb{padding:0 0 8px 50px}
+.op-rb[hidden]{display:none}
+.op-end{display:flex;align-items:center;gap:8px;padding-top:10px;border-top:1px solid var(--border);font-size:13px;color:var(--muted)}
+.op-end button{min-height:32px;padding:0;border:none;background:none;color:var(--muted);font:700 13px 'Nunito',sans-serif;text-decoration:underline;cursor:pointer}
 .op-bio-empty{font-size:14px;color:var(--muted);font-style:italic;font-weight:600}
 
 @media(min-width:481px){
@@ -1937,7 +1963,7 @@ body.theme-sage-dark .safety-tip{--tip-bg:#2A2110;--tip-bd:#5A4520;--tip-tx:#F0C
      see js/README.md. Bump a file's ?v= when you change it. -->
 <script src="js/core-config.js?v=20261130a"></script>
 <script src="js/core-state.js?v=20261211a"></script>
-<script src="js/core-ui.js?v=20261224b"></script>
+<script src="js/core-ui.js?v=20261226u"></script>
 <script src="js/core-address.js?v=20261201d"></script>
 <script src="js/map.js?v=20261205a"></script>
 <script src="js/theme.js?v=20261205a"></script>
@@ -1954,7 +1980,7 @@ body.theme-sage-dark .safety-tip{--tip-bg:#2A2110;--tip-bd:#5A4520;--tip-tx:#F0C
 <script src="js/account-checks.js?v=20261211a"></script>
 <script src="js/home-base.js?v=20261212a"></script>
 <script src="js/report-block.js?v=20261224w"></script>
-<script src="js/other-profile.js?v=20261226r"></script>
+<script src="js/other-profile.js?v=20261226u"></script>
 <script src="js/navigation.js?v=20261226d"></script>
 <script src="js/landing.js?v=20261212b"></script>
 <script src="js/guest-map.js?v=20261212a"></script>
@@ -1965,7 +1991,7 @@ body.theme-sage-dark .safety-tip{--tip-bg:#2A2110;--tip-bd:#5A4520;--tip-tx:#F0C
 <script src="js/session.js?v=20261226p"></script>
 <script src="js/push-web.js?v=20261130a"></script>
 <script src="js/realtime.js?v=20261224u"></script>
-<script src="js/job-detail.js?v=20261226r"></script>
+<script src="js/job-detail.js?v=20261226u"></script>
 <script src="js/job-expiry.js?v=20261201d"></script>
 <script src="js/job-post.js?v=20261201d"></script>
 <script src="js/my-jobs.js?v=20261226k"></script>
@@ -1980,7 +2006,7 @@ body.theme-sage-dark .safety-tip{--tip-bg:#2A2110;--tip-bd:#5A4520;--tip-tx:#F0C
 <script src="js/chat-photos.js?v=20261226d"></script>
 <script src="js/people-picker.js?v=20261226t"></script>
 <script src="js/groups.js?v=20261226t"></script>
-<script src="js/teams.js?v=20261226t"></script>
+<script src="js/teams.js?v=20261226u"></script>
 <script src="js/group-jobs.js?v=20261226h"></script>
 <script src="js/team-jobs.js?v=20261226i"></script>
 <script src="js/saved.js?v=20261226r"></script>

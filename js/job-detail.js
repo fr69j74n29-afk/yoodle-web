@@ -58,7 +58,7 @@ async function openJob(j){
     modalLocLabel=d<=1?'Less than 1 km away':`${d.toFixed(1)} km away`;
   }
   document.getElementById('m-meta').innerHTML=`${modalLocLabel?`${ICO.pin}${esc(modalLocLabel)} `:''}${locTag} &nbsp;·&nbsp; ${timeAgo(j.created_at)}`;
-  document.getElementById('m-desc').textContent=j.description||'';
+  const _d=document.getElementById('m-desc');_d.textContent=(j.description||'').trim();clipText(_d,4); // pay and the button stay in view (js/core-ui.js)
   const _agency=isAgencyJob(j);
   document.getElementById('m-budget').textContent=_agency?agencyPay(j):`$${j.price??'?'}`;
   document.getElementById('m-budget-l').textContent=_agency?'Pay':'Budget';
