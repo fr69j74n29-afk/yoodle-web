@@ -3,7 +3,7 @@
 //
 //  * Two steps for something new: who, then the name. Adding people is only the first step.
 //  * Next / Create / Invite sits at the top right, so the keyboard never covers it.
-//  * Only my contacts can be chosen; for anyone else there's "Invite contact" (js/connect.js).
+//  * Only my contacts can be chosen; for anyone else there's "Send invite" (js/connect.js).
 //  * This file only chooses. grCreate(), grAddGo() and tmCreate() do the rest with what's in PP.
 // Classic script, same global scope as the other js/ files. Prefix pp.
 

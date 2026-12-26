@@ -145,8 +145,9 @@ async function setAvatar(){
 // Which features are switched on for me (feature_flags; admin.html → KILL SWITCHES), and my teams: one question when the app opens.
 // js/new-chats.js and js/chat-photos.js both use the same answer. No answer: everything stays off.
 let _sw=null;
+function _swAsk(){return sb.rpc('my_switches').then(x=>x,e=>({error:e}));} // asked once more after 3 s if it fails: chats, photos and teams all wait for it
 function mySwitches(){
   const pid=myProfileId||me.id;
-  if(!_sw||_sw.pid!==pid||Date.now()-_sw.at>5000)_sw={pid,at:Date.now(),p:sb.rpc('my_switches').then(x=>x)};
+  if(!_sw||_sw.pid!==pid||Date.now()-_sw.at>5000)_sw={pid,at:Date.now(),p:_swAsk().then(x=>x.error?new Promise(r=>setTimeout(r,3000)).then(_swAsk):x)};
   return _sw.p;
 }
