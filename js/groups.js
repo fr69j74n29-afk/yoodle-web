@@ -208,7 +208,7 @@ async function _grReady(){
 }
 async function grPeople(){
   const i=GR.info||await _grReady();if(!grActive()||!i)return;
-  const pid=_ncPid(),n=i.people.filter(p=>p.state==='in').length,team=!!(i.team&&window._tmOn&&_tmOn()); // js/teams.js
+  const pid=_ncPid(),n=i.people.filter(p=>p.state==='in').length,team=!!(i.team&&window.tmBox); // js/teams.js; also while teams are switched off for me, so I can say if I want to be shown
   cnSheet(i.name,`<div class="ct-top" id="gr-people">${grIcon('52px')}<div style="min-width:0"><b>${esc(i.name)}</b>${!team||i.i_run_it?'<button type="button" class="pf-edit" onclick="grName()">Change name ›</button>':''}<span class="ct-sub">${team?'Team, ':''}${_grCount(n)}</span></div></div>${team?tmBox(i):''}`
     +i.people.map(p=>{const mine=p.id===pid,q=escJs(p.id),sub=p.organizer?(team?'Leader':'Organizer'):p.state==='invited'?'Invited':'';
       return `<div class="ct-row"><${mine?'div':'button type="button"'} class="ct-who"${mine?' style="cursor:default"':` onclick="openOtherProfile('${q}')"`}>${avatarCircle(p.name,null,'40px','16px',true,p.state==='in'?undefined:'#8A948C')}<span><span class="ct-nm">${esc(p.name)}${mine?' (you)':''}</span>${sub?`<span class="ct-sub">${sub}</span>`:''}</span></${mine?'div':'button'}>${i.i_run_it&&!mine?`<button type="button" class="ct-pill line" aria-label="Remove ${esc(p.name)}" onclick="tapConfirm(this,'Tap again',()=>grRemove('${q}'))">Remove</button>`:''}</div>`;}).join('')

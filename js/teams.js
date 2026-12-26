@@ -136,7 +136,7 @@ function tmBox(i){
   const q=escJs(i.chat_id);
   if(!i.team.i_agreed)return b('Neighbours don\'t see your name in this team yet.','Show me in the team',`tmShowMe('${q}',this)`);
   if(!m)return`<div class="tm-box ok">Public. Neighbours can find this team.</div>`;
-  if(m==='people')return b('Not public yet. Neighbours can find the team once one more person joins.');
+  if(m==='people')return b('Not public yet. Neighbours can find the team once one more person has joined and agreed to be shown. Someone who joined from an older app can open the team here, tap the people at the top, then Show me in the team.');
   if(!i.i_run_it)return b('Not public yet. The leader still has something to set up.');
   if(m==='id')return b('Not public yet. Neighbours can find the team once your ID is verified.',!IS_NATIVE||(window._iap&&_iap())?'Verify my ID':'',"closeOv('ct-sheet');openIdvConsent()");
   return b('Not public right now. Turn on your helper listing, so neighbours can find you and the team.','Open helper profile',"closeOv('ct-sheet');closeChat();nav('helper')");

@@ -13,7 +13,7 @@ var TJ={task:null,mine:false,job:null,seq:0};
 
 (function(){
   const s=document.createElement('style');
-  s.textContent='#tj-strip:empty{display:none}#tj-strip{flex-shrink:0;padding:10px 16px;border-bottom:1px solid var(--border);background:var(--surface)}#tj-strip .gj-share{margin:0}#tj-strip .pn-note{margin:0}#tj-form .gj-pick input{width:22px;height:22px;min-height:0;padding:0;flex:none}';
+  s.textContent='#tj-strip:empty{display:none}#tj-strip{flex-shrink:0;padding:10px 16px;border-bottom:1px solid var(--border);background:var(--surface)}#tj-strip .gj-share{margin:0}#tj-strip .pn-note{margin:0}#tj-form .gj-pick input{width:22px;height:22px;min-height:0;padding:0;flex:none;-webkit-appearance:auto;appearance:auto}';
   document.head.appendChild(s);
 })();
 
@@ -22,7 +22,7 @@ function _tjPut(h){
   if(!e){if(!h)return;e=document.createElement('div');e.id='tj-strip';document.getElementById('chat-actions').after(e);}
   e.innerHTML=h;
 }
-function tjReset(){TJ.seq++;TJ.task=null;TJ.job=null;_tjPut('');} // another chat opens (js/chat.js, js/new-chats.js)
+function tjReset(){if(document.querySelector('#ct-sheet.open #tj-form'))closeOv('ct-sheet');TJ.seq++;TJ.task=null;TJ.job=null;_tjPut('');} // another chat opens (js/chat.js, js/new-chats.js)
 // js/chat.js openChat(), once it knows the job
 async function tjChat(t){
   if(!(window._tmOn&&_tmOn())||t.status!=='claimed'||t.from_offer||!['job','help_offer'].includes(t.type))return;
@@ -52,7 +52,7 @@ function tjForm(){
   cnSheet('Share this job with a team',`<div class="modal-title" style="margin-bottom:0">Share this job with a team</div>
     <form class="pn-f" id="tj-form" onsubmit="event.preventDefault();tjShare()">
     <div role="radiogroup" aria-label="Team">${teams.map((x,i)=>`<label class="gj-pick">${grIcon('36px')}<span><span class="ct-nm">${esc(x.name)}</span><span class="ct-sub">${_grCount(x.people)}</span></span><input type="radio" name="tj-g" value="${esc(x.chat_id)}"${i===at?' checked':''}></label>`).join('')}</div>
-    ${f('What','tj-title',`maxlength="120" autocomplete="off" placeholder="Clear driveway and walkway" value="${t.type==='job'?esc(title):''}"`)}
+    ${f('What','tj-title',`maxlength="120" autocomplete="off" placeholder="Clear driveway and walkway"`)}
     <div class="pn-grid">${f('Date','tj-date',`type="date" min="${_pnDay(new Date())}" max="${_pnDay(last)}" value="${_pnDay(d)}"`)}${f('Time','tj-time','type="time" value="10:00"')}</div>
     ${f('Address (optional)','tj-address','maxlength="300" autocomplete="off"')}
     ${f('Price in $ (optional)','tj-price','inputmode="decimal" autocomplete="off" placeholder="80"')}
