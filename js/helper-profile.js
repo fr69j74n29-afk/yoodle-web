@@ -115,6 +115,7 @@ function updateProfileHelperBlock(prof){
         <button onclick="shareMyHelperPage(null)" class="pf-btn">Share my page</button>
         <button onclick="nav('helper')" class="pf-btn sec">Edit helper profile</button>
         ${window.hsvcProfileBtn?hsvcProfileBtn():''}
+        ${window.tmProfileBtn?tmProfileBtn():''}
         ${tutorProfileBtn(prof)}
       </div>`;
   } else {
@@ -133,6 +134,7 @@ function updateProfileHelperBlock(prof){
         </div>
         <button onclick="nav('helper')" class="pf-btn">${expired?'Renew listing':'Resume listing'}</button>
         ${window.hsvcProfileBtn?hsvcProfileBtn():''}
+        ${window.tmProfileBtn?tmProfileBtn():''}
         ${tutorProfileBtn(prof)}
       </div>`;
   }
@@ -434,7 +436,7 @@ async function pauseHelper(){
   const{error}=await sb.from('profiles').update({visible_on_map:false}).eq('id',myProfileId||me.id);
   btn.disabled=false;
   if(error)return toast('❌ '+error.message);
-  toast('⏸️ Listing paused. You can resume anytime');
+  toast(window.TM&&TM.rows.some(t=>t.i_lead)?'⏸️ Listing paused. Your teams are hidden too until you resume':'⏸️ Listing paused. You can resume anytime');
   loadJobs();
   nav('profile');
 }

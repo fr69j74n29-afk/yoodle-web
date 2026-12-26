@@ -97,10 +97,11 @@ function ctReset(){
 function ctBadge(){
   const b=document.getElementById('ct-btn');if(!b)return;
   b.classList.toggle('on',_ctOn());
-  const n=CT.rows.filter(r=>r.state==='incoming').length,c=document.getElementById('ct-badge');
+  const n=CT.rows.filter(r=>r.state==='incoming').length,c=document.getElementById('ct-badge'),t=window._tmOn&&_tmOn()?'Contacts, groups, teams':'Contacts and groups';
+  b.querySelector('.ct-btn-t').textContent=t;
   c.textContent=n>9?'9+':n;c.style.display=n?'block':'none';
   _setMessageBadge(_msgUnread); // redraw the Messages tab dot
-  b.setAttribute('aria-label',n?`Contacts and groups, ${n} ${n===1?'person wants':'people want'} to connect`:'Contacts and groups');
+  b.setAttribute('aria-label',n?`${t}, ${n} ${n===1?'person wants':'people want'} to connect`:t);
 }
 
 // ---------- the screen ----------
@@ -110,6 +111,7 @@ function ctOpen(){
   document.getElementById('ni-messages')?.classList.add('active'); // part of Messages
   if(CT.loaded)ctRender();else _ctPut(spin());
   if(window.ncRows)ncRows().catch(()=>{}); // my groups; draws the list again if they changed
+  if(window.tmStale)tmStale(); // my teams (js/teams.js)
   if(Date.now()-CT.at>15000)ctLoad();
 }
 function ctDay(t){return new Date(t).toLocaleDateString('en-CA',{day:'numeric',month:'short',...(new Date(t).getFullYear()===new Date().getFullYear()?{}:{year:'numeric'})});}
@@ -128,11 +130,13 @@ function ctRender(){
   const who=(r,sub,tap,grey)=>`<${tap?'button type="button"':'div'} class="ct-who"${tap?` onclick="ctCard('${escJs(r.other_id)}')"`:' style="cursor:default"'}>${avatarCircle(r.name,null,'40px','16px',true,grey?'#8A948C':undefined)}<span><span class="ct-nm">${esc(r.name)}${idvChip(r.other_id,true)}</span><span class="ct-sub">${esc(sub)}</span></span></${tap?'button':'div'}>`;
   let h='';
   if(ask.length)h+=`<div class="ct-sec"><h2 class="ct-h">Wants to connect</h2>`+ask.map(r=>`<div class="ct-row ask">${who(r,ctAsked(r),false)}<button type="button" class="ct-pill" onclick="ctCard('${escJs(r.other_id)}')">Respond</button></div>`).join('')+'</div>';
+  if(window.tmContacts)h+=tmContacts(); // js/teams.js
   if(window.grContacts)h+=grContacts(); // js/groups.js
   if(mine.length)h+=`<div class="ct-sec"><h2 class="ct-h">Your contacts</h2>`+mine.map(r=>`<div class="ct-row">${who(r,ctSub(r),true,!r.can_message)}${r.can_message?`<button type="button" class="ct-msg" aria-label="Message ${esc(r.name)}" onclick="ctMessage('${escJs(r.other_id)}')">${CT_CHAT}</button>`:''}</div>`).join('')+'</div>';
   if(sent.length)h+=`<div class="ct-sec"><h2 class="ct-h">Waiting for a reply</h2>`+sent.map(r=>`<div class="ct-row">${who(r,`Asked ${ctDay(r.since)}`,false)}<button type="button" class="ct-pill line" onclick="tapConfirm(this,'Tap again',()=>ctRemove('${escJs(r.other_id)}'))">Cancel</button></div>`).join('')+'</div>';
-  const acts=(window.cnInviteBtn?cnInviteBtn():'')+(mine.length&&window.grNewBtn?grNewBtn():''); // js/connect.js, js/groups.js: always at the top, however long the list is
-  _ctPut((acts?`<div class="ct-acts">${acts}</div>`:'')+(h||emptyState('👥','No contacts yet','People you agree to stay in touch with show up here, so you can message them without a new job.')));
+  const three=!!(mine.length&&window._tmOn&&_tmOn()&&window.grNewBtn);
+  const acts=(window.cnInviteBtn?cnInviteBtn(three):'')+(mine.length&&window.grNewBtn?grNewBtn(three):'')+(three?tmNewBtn():''); // js/connect.js, js/groups.js: always at the top, however long the list is
+  _ctPut((acts?`<div class="ct-acts${three?' three':''}">${acts}</div>`:'')+(h||emptyState('👥','No contacts yet','People you agree to stay in touch with show up here, so you can message them without a new job.')));
 }
 
 // ---------- one person: a request to answer, or a contact ----------

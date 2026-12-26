@@ -12,7 +12,7 @@
 //  * Live updates: a private Realtime channel per chat ('chat:<id>') that carries ids only; the message is then read
 //    through the normal access rules. A chat's first message is picked up by the 60 s check or its push.
 //  * Push only, never email (Roman). A push opens ?chat_id=<id>.
-//  * Groups (kind 'group') use the same list and chat screen; what only they have is in js/groups.js. Teams come with Milestone 5.
+//  * Groups (kind 'group') use the same list and chat screen; what only they have is in js/groups.js. Teams are groups too: js/teams.js.
 // Classic script, same global scope as the other js/ files (js/README.md). Others call it through guarded hooks
 // (if(window.ncX)…): if this file fails to load, the app works as before.
 
@@ -36,6 +36,7 @@ function ncInit(){
     if(window.ctBadge)ctBadge(); // address-book icon (js/contacts.js)
     if(!NC.on)return;
     if(window.ctRefresh)ctRefresh();
+    if(window.tmInit)tmInit(); // teams, if switched on for this member (js/teams.js)
     tabDirty('messages');refreshUnreadCount(); // the list may have loaded before the answer came
     if(document.getElementById('app-messages')?.classList.contains('active'))loadMessages();
   },()=>{});
@@ -47,6 +48,7 @@ function ncReset(){
   NC.on=false;NC.ready=null;NC.owner=null;NC.rows=[];
   if(window.ctReset)ctReset(); // js/contacts.js
   if(window.grReset)grReset(); // js/groups.js
+  if(window.tmReset)tmReset(); // js/teams.js
 }
 
 // ---------- list and unread dot ----------
@@ -81,7 +83,7 @@ function ncRowHtml(c){
           <span class="conv-name">${esc(name)}${g?'':idvChip(c.other_id,true)}${un?'<span style="display:inline-block;margin-left:6px;padding:2px 7px;border-radius:100px;background:var(--pink);color:#fff;font-size:10.5px;font-weight:800;letter-spacing:.5px;vertical-align:middle;flex-shrink:0">NEW</span>':''}</span>
           <span class="conv-time" style="${un?'color:var(--pink);font-weight:800':''}">${c.last_at?timeAgo(c.last_at):''}</span>
         </div>
-        <div class="conv-title">${g?'Group, '+(c.members===1?'1 person':c.members+' people'):'Contact'}</div>
+        <div class="conv-title">${g?(window.tmIs&&tmIs(c.chat_id)?'Team, ':'Group, ')+(c.members===1?'1 person':c.members+' people'):'Contact'}</div>
         <div class="conv-preview" style="${un?'color:var(--text);font-weight:800':'color:#666'}">${esc(preview.slice(0,60))}</div>
       </div>
     </div>`;
@@ -129,7 +131,7 @@ async function ncOpen(id,fallback){
   const modal=document.getElementById('chat-modal');modal.classList.remove('team-chat');modal.classList.add('nc-chat');modal.classList.toggle('gr-chat',g);
   document.getElementById('chat-title').textContent=name;
   document.getElementById('chat-av').textContent=name[0].toUpperCase();
-  if(g){document.getElementById('chat-av').innerHTML=GR_ICON;document.getElementById('chat-other').textContent='Group';grMenu();}
+  if(g){document.getElementById('chat-av').innerHTML=GR_ICON;document.getElementById('chat-other').textContent=window.tmIs&&tmIs(id)?'Team':'Group';grMenu();}
   else document.getElementById('chat-other').innerHTML=`Contact${idvChip(row.other_id,true)}<span style="font-size:11.5px;opacity:.5;margin-left:4px">›</span>`;
   const acts=document.getElementById('chat-actions');acts.innerHTML='';acts.style.display='none';
   document.getElementById('chat-input-bar').style.display='flex';
