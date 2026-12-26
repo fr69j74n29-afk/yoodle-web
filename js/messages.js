@@ -99,6 +99,7 @@ function closeChat(){
   if(window.supportOnClose)supportOnClose(); // js/support-chat.js
   if(window.ncOnClose)ncOnClose(); // js/new-chats.js
   if(window.cpLeave)cpLeave(); // js/chat-photos.js
+  if(window.tjReset)tjReset(); // the strip about a team (js/team-jobs.js)
   closeOv('chat-modal');
   _chatOpenSeq++; // js/chat.js
   activeChatConvId=null;

@@ -3,7 +3,7 @@
 //
 //  1. Job chat: once both people have written, a card at the end of the chat asks "Keep Priya as a contact?".
 //  2. After a job: a 4 or 5 star rating is followed by "Connect with Mike for next time?".
-//  3. "Invite contact" at the top of Contacts: a link that works once, for 7 days.
+//  3. "Send invite" at the top of Contacts: a link that works once, for 7 days.
 //  4. Opening a link (yoodle.ca/connect/?c=..., which goes on to /?connect=...; links made before 25 Dec 2026 are /?connect=...): an invitation page when signed out, a confirm sheet when signed in.
 //     The invitation is kept in localStorage so it survives sign-in (Google sign-in reloads the page).
 //     On an iPhone the second button is "I have the Yoodle app" (step 8; 24 Dec: "I already use Yoodle" there led app users to the website): ca.yoodle.app://connect?c=<code>, the link type the app
@@ -154,7 +154,7 @@ async function cnInvite(btn){
     catch(e){if(e&&e.name==='AbortError')return;} // closed the share menu: keep the link for next time
   }
   if(window.ppClose)ppClose(); // the sheet opens under the contact picker (js/people-picker.js)
-  cnSheet('Invite contact',`<div class="modal-title">Invite contact</div><p class="ct-p">Send this link to one person. It works once and expires after 7 days.</p><input class="cn-url" id="cn-url" readonly aria-label="Invitation link" value="${esc(url)}" onclick="this.select()"><button type="button" class="btn-primary" onclick="cnCopy()">Copy invitation</button><div class="ct-foot" style="margin-top:8px">For another person, tap Invite contact again.</div>`);
+  cnSheet('Send invite',`<div class="modal-title">Send invite</div><p class="ct-p">Send this link to one person. It works once and expires after 7 days.</p><input class="cn-url" id="cn-url" readonly aria-label="Invitation link" value="${esc(url)}" onclick="this.select()"><button type="button" class="btn-primary" onclick="cnCopy()">Copy invitation</button><div class="ct-foot" style="margin-top:8px">For another person, tap Send invite again.</div>`);
 }
 async function cnCopy(){
   const i=document.getElementById('cn-url');if(!i)return;
