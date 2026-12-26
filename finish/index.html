@@ -75,7 +75,7 @@ var HAVE={'My own tools':'my own tools','A car':'a car','References':'references
 var token=location.hash.slice(1).toLowerCase(),pick={},skills=[],own=false,typed=false;
 function $(id){return document.getElementById(id);}
 function list(a){return a.length<2?a.join(''):a.slice(0,-1).join(', ')+' and '+a[a.length-1];}
-function rpc(fn,body){return fetch(API+fn,{method:'POST',headers:{'Content-Type':'application/json',apikey:KEY},body:JSON.stringify(body)}).then(function(r){if(!r.ok)throw new Error(r.status);return r.json();});}
+function rpc(fn,body){var c=new AbortController();setTimeout(function(){c.abort();},20000);return fetch(API+fn,{method:'POST',signal:c.signal,headers:{'Content-Type':'application/json',apikey:KEY},body:JSON.stringify(body)}).then(function(r){if(!r.ok)throw new Error(r.status);return r.json();});}
 function tell(title,text,link,label){
   $('form').hidden=true;$('msg').hidden=false;$('msgT').textContent=title;$('msgB').textContent=text;
   $('msgL').hidden=!link;if(link){$('msgL').href=link;$('msgL').textContent=label;}
@@ -99,8 +99,8 @@ function chips(box,names,max){   // max 1: one answer, tap again to clear it
     $(box).querySelector('.row').appendChild(b);
   });
 }
-function text(){
-  if(own)return $('about').value.trim();
+function text(){return own?$('about').value.trim():made();}
+function made(){
   var best=pick.qSkills&&pick.qSkills.length?pick.qSkills:skills.length<4?skills:[],o=[];
   if(best.length)o.push('I can help with '+list(best.map(function(s){return SAY[s];}))+'.');
   pick.qExp.forEach(function(x){o.push(EXP[x]);});
@@ -109,13 +109,13 @@ function text(){
   var m=$('more').value.trim();if(m)o.push(m);
   return o.join(' ');
 }
-function show(){var t=text();$('read').textContent=t||'Your answers will show here.';$('edit').textContent=t?'Edit':'Write my own';$('read').className=t?'':'none';}
+function show(){if(own&&!typed&&$('back').onclick&&!$('back').hidden)$('about').value=made();var t=text();$('read').textContent=t||'Your answers will show here.';$('edit').textContent=t?'Edit':'Write my own';$('read').className=t?'':'none';}
 // Edit starts from the text shown, until they type in it. Skills are still asked when they have none.
 function way(mine,best){
-  if(mine&&!typed)$('about').value=text();
+  if(mine&&!(typed&&$('about').value.trim())){typed=false;$('about').value=made();}
   own=mine;$('ask').hidden=mine;$('own').hidden=!mine;if(best)$('qSkills').hidden=mine;
   $('err').textContent='';
-  if(mine)$('about').focus();
+  (mine?$('about'):$('edit')).focus();
 }
 function open(r){
   var all=r.categories||[];skills=all.filter(function(c){return SAY[c];});own=(r.bio||'').trim().length>=40;
@@ -128,7 +128,7 @@ function open(r){
   var best=all.length>0&&!own&&skills.length>3;
   $('back').hidden=own;$('back').onclick=function(){way(false,best);};$('edit').onclick=function(){way(true,best);};$('about').oninput=function(){typed=true;$('err').textContent='';};
   $('ask').hidden=own;$('own').hidden=!own;
-  if(own)$('about').value=r.bio;else if(/[a-z]+ +[a-z]{2}/i.test(r.bio||''))$('more').value=r.bio.trim();   // a few words they wrote stay
+  if(own)$('about').value=r.bio;else if(/\p{L}{2}/u.test(r.bio||''))$('more').value=r.bio.trim();   // a few words they wrote stay
   $('name').value=r.name||'';$('more').oninput=show;show();
   $('msg').hidden=true;$('form').hidden=false;
   $('form').onsubmit=function(e){
@@ -137,9 +137,9 @@ function open(r){
       !own&&!pick.qExp.length&&!pick.qFree.length&&!$('more').value.trim()?'Please answer at least one question about you.':
       own&&!t?'Please write a few words about you.':t.length<30?'Please tell neighbours a little more about you.':!n?'Please enter your first name and last initial.':'';
     $('err').textContent=bad;if(bad)return;
-    // Skills they already have stay as they are (null: leave them alone; yoodi_save takes a list of 1 to 6)
+    // Skills they already have stay as they are (null)
     $('save').disabled=true;$('save').textContent='Saving…';
-    rpc('yoodi_save',{p_token:token,p_name:n,p_categories:!all.length?pick.qSkills:skills.length&&skills.length<7?skills:null,p_bio:t}).then(function(s){
+    rpc('yoodi_save',{p_token:token,p_name:n,p_categories:all.length?null:pick.qSkills,p_bio:t}).then(function(s){
       if(s.ok)return tell('Saved. Thank you!','Neighbours can see your new profile now. You can change it any time in Yoodle, in your helper profile.',s.url,'See my profile');
       if(!s.message)return closed(s);
       $('err').textContent=s.reason==='bio'&&t.length>600?'Please keep the text under 600 characters.':s.message;
@@ -147,6 +147,7 @@ function open(r){
     .then(function(){$('save').disabled=false;$('save').textContent='Save';});
   };
 }
+window.addEventListener('hashchange',function(){location.reload();});
 if(!/^[0-9a-f]{48}$/.test(token))closed({});
 else rpc('yoodi_page',{p_token:token}).then(function(r){if(r.ok)open(r);else closed(r);})
   .catch(function(){tell('The page didn\'t open','Please check your connection and open the link again.');});
