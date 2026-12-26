@@ -129,7 +129,7 @@ async function ncOpen(id,fallback){
   if(window.tjReset)tjReset(); // js/team-jobs.js
   activeChatTaskId=null;activeChatPosterId=null;activeChatConvId=null;
   activeChatDoerId=g?null:row.other_id;activeChatOtherName=name;activeChatSafetyTip=true; // doer = the other person: header, report and block use it (a group has none: js/groups.js)
-  const modal=document.getElementById('chat-modal');modal.classList.remove('team-chat');modal.classList.add('nc-chat');modal.classList.toggle('gr-chat',g);modal.classList.toggle('tm-chat',!!(g&&window.tmIs&&tmIs(row.chat_id))); // tm-chat: Plan in the + menu
+  const modal=document.getElementById('chat-modal');modal.classList.remove('team-chat');modal.classList.add('nc-chat');modal.classList.toggle('gr-chat',g);
   document.getElementById('chat-title').textContent=name;
   document.getElementById('chat-av').textContent=name[0].toUpperCase();
   if(g){document.getElementById('chat-av').innerHTML=_grIsTeam(row.chat_id)?GR_ICON:GR_LOCK;document.getElementById('chat-other').textContent=window.tmIs&&tmIs(id)?'Team':'Group';grMenu();}
@@ -149,7 +149,7 @@ function ncOnClose(){
   NC.chat=null;
   if(window.pnClose)pnClose();
   if(window.grClose)grClose();
-  document.getElementById('chat-modal')?.classList.remove('nc-chat','gr-chat','tm-chat');
+  document.getElementById('chat-modal')?.classList.remove('nc-chat','gr-chat');
   document.getElementById('chat-input')?.removeAttribute('maxlength');
 }
 function _ncRead(id){return sb.rpc('chat_mark_read',{p_chat:id}).then(()=>refreshUnreadCount(),()=>{});}

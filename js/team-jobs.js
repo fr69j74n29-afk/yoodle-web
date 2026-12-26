@@ -1,4 +1,4 @@
-// Share a job from a job chat with a team, and Plan in the team's chat (Yoodle Connect, Milestone 5; 25 and 26 Dec 2026).
+// Share a job from a job chat with a team, and Plan in a group's or team's chat (Yoodle Connect, Milestone 5; 25 and 26 Dec 2026).
 //
 // How it fits in:
 //  * The job stays between the neighbour and the helper. The team sees only what the helper types in this form: what, when, and if they
@@ -81,20 +81,21 @@ async function tjShare(){
   if(TJ.task===t)tjChat(t);
 }
 
-// ---------- Plan in the team's chat (Roman, 26 Dec 2026) ----------
-// + menu (js/plans.js pnForm). Anyone in the team can make one. Same card and answers as a shared job, but no job behind it (job.plan).
+// ---------- Plan in a group's or team's chat (Roman, 26 Dec 2026) ----------
+// + menu (js/plans.js pnForm). Anyone in the chat can make one. Same card and answers as a shared job, but no job behind it (job.plan).
 function tjPlan(){
-  const t=grActive()&&_tmRow(ncChatId());if(!t)return;
-  cnSheet('Plan something',`<div class="modal-title" style="margin-bottom:0">Plan something</div><div class="ct-sub">With ${esc(t.name)}</div>
-    <form class="pn-f" id="tj-form" onsubmit="event.preventDefault();tjPlanGo('${escJs(t.chat_id)}')">
+  if(!grActive())return;
+  const id=ncChatId(),w=_grIsTeam(id)?'team':'group';
+  cnSheet('Plan something',`<div class="modal-title" style="margin-bottom:0">Plan something</div><div class="ct-sub">With ${esc(GR.info?GR.info.name:NC.chat.name)}</div>
+    <form class="pn-f" id="tj-form" onsubmit="event.preventDefault();tjPlanGo('${escJs(id)}','${w}')">
     ${_tjFields('Clear three driveways')}
-    <p class="pn-hint" style="margin:0">Only the team sees it, and everyone can say if they’re in. It closes by itself after the day.</p>
-    <button class="btn-primary" id="tj-go">Send to the team</button></form>`);
+    <p class="pn-hint" style="margin:0">Only the ${w} sees it, and everyone can say if they’re in. It closes by itself after the day.</p>
+    <button class="btn-primary" id="tj-go">Send to the ${w}</button></form>`);
 }
-async function tjPlanGo(chat){
+async function tjPlanGo(chat,w){
   const p=_tjRead('plan');if(!p)return;
   if(!await _grCall('team_job_share',{p_task:null,p_chat:chat,p},document.getElementById('tj-go')))return;
-  closeOv('ct-sheet');toast('🤝 Sent to the team');
+  closeOv('ct-sheet');toast('🤝 Sent to the '+w);
   tabDirty('messages');
   if(ncChatId()===chat)ncLoad(true);
 }
