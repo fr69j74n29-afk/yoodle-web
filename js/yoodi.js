@@ -340,7 +340,7 @@ function _ydMountShortcuts(){
     bud.insertAdjacentHTML('afterend',`<button type="button" class="yd-ask" id="yd-ask-price" onclick="yoodiAskPrice()">💬 Not sure what to offer? Ask Yoodi</button>`);
   var bio=document.getElementById('hp-bio');
   if(bio&&!document.getElementById('yd-ask-bio'))
-    bio.insertAdjacentHTML('afterend',`<button type="button" class="yd-ask" id="yd-ask-bio" onclick="yoodiAskBio()">✨ Tune up my bio with Yoodi</button>`);
+    bio.insertAdjacentHTML('afterend',`<button type="button" class="yd-ask" id="yd-ask-bio" onclick="yoodiAskBio()">✨ Tune up my About with Yoodi</button>`);
 }
 function yoodiAskPrice(){
   var t=(document.getElementById('p-title').value||'').trim(),d=(document.getElementById('p-desc').value||'').trim();

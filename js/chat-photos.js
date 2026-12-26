@@ -10,14 +10,17 @@
 //    chat-photos → chat_photo_send() writes the message. The database checks who may send; Photo in the + menu
 //    (index.html, shown with class cp-ok on the chat) only follows it.
 //  * Job chats: the button comes once both have written, and photos from the other person stay hidden (not even
-//    downloaded) until "Show photos in this chat". Private chats and groups: right away. Yoodi: no photos.
+//    downloaded) until "Show photos in this chat". Private chats: right away. Yoodi: no photos.
+//  * Groups and teams: right away from my contacts, from anyone else after "Show photos from …" (Rhea, 26 Dec 2026).
+//  * "Report photo" is on every photo someone else sent. It reports exactly that one (chat_photo_report()) and hides it for me.
+//    Admins see it in admin.html → REPORTS → Photos. Migration 20261226_001_photo_reports.
 //  * No public links: files are downloaded with the member's own sign-in and shown from memory.
 //  * iPhone app before 1.2: Apple's photo menu offers "Take Photo", and without the camera text in the app that closes
 //    it. Those versions show photos but don't get the button.
-//  * Files are deleted after 3 to 4 weeks; chat_photos.deleted_at is set and the chat says "Photo deleted".
+//  * Files are deleted after 3 to 4 weeks, a reported one once its report is closed; chat_photos.deleted_at is set and the chat says "Photo deleted".
 // Classic script, same global scope as the other js/ files. Others call it through guarded hooks (if(window.cpX)…). Prefix cp.
 
-var CP={on:false,owner:null,canSend:true,rows:{},shown:{},urls:{},draft:null,seq:0,busy:false};
+var CP={on:false,owner:null,canSend:true,rows:{},shown:{},from:{},hid:null,urls:{},draft:null,seq:0,busy:false}; // from: per group, whose photos I see. hid: photos I reported (null: not asked yet)
 var CP_BUCKET='chat-photos';
 var CP_SIDE=1600;          // longest side in pixels
 var CP_BYTES=900*1024;     // the bucket takes at most 1 MB
@@ -49,12 +52,15 @@ var CP_ICON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-w
 .cp-hide button{display:block;width:100%;min-height:44px;border:none;border-radius:12px;font:800 14px 'Nunito',sans-serif;cursor:pointer}
 .cp-hide .cp-show{background:var(--btn-a);color:#fff}
 .cp-hide .cp-rep{margin-top:4px;background:transparent;color:#DC5046}
+.cp-foot{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.cp-foot button{min-height:36px;padding:0 6px 0 2px;border:none;background:none;color:var(--text2);font:700 12.5px 'Nunito',sans-serif;text-decoration:underline;cursor:pointer}
 #cp-full{position:fixed;inset:0;z-index:20000;background:#000;color:#fff;display:flex;flex-direction:column;font-family:'Nunito',sans-serif;padding-top:var(--sat,0px);padding-bottom:var(--sab,0px)}
 #cp-full .cp-top{display:flex;align-items:center;gap:12px;padding:14px 16px}
 #cp-full .cp-top>div{min-width:0;flex:1}
 #cp-full b{display:block;font-size:16px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #cp-full small{font-size:13px;font-weight:600;color:#C9CFC9}
 #cp-full button{width:44px;height:44px;flex-shrink:0;border-radius:50%;border:none;background:#262B28;color:#fff;font-size:20px;font-weight:800;cursor:pointer}
+#cp-full .cp-top .cp-frep{width:auto;padding:0 16px;border-radius:22px;font:800 14px 'Nunito',sans-serif}
 #cp-full .cp-img{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;touch-action:pinch-zoom}
 #cp-full img{max-width:100%;max-height:100%;object-fit:contain}`;
   document.head.appendChild(s);
@@ -75,7 +81,7 @@ async function cpInit(){
 function cpReset(){
   cpLeave();
   Object.values(CP.urls).forEach(u=>URL.revokeObjectURL(u));
-  CP.on=false;CP.owner=null;CP.rows={};CP.shown={};CP.urls={};
+  CP.on=false;CP.owner=null;CP.rows={};CP.shown={};CP.from={};CP.hid=null;CP.urls={};
 }
 // The iPhone app has the camera text from version 1.2 on. Website and Android app: always.
 async function _cpCanSend(){
@@ -84,7 +90,7 @@ async function _cpCanSend(){
 }
 // Another chat opens, or this one closes: js/chat.js, js/messages.js, js/new-chats.js, js/support-chat.js
 function cpLeave(){
-  CP.seq++;CP.busy=false;
+  CP.seq++;CP.busy=false;CP.from={}; // asked again next time: someone may be my contact by then
   cpClear();cpFullClose();
   Object.keys(CP.urls).slice(0,-30).forEach(k=>{URL.revokeObjectURL(CP.urls[k]);delete CP.urls[k];}); // memory: keep the newest 30
   document.getElementById('chat-modal')?.classList.remove('cp-ok');
@@ -96,21 +102,32 @@ function _cpThread(){
   return c?{kind:'chat',id:c}:activeChatConvId?{kind:'job',id:activeChatConvId}:null;
 }
 
+function _cpGroup(){return !!(window.grActive&&grActive());}
+function _cpYoodle(){return !!((window.SUPPORT&&SUPPORT.active)||document.getElementById('chat-modal')?.classList.contains('team-chat'));} // a chat with Yoodle itself: nobody to report
+function _cpName(id){return _cpGroup()?GR.names[id]||'Someone':activeChatOtherName;}
+// Not shown yet: a job chat where I didn't choose to see photos, or someone in a group who isn't my contact
+function _cpAsks(t,sender){return t.kind==='job'?!CP.shown[t.id]:_cpGroup()&&!CP.from[t.id]?.has(sender);}
+
 // ---------- in the chat ----------
 // Before the messages are drawn: which of them have a photo, and in a job chat whether I chose to see photos.
 // Asks nothing when there's no photo message. Never fails: without an answer the text is shown.
 async function cpLoad(msgs){
-  const t=_cpThread();if(!CP.on||!t)return;
-  const ids=msgs.filter(m=>(m.body||'').startsWith(CP_MARK)&&!(m.id in CP.rows)).map(m=>m.id),col=t.kind==='job'?'message_id':'chat_message_id',who=CP.owner,asks=[];
-  for(let i=0;i<ids.length;i+=100)asks.push(sb.from('chat_photos').select('path,width,height,deleted_at,'+col).in(col,ids.slice(i,i+100)));
-  const view=t.kind==='job'&&!CP.shown[t.id]&&msgs.some(m=>(m.body||'').startsWith(CP_MARK))?sb.from('chat_photo_views').select('conversation_id').eq('conversation_id',t.id).maybeSingle():null;
-  if(!asks.length&&!view)return;
+  const t=_cpThread();if(!CP.on||!t||!msgs.some(m=>(m.body||'').startsWith(CP_MARK)))return;
+  // Known photos are asked again each time: an admin may have removed one since (deleted_at)
+  const ids=msgs.filter(m=>(m.body||'').startsWith(CP_MARK)&&(!(m.id in CP.rows)||(CP.rows[m.id]&&!CP.rows[m.id].deleted_at))).map(m=>m.id),col=t.kind==='job'?'message_id':'chat_message_id',who=CP.owner,asks=[];
+  for(let i=0;i<ids.length;i+=100)asks.push(sb.from('chat_photos').select('id,sender_id,path,width,height,deleted_at,'+col).in(col,ids.slice(i,i+100)));
+  const view=t.kind==='job'&&!CP.shown[t.id]?sb.from('chat_photo_views').select('conversation_id').eq('conversation_id',t.id).maybeSingle():null;
+  const from=_cpGroup()&&!CP.from[t.id]?sb.rpc('chat_photo_from',{p_chat:t.id}):null;
+  const hid=CP.hid?null:sb.from('reports').select('photo_id').eq('reporter_id',who).not('photo_id','is',null);
+  if(!asks.length&&!view&&!from&&!hid)return;
   try{
-    const[v,...rs]=await Promise.all([view,...asks]);
+    const[v,f,h,...rs]=await Promise.all([view,from,hid,...asks]);
     if(CP.owner!==who)return;
     if(v?.data)CP.shown[t.id]=true;
+    if(f&&!f.error)CP.from[t.id]=new Set(f.data||[]); // no answer: they stay hidden behind the button
+    if(h&&!h.error)CP.hid=new Set((h.data||[]).map(r=>r.photo_id));
     if(rs.some(r=>r.error))return;
-    rs.forEach(r=>r.data.forEach(p=>{CP.rows[p[col]]=p;}));
+    rs.forEach(r=>r.data.forEach(p=>{CP.rows[p[col]]=p;if(p.deleted_at)_cpForget(p.path);}));
     ids.forEach(id=>{if(!(id in CP.rows))CP.rows[id]=null;}); // someone typed "📷" themselves
   }catch(e){console.warn('photos',e);}
 }
@@ -121,18 +138,22 @@ function cpMsgHtml(m,isMe,from,mid){
   const said=(m.body||'').slice(CP_MARK.length),cap=said&&said!=='Photo'?`<div class="cp-cap">${linkifyYoodle(esc(said))}</div>`:'';
   let h,bare=false; // bare: a photo on screen has no bubble around it (Roman, 25 Dec 2026)
   if(p.deleted_at)h=`<div style="padding:5px 9px 0"><div class="cp-gone">${CP_ICON}Photo deleted</div></div>`;
-  else if(t.kind==='job'&&!isMe&&!CP.shown[t.id])h=`<div class="cp-hide"><b>${esc(activeChatOtherName)} sent a photo</b><p>Yoodle doesn’t check photos. Some may be offensive or upsetting. You can report any photo.</p><button type="button" class="cp-show" onclick="cpShow(this)">Show photos in this chat</button><button type="button" class="cp-rep" onclick="reportFromChat()">Report</button></div>`;
+  else if(!isMe&&CP.hid?.has(p.id))h=`<div style="padding:5px 9px 0"><div class="cp-gone">${CP_ICON}You reported this photo</div></div>`;
+  else if(!isMe&&_cpAsks(t,p.sender_id)){
+    const who=esc(_cpName(p.sender_id)),grp=t.kind==='chat';
+    h=`<div class="cp-hide"><b>${who} sent a photo</b><p>${grp?`${who} isn’t in your contacts. `:''}Yoodle doesn’t check photos. Some may be offensive or upsetting. You can report any photo.</p><button type="button" class="cp-show" data-by="${esc(p.sender_id)}" onclick="cpShow(this)">${grp?`Show photos from ${who}`:'Show photos in this chat'}</button>${_cpYoodle()?'':`<button type="button" class="cp-rep" data-cp="${esc(m.id)}" onclick="cpReport(this)">Report photo</button>`}</div>`;
+  }
   else{
     bare=true;
     const u=CP.urls[p.path],r=p.width/p.height,w=Math.round(Math.min(270,320*r)); // the whole photo, never cropped: at most 270 wide and 320 high (Roman, 25 Dec 2026)
     h=`<button type="button" class="cp-ph" style="width:${w}px;aspect-ratio:${p.width}/${p.height}" aria-label="Open photo" data-cp="${esc(m.id)}" data-me="${isMe?1:0}" data-by="${esc(m.sender_id||'')}" data-at="${esc(m.created_at)}" onclick="cpOpen(this)">${u?`<img src="${u}" alt="">`:''}</button>`;
   }
-  return `<div${mid?` data-mid="${esc(m.id)}" data-me="${isMe?1:0}"`:''} style="display:flex;justify-content:${isMe?'flex-end':'flex-start'};margin-bottom:10px"><div class="cp-b${bare?' cp-bare':''}" style="max-width:75%;${bare?'color:var(--text)':`border-radius:${isMe?'18px 18px 4px 18px':'18px 18px 18px 4px'};background:${isMe?'var(--btn-a)':'var(--surface2)'};color:${isMe?'#fff':'var(--text)'}`};font-size:14px;font-weight:600;line-height:1.4">${from||''}${h}${cap}<div style="font-size:11.5px;opacity:.6;margin-top:4px;padding-right:${bare?2:9}px;text-align:right">${timeAgo(m.created_at)}</div></div></div>`;
+  return `<div${mid?` data-mid="${esc(m.id)}" data-me="${isMe?1:0}"`:''} style="display:flex;justify-content:${isMe?'flex-end':'flex-start'};margin-bottom:10px"><div class="cp-b${bare?' cp-bare':''}" style="max-width:75%;${bare?'color:var(--text)':`border-radius:${isMe?'18px 18px 4px 18px':'18px 18px 18px 4px'};background:${isMe?'var(--btn-a)':'var(--surface2)'};color:${isMe?'#fff':'var(--text)'}`};font-size:14px;font-weight:600;line-height:1.4">${from||''}${h}${cap}${bare&&!isMe&&!_cpYoodle()?`<div class="cp-foot"><button type="button" data-cp="${esc(m.id)}" onclick="cpReport(this)">Report photo</button><span style="font-size:11.5px;opacity:.6;padding-right:2px">${timeAgo(m.created_at)}</span></div>`:`<div style="font-size:11.5px;opacity:.6;margin-top:4px;padding-right:${bare?2:9}px;text-align:right">${timeAgo(m.created_at)}</div>`}</div></div>`;
 }
 // After the messages are drawn: the button, and the photos that are in view
 function cpAfter(msgs){
   const modal=document.getElementById('chat-modal'),t=_cpThread();if(!modal)return;
-  const mine=m=>m.sender_id===CP.owner,yoodle=(window.SUPPORT&&SUPPORT.active)||modal.classList.contains('team-chat');
+  const mine=m=>m.sender_id===CP.owner,yoodle=_cpYoodle();
   modal.classList.toggle('cp-ok',!!(CP.on&&CP.canSend&&t&&(t.kind==='chat'||yoodle||(msgs.some(mine)&&msgs.some(m=>!mine(m))))));
   if(!CP.on)return;
   const el=document.getElementById('chat-messages'),todo=[...el.querySelectorAll('.cp-ph[data-cp]')].filter(b=>!b.querySelector('img'));
@@ -141,6 +162,7 @@ function cpAfter(msgs){
   const io=CP.io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){io.unobserve(e.target);_cpFill(e.target);}}),{root:el,rootMargin:'400px'});
   todo.forEach(b=>io.observe(b));
 }
+function _cpForget(path){if(CP.urls[path]){URL.revokeObjectURL(CP.urls[path]);delete CP.urls[path];}} // the downloaded picture
 async function _cpFill(b){
   const p=CP.rows[b.dataset.cp],who=CP.owner;if(!p)return;
   b.textContent='';
@@ -153,13 +175,33 @@ async function _cpFill(b){
   if(b.isConnected&&!b.querySelector('img')){const i=new Image();i.alt='';i.src=CP.urls[p.path];b.replaceChildren(i);}
 }
 async function cpShow(btn){
-  const t=_cpThread();if(!t||t.kind!=='job')return;
+  const t=_cpThread(),by=btn.dataset.by,grp=_cpGroup();if(!t||(t.kind!=='job'&&!grp))return;
   btn.disabled=true;
-  let r;try{r=await sb.rpc('chat_photo_show',{p_conversation:t.id});}catch(e){r={error:e};}
+  let r;try{r=await(grp?sb.rpc('chat_photo_show_from',{p_chat:t.id,p_sender:by}):sb.rpc('chat_photo_show',{p_conversation:t.id}));}catch(e){r={error:e};}
   btn.disabled=false;
   if(r.error)return toast('❌ '+(r.error.message||'Check your connection and try again'));
-  CP.shown[t.id]=true;
-  if(_cpThread()?.id===t.id)loadChatMessages(true);
+  if(_cpThread()?.id!==t.id){if(!grp)CP.shown[t.id]=true;return;} // another chat was opened meanwhile
+  if(!grp)CP.shown[t.id]=true;
+  else CP.from[t.id]?.add(by); // no list yet (it couldn't be loaded): cpLoad() asks for all of it, or my contacts' photos would stay hidden
+  loadChatMessages(true);
+}
+
+// ---------- report one photo ----------
+function cpReport(b){
+  const p=CP.rows[b.dataset.cp];if(!p||!_cpThread())return;
+  const name=_cpName(p.sender_id);
+  cpFullClose();
+  openReport(p.sender_id,name,null,null);
+  if(!_report)return;
+  _report.photoId=p.id; // js/report-block.js submitReport() sends it with chat_photo_report()
+  document.getElementById('report-sub').textContent=`Report this photo from ${name}. It will be hidden for you.`;
+}
+// js/report-block.js, once the report is sent: gone from my chat and from memory
+function cpReported(id){
+  if(CP.hid)CP.hid.add(id);
+  const p=Object.values(CP.rows).find(x=>x&&x.id===id);
+  if(p)_cpForget(p.path);
+  if(_cpThread()&&document.getElementById('chat-modal')?.classList.contains('open'))loadChatMessages(true);
 }
 
 // ---------- full screen ----------
@@ -168,16 +210,19 @@ async function cpOpen(b){
   if(!CP.urls[p.path]){await _cpFill(b);return;}
   cpFullClose();
   CP.back=b;
-  const who=b.dataset.me==='1'?'You':(window.grActive&&grActive()?GR.names[b.dataset.by]||'Someone':activeChatOtherName),d=new Date(b.dataset.at);
+  const mine=b.dataset.me==='1',who=mine?'You':_cpName(b.dataset.by),d=new Date(b.dataset.at);
   const w=document.createElement('div');w.id='cp-full';w.setAttribute('role','dialog');w.setAttribute('aria-modal','true');w.setAttribute('aria-label','Photo');
-  w.innerHTML=`<div class="cp-top"><div><b>${esc(who)}</b><small>${esc(d.toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}))}</small></div><button type="button" aria-label="Close photo" onclick="cpFullClose()">✕</button></div><div class="cp-img"><img src="${CP.urls[p.path]}" alt="Photo from ${esc(who)}"></div>`;
+  w.innerHTML=`<div class="cp-top"><div><b>${esc(who)}</b><small>${esc(d.toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}))}</small></div>${mine||_cpYoodle()?'':`<button type="button" class="cp-frep" data-cp="${esc(b.dataset.cp)}" onclick="cpReport(this)">Report photo</button>`}<button type="button" class="cp-close" aria-label="Close photo" onclick="cpFullClose()">✕</button></div><div class="cp-img"><img src="${CP.urls[p.path]}" alt="Photo from ${esc(who)}"></div>`;
   document.body.appendChild(w);
   document.addEventListener('keydown',_cpKey);
-  w.querySelector('button').focus({preventScroll:true});
+  w.querySelector('.cp-close').focus({preventScroll:true});
 }
 function _cpKey(e){
   if(e.key==='Escape')cpFullClose();
-  else if(e.key==='Tab'){e.preventDefault();document.querySelector('#cp-full button')?.focus();} // the only button there is
+  else if(e.key==='Tab'){ // stays in here: Report photo and ✕
+    const all=[...document.querySelectorAll('#cp-full button')],i=all.indexOf(document.activeElement);
+    e.preventDefault();all[(i+(e.shiftKey?-1:1)+all.length)%all.length]?.focus();
+  }
 }
 function cpFullClose(){
   const w=document.getElementById('cp-full');document.removeEventListener('keydown',_cpKey);if(!w)return;

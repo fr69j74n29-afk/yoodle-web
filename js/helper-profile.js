@@ -223,7 +223,7 @@ async function openHelperScreen(){
   }
 
   // pre-populate from saved profile
-  const{data:prof}=await myProfile('helper_address,helper_lat,helper_lng,helper_bio,helper_rate,helper_rate_type,helper_categories,visible_on_map'); // js/core-state.js
+  const{data:prof}=await myProfile('helper_address,helper_lat,helper_lng,helper_bio,bio,helper_rate,helper_rate_type,helper_categories,visible_on_map'); // js/core-state.js
 
   if(prof?.helper_address){
     document.getElementById('hp-loc').value=prof.helper_address;
@@ -232,7 +232,9 @@ async function openHelperScreen(){
     const st=document.getElementById('hp-loc-status');
     st.textContent=`📍 ${prof.helper_address}`;st.className='loc-status verified';
   }
-  if(prof?.helper_bio) document.getElementById('hp-bio').value=prof.helper_bio;
+  // One text about a member (26 Dec 2026, Roman). Someone who also wrote an About in the old Settings finds both here; saving keeps them as one.
+  hpBioLoaded=!!prof;
+  if(prof)document.getElementById('hp-bio').value=opText(prof.helper_bio,prof.bio);
   if(prof?.helper_rate) document.getElementById('hp-rate').value=prof.helper_rate;
   if(prof?.helper_rate_type) setHPRateType(prof.helper_rate_type);
 
@@ -382,6 +384,7 @@ function hpGpsConfirm(ok){
 function showHPSuggestions(){openOv('hp-loc-suggestions');}
 function hideHPSuggestions(){closeOv('hp-loc-suggestions');}
 
+var hpBioLoaded=false; // the saved texts arrived before this save
 async function saveHelperProfile(){
   if(!sb||!me)return toast('Not signed in');
   if(hpGpsPending)return toast('⚠️ Please confirm your GPS address first');
@@ -404,7 +407,7 @@ async function saveHelperProfile(){
     last_lat:hpLat,last_lng:hpLng,
     helper_address:address,
     helper_lat:hpLat,helper_lng:hpLng,
-    helper_bio:bio,
+    helper_bio:bio,...(hpBioLoaded?{bio:null}:{}), // the old About is in the text above now
     helper_rate:rate,
     helper_rate_type:hpRateType,
     helper_categories:categories,

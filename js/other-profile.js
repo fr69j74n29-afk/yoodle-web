@@ -91,7 +91,7 @@ async function openOtherProfile(userId, mode){ // mode 'pro' = Pro card only (pr
     content.innerHTML=hero+proHtml+end;
     const b=content.querySelector('.op-pro-bio');if(b)clipText(b,4);
   }else{
-    const text=opText(helper?prof.helper_bio:'',prof.bio),cats=helper?prof.helper_categories||[]:[];
+    const text=opText(prof.helper_bio,prof.bio),cats=helper?prof.helper_categories||[]:[];
     content.innerHTML=`${hero}
       ${text||cats.length||!helper?`<div>${text?'<div class="op-bio-text op-text"></div>':helper?'':'<div class="op-bio-empty">No bio yet.</div>'}
         ${cats.length?`<div class="op-sk">${cats.map((c,i)=>`<span${i>2&&cats.length>4?' class="x"':''}>${esc(c)}</span>`).join('')}${cats.length>4?`<button type="button" aria-label="Show all skills" onclick="this.parentNode.classList.add('all')">+${cats.length-3}</button>`:''}</div>`:''}</div>`:''}

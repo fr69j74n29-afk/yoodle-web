@@ -258,7 +258,7 @@ async function closeConversation(convId,taskId,fromId,toId,body){
   await sb.from('conversations').update({status:'archived'}).eq('id',convId);
 }
 
-// My display name, fetched once per signed-in profile: saveBio() keeps it current
+// My display name, fetched once per signed-in profile: saveName() keeps it current
 let _myNameCache=null;
 async function getMyName(){
   if(!sb||!me)return null;
