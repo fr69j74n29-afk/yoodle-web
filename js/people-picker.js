@@ -109,10 +109,10 @@ function ppName(){
   const team=PP.mode==='team',names=PP.sel.map(id=>PP.rows.find(r=>r.other_id===id).name);
   _ppEl().innerHTML=`<div class="pp" role="dialog" aria-modal="true" aria-label="${_ppTitle()}">${_ppTop('ppBack()','Back',_ppTitle(),_grCount(names.length+1),'Create',team?'tmCreate()':'grCreate()')}
     <form class="pp-list" style="padding-top:8px" onsubmit="event.preventDefault();document.getElementById('pp-go').click()">
-    ${team?'<p class="ct-p">Teams are public. Neighbours see the team and who is in it, and you reply for the team.</p>':''}
+    ${team?'<p class="ct-p">Once the team is live, neighbours see it and who is in it, and you reply for the team.</p>':''}
     <label class="ct-h" for="pp-name">${team?'Team':'Group'} name</label><input class="gr-name" id="pp-name" maxlength="40" autocomplete="off" enterkeyhint="done" placeholder="${team?'Maple Street Snow':'Snow season'}" value="${esc(PP.name)}">
     <h2 class="ct-h">People</h2><p class="ct-p" style="overflow-wrap:anywhere">You, ${_grAll(names)}</p>
-    <p class="ct-foot" style="text-align:left">${team?'Everyone agrees before their name is shown.':'Everyone accepts before they join.'} Up to 10 people, and anyone can leave at any time.</p></form></div>`;
+    <p class="ct-foot" style="text-align:left">${team?'Everyone accepts before they join, and then neighbours see their name.':'Everyone accepts before they join.'} Up to 10 people, and anyone can leave at any time.</p></form></div>`;
   if(!PP.name)document.getElementById('pp-name').focus();
 }
 function _grAll(a){return a.map(x=>esc(x)).join(', ');}

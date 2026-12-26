@@ -111,7 +111,7 @@ function _tmRows(){
 }
 function tmRender(){
   _tmPut((_tmRows()||emptyState('👥','No teams yet','Work with people you know, and let neighbours find you together.'))
-    +`<button type="button" class="btn-primary" onclick="tmNew()">${TM.rows.length?'Create another team':'Create team'}</button><p class="ct-foot" style="margin-top:14px">Teams are public. Tap a team to open its chat. Tap the people there to add someone, change the team or leave.</p>`);
+    +`<button type="button" class="btn-primary" onclick="tmNew()">${TM.rows.length?'Create another team':'Create team'}</button><p class="ct-foot" style="margin-top:14px">Neighbours can find a team once it’s live. Tap a team to open its chat. Tap the people there to add someone, change the team or leave.</p>`);
 }
 function tmChat(id){const t=_tmRow(id)||(TM.card&&TM.card.chat_id===id?TM.card:null);if(t)ncOpen(id,{chat_id:id,kind:'group',name:t.name});}
 
@@ -151,6 +151,7 @@ function tmBox(i){
     return on>=all?b('Everyone is on the map','Neighbours can find the team through each of you.')
       :b(`${on} of ${all} are on the map`,'Neighbours can find the team through each person on the map. Someone with their helper profile off is still in the team.');
   }
+  if(s.id&&s.helper&&s.people)return b('Not live yet','Neighbours can’t find this team right now.'); // something that isn't one of the leader's steps
   const lead=i.i_run_it,who=(i.people.find(p=>p.organizer)||{}).name||'The leader';
   const row=(ok,mine,theirs,btn)=>`<div class="tm-step${ok?' ok':''}"><i aria-hidden="true">${ok?'✓':''}</i><span>${lead?mine:theirs}<span class="sr-only">${ok?' (done)':' (still to do)'}</span></span>${!ok&&lead&&btn||''}</div>`;
   const pill=(l,fn)=>`<button type="button" class="ct-pill" onclick="${fn}">${l}</button>`;

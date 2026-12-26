@@ -161,6 +161,7 @@ async function grSet(id,info,msgs){
   if(info===null){grGone();return false;}
   if(info){GR.info=info;info.people.forEach(p=>{GR.names[p.id]=p.name;});}
   GR.wrote=[...new Set(msgs.filter(m=>m.kind!=='system'&&m.sender_id).map(m=>m.sender_id))];
+  if(info&&info.team&&_grIsTeam(id)&&!_tmRow(id).missing!==!info.team.missing)tmLoad(); // went live, or not anymore: the lists say so too
   if(info){grHeader();if(_grPeopleOpen())grPeople();}
   const miss=GR.wrote.filter(x=>!GR.names[x]);
   if(miss.length){
@@ -174,7 +175,8 @@ function grHeader(){
   const i=GR.info,o=document.getElementById('chat-other');if(!i||!o)return;
   document.getElementById('chat-title').textContent=i.name;
   const n=i.people.filter(p=>p.state==='in').length;
-  o.innerHTML=`${i.team&&window.tmLive?'Team, ':''}${_grCount(n)}${i.team&&window.tmLive?tmLive(i.team.missing):''}<span style="font-size:11.5px;opacity:.5;margin-left:4px">›</span>`;
+  const t=i.team&&_grIsTeam(i.chat_id);
+  o.innerHTML=`${t?'Team, ':''}${_grCount(n)}${t?tmLive(i.team.missing):''}<span style="font-size:11.5px;opacity:.5;margin-left:4px">›</span>`;
 }
 function grFrom(m,prev,isMe){return isMe||m.kind!=='text'||(prev&&prev.kind==='text'&&prev.sender_id===m.sender_id)?'':`<div class="gr-from">${esc(GR.names[m.sender_id]||'Someone')}</div>`;}
 function grEmpty(){return GR.info&&GR.info.people.filter(p=>p.state==='in').length<2?emptyState('👥','Waiting for people to join','They see messages from the moment they join'):emptyState('💬','Start the conversation',`Everyone in the ${GR.info&&GR.info.team?'team':'group'} sees your message`);}

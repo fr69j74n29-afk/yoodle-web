@@ -57,6 +57,7 @@ async function ncRows(){
   if(!NC.on||!sb||!me)return[];
   const pid=_ncPid();
   if(window.grLoad)grLoad(); // invitations to groups (js/groups.js), drawn on their own
+  if(window._tmOn&&_tmOn())tmStale(); // live or not (js/teams.js)
   const{data,error}=await sb.rpc('my_chats');
   if(NC.owner!==pid)return[];
   if(error){console.warn('new chats',error.message);return NC.rows;}
