@@ -6,7 +6,8 @@
 <!-- The page behind the "Finish my profile" button in Yoodi's email: https://yoodle.ca/finish/#<code> (26 Dec 2026).
      The code is after the #, so it never reaches a server log. It works once, for 7 days (yoodi_page and yoodi_save in the database
      check it and everything that is saved). A new helper answers by tapping and the About text is put together from the answers;
-     a helper who already has an About sees that text instead. No price here until Ask and Volunteer are on yoodle.ca. -->
+     and "Edit"
+     lets them change it or write their own; a helper who already has an About sees that text instead. No price here until Ask and Volunteer are on yoodle.ca. -->
 <title>Finish your profile | Yoodle</title>
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
@@ -28,6 +29,9 @@ small{font-size:14px;font-weight:normal;color:#4B5563}
 input,textarea{width:100%;padding:11px 12px;border:1px solid #9CA3AF;border-radius:8px;background:#fff;color:#1F2937;font:inherit}
 textarea{min-height:84px;resize:vertical}
 #about{min-height:150px}
+.hd{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 0 6px}
+.hd h2,.hd .t{margin:0}
+.ln{white-space:nowrap;min-height:44px;margin:-8px 0;padding:8px 0 8px 12px;border:0;background:none;color:#1F2937;font:bold 16px/1.5 Arial,Helvetica,sans-serif;text-decoration:underline;cursor:pointer}
 #read{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
 #read.none{color:#4B5563}
 .go{display:block;width:100%;min-height:48px;padding:12px 20px;border:0;border-radius:8px;background:#1F2937;color:#fff;font:bold 16px/1.5 Arial,Helvetica,sans-serif;text-align:center;text-decoration:none;cursor:pointer}
@@ -50,9 +54,9 @@ textarea{min-height:84px;resize:vertical}
 <fieldset id="qFree"><legend>When are you usually free? <small>Pick all that fit</small></legend><div class="row"></div></fieldset>
 <fieldset id="qHave"><legend>Do you have any of these? <small>Optional</small></legend><div class="row"></div></fieldset>
 <section><label class="t" for="more">Anything to add? <small>Optional</small></label><textarea id="more" maxlength="350" placeholder="For example, the languages you speak or a job you were proud of"></textarea></section>
-<section aria-live="polite"><h2>Neighbours will read</h2><p id="read"></p></section>
+<section><div class="hd"><h2>Neighbours will read</h2><button type="button" class="ln" id="edit">Edit</button></div><p id="read" aria-live="polite"></p></section>
 </div>
-<section id="own" hidden><label class="t" for="about">About you <small>Neighbours read this first</small></label><textarea id="about"></textarea></section>
+<section id="own" hidden><div class="hd"><label class="t" for="about">Neighbours will read</label><button type="button" class="ln" id="back" hidden>Questions</button></div><textarea id="about" placeholder="What you can do, your experience and when you're free"></textarea></section>
 <section><label class="t" for="name">What should neighbours call you?</label><input id="name" maxlength="40" autocomplete="off" placeholder="First name and last initial, like Maria K."></section>
 <p id="err" role="alert"></p>
 <button class="go" id="save" type="submit">Save</button>
@@ -68,7 +72,7 @@ var SAY={'Yard & Garden':'yard and garden work','Snow & Seasonal':'snow clearing
 var EXP={'Just starting':"I'm just starting out.",'1 to 2 years':'I have 1 to 2 years of experience.','3 to 5 years':'I have 3 to 5 years of experience.','More than 5 years':'I have more than 5 years of experience.'};
 var FREE={'Weekdays':'on weekdays','Evenings':'in the evenings','Weekends':'on weekends'};
 var HAVE={'My own tools':'my own tools','A car':'a car','References':'references'};
-var token=location.hash.slice(1).toLowerCase(),pick={},skills=[],own=false;
+var token=location.hash.slice(1).toLowerCase(),pick={},skills=[],own=false,typed=false;
 function $(id){return document.getElementById(id);}
 function list(a){return a.length<2?a.join(''):a.slice(0,-1).join(', ')+' and '+a[a.length-1];}
 function rpc(fn,body){return fetch(API+fn,{method:'POST',headers:{'Content-Type':'application/json',apikey:KEY},body:JSON.stringify(body)}).then(function(r){if(!r.ok)throw new Error(r.status);return r.json();});}
@@ -105,14 +109,24 @@ function text(){
   var m=$('more').value.trim();if(m)o.push(m);
   return o.join(' ');
 }
-function show(){var t=text();$('read').textContent=t||'Your answers will show here.';$('read').className=t?'':'none';}
+function show(){var t=text();$('read').textContent=t||'Your answers will show here.';$('edit').textContent=t?'Edit':'Write my own';$('read').className=t?'':'none';}
+// Edit starts from the text shown, until they type in it. Skills are still asked when they have none.
+function way(mine,best){
+  if(mine&&!typed)$('about').value=text();
+  own=mine;$('ask').hidden=mine;$('own').hidden=!mine;if(best)$('qSkills').hidden=mine;
+  $('err').textContent='';
+  if(mine)$('about').focus();
+}
 function open(r){
   var all=r.categories||[];skills=all.filter(function(c){return SAY[c];});own=(r.bio||'').trim().length>=40;
-  $('sub').textContent=own?'Check what neighbours see, then tap Save.':'Tap your answers and we put the text together. It takes about 2 minutes.';
+  $('sub').textContent=own?'Check what neighbours see, then tap Save.':'Tap your answers and we put the text together. You can edit it, or write your own.';
+
   if(!all.length){$('lSkills').innerHTML='What can you help with? <small>Pick up to 6</small>';chips('qSkills',Object.keys(SAY),6);}
   else if(!own&&skills.length>3){$('lSkills').innerHTML='What are you best at? <small>Pick up to 3</small>';chips('qSkills',skills,3);}
   else $('qSkills').hidden=true;
   chips('qExp',Object.keys(EXP),1);chips('qFree',Object.keys(FREE));chips('qHave',Object.keys(HAVE));
+  var best=all.length>0&&!own&&skills.length>3;
+  $('back').hidden=own;$('back').onclick=function(){way(false,best);};$('edit').onclick=function(){way(true,best);};$('about').oninput=function(){typed=true;$('err').textContent='';};
   $('ask').hidden=own;$('own').hidden=!own;
   if(own)$('about').value=r.bio;else if(/[a-z]+ +[a-z]{2}/i.test(r.bio||''))$('more').value=r.bio.trim();   // a few words they wrote stay
   $('name').value=r.name||'';$('more').oninput=show;show();
@@ -121,7 +135,7 @@ function open(r){
     e.preventDefault();
     var t=text(),n=$('name').value.trim(),bad=!all.length&&!pick.qSkills.length?'Please pick at least one thing you can help with.':
       !own&&!pick.qExp.length&&!pick.qFree.length&&!$('more').value.trim()?'Please answer at least one question about you.':
-      t.length<30?'Please tell neighbours a little more about you.':!n?'Please enter your first name and last initial.':'';
+      own&&!t?'Please write a few words about you.':t.length<30?'Please tell neighbours a little more about you.':!n?'Please enter your first name and last initial.':'';
     $('err').textContent=bad;if(bad)return;
     // Skills they already have stay as they are (null: leave them alone; yoodi_save takes a list of 1 to 6)
     $('save').disabled=true;$('save').textContent='Saving…';
