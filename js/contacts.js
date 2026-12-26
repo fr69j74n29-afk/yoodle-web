@@ -90,7 +90,7 @@ function ctAsks(){return _ctOn()&&CT.rows.some(r=>r.state==='incoming');}
 // Signed out (js/new-chats.js ncReset, js/auth.js)
 function ctReset(){
   CT.rows=[];CT.at=0;CT.loaded=false;CT.sheet=null;CT.seq++;
-  ctBadge();closeOv('ct-sheet');
+  ctBadge();closeOv('ct-sheet');if(window.ppClose)ppClose(); // js/people-picker.js
   if(window.cnReset)cnReset(); // js/connect.js
   _ctPut('');
 }

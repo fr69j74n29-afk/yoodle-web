@@ -153,6 +153,7 @@ async function cnInvite(btn){
     try{await navigator.share({text:CN_TEXT,url});CN.link=null;toast('Invitation shared');return;}
     catch(e){if(e&&e.name==='AbortError')return;} // closed the share menu: keep the link for next time
   }
+  if(window.ppClose)ppClose(); // the sheet opens under the contact picker (js/people-picker.js)
   cnSheet('Invite contact',`<div class="modal-title">Invite contact</div><p class="ct-p">Send this link to one person. It works once and expires after 7 days.</p><input class="cn-url" id="cn-url" readonly aria-label="Invitation link" value="${esc(url)}" onclick="this.select()"><button type="button" class="btn-primary" onclick="cnCopy()">Copy invitation</button><div class="ct-foot" style="margin-top:8px">For another person, tap Invite contact again.</div>`);
 }
 async function cnCopy(){

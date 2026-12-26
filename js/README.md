@@ -12,6 +12,7 @@ Since 25 Nov 2026 the app's main code lives here, one file per feature, instead 
 - Roman's newer feature files (`home-services.js`, `yoodi.js`, `support-chat.js`, `swipe-actions.js`) load with `defer` from `<head>`, so they run after all of the above, as before. `index.html` calls into them through guarded hooks (`if (window.yoodiInit) yoodiInit()`).
 - The theme is applied by a one-line script right after `<body>` (dark-mode users don't see a light flash while the files load). `js/theme.js` is the full theme code.
 
+- `people-picker.js` (25 Dec 2026): the full-screen contact picker for groups and teams (search, chosen people at the top). Used by `groups.js` and `teams.js`.
 - `teams.js` (25 Dec 2026): teams, the public kind of group. Loads after `groups.js`; `new-chats.js`, `contacts.js`, `groups.js` and `helper-profile.js` call it through guarded `tm…` hooks.
 - `chat-photos.js` (25 Dec 2026): photos in job, private, group and support chats. Loads after `new-chats.js`; the chat files call it through guarded `cp…` hooks.
 
