@@ -1,7 +1,8 @@
 // Ways to connect (Yoodle Connect, step 7 of 9; 23 Dec 2026). The Contacts screen itself is js/contacts.js.
 // Plan: private yoodle-docs repo, ideas/2026-12-23-yoodle-connect-dev-plan.md, Milestone 2.
 //
-//  1. Job chat: once both people have written, a card at the end of the chat asks "Keep Priya as a contact?".
+//  1. Job chat: "Keep as contact" is in the ⋮ menu once both people have written. The card at the end of the chat, "Keep Priya as a contact?",
+//     waits until both have written on two different days (Roman, 26 Dec 2026: too early between strangers). A request from the other person shows at once.
 //  2. After a job: a 4 or 5 star rating is followed by "Connect with Mike for next time?".
 //  3. "Send invite" at the top of Contacts: a link that works once, for 7 days.
 //  4. Opening a link (yoodle.ca/connect/?c=..., which goes on to /?connect=...; links made before 25 Dec 2026 are /?connect=...): an invitation page when signed out, a confirm sheet when signed in.
@@ -17,7 +18,7 @@
 // Classic script, same global scope as the other js/ files (js/README.md). Prefix cn; ctChatReset, ctChatTask, ctChatMsgs
 // and ctAfterRating are hooks called from js/chat.js, js/messages.js, js/session.js and js/ratings.js.
 
-var CN={task:null,other:null,both:false,shown:false,link:null,busy:false,inv:null,guest:null};
+var CN={task:null,other:null,both:false,days:false,shown:false,link:null,busy:false,inv:null,guest:null};
 var CN_KEY='yoodle_connect_land',CN_HIDE='yoodle_connect_hide';
 var CN_BOOK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="3" width="15" height="18" rx="2.5"/><path d="M3 8h4M3 12h4M3 16h4"/><circle cx="13" cy="9.5" r="2.3"/><path d="M9.2 16.5c.4-2.1 1.900-3.200 3.800-3.200s3.400 1.100 3.800 3.200"/></svg>';
 var CN_SHARE='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M7 8l5-5 5 5"/><path d="M5 13v7h14v-7"/></svg>';
@@ -56,29 +57,36 @@ function _cnMine(id){return id===me.id||id===myProfileId;}
 function _cnAskPush(t){if(window.maybeAskPushAfterSend)maybeAskPushAfterSend(t);} // js/chat.js: at most once a week
 
 // ---------- 1. the card in a job chat ----------
-function ctChatReset(){CN.task=null;CN.other=null;CN.both=false;CN.shown=false;document.getElementById('cn-chat')?.remove();}
+function ctChatReset(){CN.task=null;CN.other=null;CN.both=false;CN.days=false;CN.shown=false;document.getElementById('cn-chat')?.remove();document.getElementById('cn-menu')?.remove();}
 function ctChatTask(task,other){ // only real job chats get here (js/chat.js openChat)
   if(!_cnOn()||other!==activeChatDoerId)return;
   CN.task=task.id;CN.other=other;cnCard();
   if(!CT.loaded)ctLoad().then(cnCard);
 }
 function ctChatMsgs(rows){
-  CN.both=rows.some(m=>_cnMine(m.sender_id))&&rows.some(m=>!_cnMine(m.sender_id));cnCard();
+  const days=mine=>new Set(rows.filter(m=>_cnMine(m.sender_id)===mine).map(m=>new Date(m.created_at).toDateString())).size,a=days(true),b=days(false);
+  CN.both=a>0&&b>0;CN.days=a>1&&b>1;cnCard();
 }
 function cnCard(){
-  document.getElementById('cn-chat')?.remove();
+  document.getElementById('cn-chat')?.remove();document.getElementById('cn-menu')?.remove();
   const el=document.getElementById('chat-messages');
   if(!el||!_cnOn()||!CT.loaded||!CN.both||!CN.other||CN.task!==activeChatTaskId||CN.other!==activeChatDoerId||!activeChatConvId)return;
   const r=_ctRow(CN.other),n=esc(activeChatOtherName);
   if(r&&r.state==='contact')return;
+  if(!r)_cnMenu();
   let h;
   if(r&&r.state==='sent')h=`<div class="cn-quiet">You asked ${n} to connect.</div>`;
   else if(r)h=`<div class="cn-card"><div class="cn-ic">${CN_BOOK}</div><span><b>${n} wants to connect</b><small>Message again without a new job</small></span><button type="button" class="ct-pill" onclick="ctCard('${escJs(CN.other)}')">Respond</button></div>`;
-  else if(_cnHidden(CN.other))return;
+  else if(!CN.days||_cnHidden(CN.other))return;
   else h=`<div class="cn-card"><div class="cn-ic">${CN_BOOK}</div><span><b>Keep ${n} as a contact?</b><small>Message again without a new job</small></span><button type="button" class="ct-pill" onclick="cnChatAsk(this)">Connect</button></div><div class="cn-quiet">Only you see this. ${n} accepts before you're connected.<br><button type="button" class="cn-hide" onclick="cnChatHide()">Not now</button></div>`;
   const end=!CN.shown||el.scrollHeight-el.scrollTop-el.clientHeight<80;CN.shown=true; // in view the first time; later only if already at the end
   el.insertAdjacentHTML('beforeend',`<div id="cn-chat">${h}</div>`);
   if(end)el.scrollTop=el.scrollHeight;
+}
+function _cnMenu(){ // in the chat's ⋮ menu (index.html), also after "Not now"
+  const b=document.createElement('button');b.id='cn-menu';b.textContent='Keep as contact';
+  b.onclick=e=>{e.stopPropagation();closeAllCardMenus();cnChatAsk(b);};
+  document.getElementById('chat-menu')?.prepend(b);
 }
 function cnChatHide(){if(CN.other)_cnHide(CN.other);cnCard();}
 async function cnChatAsk(btn){

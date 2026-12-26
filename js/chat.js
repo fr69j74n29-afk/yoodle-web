@@ -16,7 +16,7 @@ async function openChat(taskId,title,otherName,posterId,otherId,otherRating,conv
   if(window.supportOwnsChat&&supportOwnsChat(posterId,otherId,title))return supportOpenChat(convId,taskId); // Contact support chat (js/support-chat.js)
   if(window.supportOnClose)supportOnClose(); // any other chat: leave support mode
   activeChatTaskId=taskId;activeChatPosterId=posterId;activeChatDoerId=otherId;activeChatConvId=convId||null;activeChatOtherName=otherName||'this person';activeChatSafetyTip=false;
-  document.getElementById('chat-title').textContent=title;
+  document.getElementById('chat-title').textContent=askTitle(title,posterId,otherName);
   const ratingStr=otherRating?` · ★ ${otherRating}`:'';
   // Set avatar initial immediately with default color
   const avEl=document.getElementById('chat-av');

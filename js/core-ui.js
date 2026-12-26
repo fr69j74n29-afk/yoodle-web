@@ -12,6 +12,12 @@ function openOv(id){document.getElementById(id)?.classList.add('open');}
 function closeOv(id){document.getElementById(id)?.classList.remove('open');}
 function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2800);}
 function spin(){return'<div class="loading"><div class="spinner"></div></div>';}
+// A help request is saved as "Help request to Dana" (js/contact.js). Dana herself reads "Help request from Mike" (Roman, 26 Dec 2026).
+// Team requests keep the team's name for everyone. poster: who sent it, other: the name of the person I'm talking to.
+function askTitle(title,poster,other){
+  const m=/^(Help|Job) request to ./.exec(title||'');
+  return m&&other&&me&&poster!==me.id&&poster!==myProfileId?`${m[1]} request from ${other}`:title;
+}
 // Long text (26 Dec 2026, Roman): n lines, then "More". The button is only there when something is cut off. The text goes in with textContent
 // before this is called; in a card that isn't open yet, the observer looks again as soon as it is. Styles: .clip in index.html.
 function clipText(el,n){

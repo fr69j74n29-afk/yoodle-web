@@ -37,7 +37,7 @@ async function loadMessages(){
   const rows=data.map(t=>{
     const isPoster=t.poster_id===pid;
     const otherName=t.other_name||'Someone';
-    const title=t.title;
+    const title=askTitle(t.title,t.poster_id,otherName);
     const otherRating=t.other_rating;
     const cat=(t.category||'other').toLowerCase();
     const preview=t.last_msg_body?esc(t.last_msg_body).slice(0,60):'Tap to open chat';
@@ -59,7 +59,7 @@ async function loadMessages(){
           <span class="conv-name">${esc(otherName)}${idvChip(t.other_id,true)}${unreadBadge}</span>
           <span class="conv-time" style="${isUnread?'color:var(--pink);font-weight:800':''}">${msgTime}</span>
         </div>
-        <div class="conv-title" style="display:flex;align-items:center;gap:4px">${esc(t.title)}${statusTag}</div>
+        <div class="conv-title" style="display:flex;align-items:center;gap:4px">${esc(title)}${statusTag}</div>
         <div class="conv-preview" style="${isUnread?'color:var(--text);font-weight:800':'color:#666'}">${preview}</div>
       </div>
     </div>`};
