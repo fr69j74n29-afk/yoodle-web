@@ -75,7 +75,7 @@ async function openOtherProfile(userId, mode){ // mode 'pro' = Pro card only (pr
   }
 
   const mine=userId===(myProfileId||me?.id),helper=!!prof.visible_on_map;
-  const rate=prof.helper_rate_type==='free'||!prof.helper_rate?'Free of charge':`$${prof.helper_rate}${prof.helper_rate_type==='hourly'?' / hour':prof.helper_rate_type==='daily'?' / day':' flat rate'}`;
+  const rate=rateText(prof.helper_rate_type,prof.helper_rate); // js/core-ui.js
   const hero=`<div class="op-hero big">
       <div class="op-av">${esc(initial)}</div>
       <div style="min-width:0">

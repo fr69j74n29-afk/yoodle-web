@@ -203,7 +203,7 @@ function hpStartAddArea(city){
     try{inp.scrollIntoView({block:'center'});}catch(e){}
   }
 }
-let hpRateType='free',hpSelectedCategories=new Set();
+let hpRateType='hourly',hpSelectedCategories=new Set();
 
 async function openHelperScreen(){
   // show loading in categories
@@ -235,8 +235,8 @@ async function openHelperScreen(){
   // One text about a member (26 Dec 2026, Roman). Someone who also wrote an About in the old Settings finds both here; saving keeps them as one.
   hpBioLoaded=!!prof;
   if(prof)document.getElementById('hp-bio').value=opText(prof.helper_bio,prof.bio);
-  if(prof?.helper_rate) document.getElementById('hp-rate').value=prof.helper_rate;
-  if(prof?.helper_rate_type) setHPRateType(prof.helper_rate_type);
+  document.getElementById('hp-rate').value=prof?.helper_rate||'';
+  setHPRateType(prof?.helper_rate_type||'hourly'); // Free is a choice, not where it starts (Roman, 26 Dec 2026)
 
   // show pause option only when listing is currently active
   const pauseSection=document.getElementById('hp-pause-section');
@@ -277,7 +277,7 @@ function applyHPCategoryStyle(id,selected){
 
 function setHPRateType(type){
   hpRateType=type;
-  ['free','hourly','daily','flat'].forEach(t=>{
+  ['hourly','daily','flat','ask','free'].forEach(t=>{
     const btn=document.getElementById(`hprt-${t}`);
     if(!btn)return;
     const active=t===type;
@@ -285,15 +285,12 @@ function setHPRateType(type){
     btn.style.background=active?'rgba(46,125,82,.08)':'var(--surface2)';
     btn.style.color=active?'var(--lime)':'var(--muted)';
   });
-  // hide price input if free
-  document.getElementById('hp-rate').style.display=type==='free'?'none':'block';
+  const note=document.getElementById('hp-rate-note'),none=type==='ask'||type==='free'; // no price to enter
+  document.getElementById('hp-rate-box').style.display=none?'none':'flex';
+  note.style.display=none?'block':'none';note.textContent=type==='ask'?'Neighbours see "Ask for price" and message you.':'Neighbours see that you help for free.';
+  onHPRateInput();
 }
-
-function onHPRateInput(){
-  if(parseFloat(document.getElementById('hp-rate').value)>0&&hpRateType==='free'){
-    setHPRateType('hourly');
-  }
-}
+function onHPRateInput(){document.getElementById('hp-rate-box').style.borderColor='var(--border)';document.getElementById('hp-rate-err').style.display='none';}
 
 const hpAddr=makeAddrSearch({sugId:'hp-loc-suggestions',statusId:'hp-loc-status',pickFn:'selectHPSuggestion',
   noResults:'No addresses found. Try different search',
@@ -392,7 +389,13 @@ async function saveHelperProfile(){
   if(hpLocVague&&!hpLocVagueAck){hpAskArea();return;}
   const address=document.getElementById('hp-loc').value||'';
   const bio=document.getElementById('hp-bio').value||'';
-  const rate=hpRateType==='free'?null:parseFloat(document.getElementById('hp-rate').value)||null;
+  const noPrice=hpRateType==='free'||hpRateType==='ask',rate=noPrice?null:parseFloat(document.getElementById('hp-rate').value)||null;
+  if(!noPrice&&!(rate>0)){ // a price, or Ask or Free on purpose
+    const i=document.getElementById('hp-rate');
+    document.getElementById('hp-rate-box').style.borderColor='#DC5046';document.getElementById('hp-rate-err').style.display='block';
+    i.scrollIntoView({behavior:'smooth',block:'center'});i.focus({preventScroll:true});
+    return;
+  }
   const categories=Array.from(hpSelectedCategories);
   const expiresAt=new Date(Date.now()+90*24*60*60*1000).toISOString();
   // First-time setup = no helper address and no categories before this save (edits/renewals skip the share screen)

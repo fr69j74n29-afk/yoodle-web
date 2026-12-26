@@ -218,7 +218,7 @@ async function loadMyJobs(){
         ${statusBadge}
         ${cardMenu}
       </div>
-      <div class="jc-top"><div class="jc-title">${esc(j.title)}</div><div class="jc-budget">$${j.price??'?'}</div></div>
+      <div class="jc-top"><div class="jc-title">${esc(j.title)}</div>${j.type==='help_offer'&&!+j.price?'':`<div class="jc-budget">$${j.price??'?'}</div>`}</div>
       <div class="jc-desc">${esc(j.description||'')}</div>
       ${(j.status==='open'||j.status==='paused'||j.status==='expired')&&jobViews[j.id]!=null?`<div class="jc-views">${EYE_SVG}${jobViews[j.id]} ${jobViews[j.id]===1?'view':'views'}</div>`:''}
       ${actionBtn}
