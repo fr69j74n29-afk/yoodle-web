@@ -1410,17 +1410,20 @@ body.theme-sage-dark .safety-tip{--tip-bg:#2A2110;--tip-bd:#5A4520;--tip-tx:#F0C
         <label class="form-lbl">Your rate for other jobs</label>
         <div style="font-size:13.5px;color:var(--muted);margin-bottom:10px">For jobs not covered by your fixed-price services.</div>
         <div style="display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap">
-          <div style="display:flex;align-items:center;gap:6px;background:var(--surface);border:1.5px solid var(--border);border-radius:var(--radius-sm);padding:10px 14px;min-width:120px">
+          <div id="hp-rate-box" style="display:flex;align-items:center;gap:6px;background:var(--surface);border:1.5px solid var(--border);border-radius:var(--radius-sm);padding:10px 14px;min-width:120px">
             <span style="font-size:15px;font-weight:800;color:var(--muted)">$</span>
-            <input id="hp-rate" type="number" min="0" placeholder="0" style="background:none;border:none;outline:none;font-family:'Nunito',sans-serif;font-size:18px;font-weight:800;color:var(--text);width:80px" oninput="onHPRateInput()">
+            <input id="hp-rate" type="number" min="1" inputmode="decimal" placeholder="0" aria-label="Your price" aria-describedby="hp-rate-err" style="background:none;border:none;outline:none;font-family:'Nunito',sans-serif;font-size:18px;font-weight:800;color:var(--text);width:80px" oninput="onHPRateInput()">
           </div>
           <div style="display:flex;gap:6px;flex-wrap:wrap">
-            <button class="hp-rate-type active" id="hprt-free" onclick="setHPRateType('free')" style="padding:10px 14px;border-radius:100px;border:1.5px solid var(--lime);background:rgba(46,125,82,.08);color:var(--lime);font-family:'Nunito',sans-serif;font-size:14px;font-weight:800;cursor:pointer">Free</button>
             <button class="hp-rate-type" id="hprt-hourly" onclick="setHPRateType('hourly')" style="padding:10px 14px;border-radius:100px;border:1.5px solid var(--border);background:var(--surface2);color:var(--muted);font-family:'Nunito',sans-serif;font-size:14px;font-weight:800;cursor:pointer">Per hour</button>
             <button class="hp-rate-type" id="hprt-daily" onclick="setHPRateType('daily')" style="padding:10px 14px;border-radius:100px;border:1.5px solid var(--border);background:var(--surface2);color:var(--muted);font-family:'Nunito',sans-serif;font-size:14px;font-weight:800;cursor:pointer">Per day</button>
             <button class="hp-rate-type" id="hprt-flat" onclick="setHPRateType('flat')" style="padding:10px 14px;border-radius:100px;border:1.5px solid var(--border);background:var(--surface2);color:var(--muted);font-family:'Nunito',sans-serif;font-size:14px;font-weight:800;cursor:pointer">Flat rate</button>
+            <button class="hp-rate-type" id="hprt-ask" onclick="setHPRateType('ask')" style="padding:10px 14px;border-radius:100px;border:1.5px solid var(--border);background:var(--surface2);color:var(--muted);font-family:'Nunito',sans-serif;font-size:14px;font-weight:800;cursor:pointer">Ask</button>
+            <button class="hp-rate-type" id="hprt-free" onclick="setHPRateType('free')" style="padding:10px 14px;border-radius:100px;border:1.5px solid var(--border);background:var(--surface2);color:var(--muted);font-family:'Nunito',sans-serif;font-size:14px;font-weight:800;cursor:pointer">Free</button>
           </div>
         </div>
+        <div id="hp-rate-note" style="display:none;margin-top:8px;font-size:13.5px;font-weight:700;color:var(--muted)"></div>
+        <div id="hp-rate-err" role="alert" style="display:none;margin-top:8px;font-size:13.5px;font-weight:800;color:#DC5046">Enter your price, or choose Ask or Free.</div>
       </div>
 
 
@@ -1962,7 +1965,7 @@ body.theme-sage-dark .safety-tip{--tip-bg:#2A2110;--tip-bd:#5A4520;--tip-tx:#F0C
      see js/README.md. Bump a file's ?v= when you change it. -->
 <script src="js/core-config.js?v=20261130a"></script>
 <script src="js/core-state.js?v=20261211a"></script>
-<script src="js/core-ui.js?v=20261226w"></script>
+<script src="js/core-ui.js?v=20261226y"></script>
 <script src="js/core-address.js?v=20261201d"></script>
 <script src="js/map.js?v=20261205a"></script>
 <script src="js/theme.js?v=20261205a"></script>
@@ -1975,14 +1978,14 @@ body.theme-sage-dark .safety-tip{--tip-bg:#2A2110;--tip-bd:#5A4520;--tip-tx:#F0C
 <script src="js/analytics.js?v=20261125a"></script>
 <script src="js/view-counter.js?v=20261126b"></script>
 <script src="js/map-data.js?v=20261201d"></script>
-<script src="js/list-view.js?v=20261226k"></script>
+<script src="js/list-view.js?v=20261226y"></script>
 <script src="js/account-checks.js?v=20261211a"></script>
 <script src="js/home-base.js?v=20261212a"></script>
 <script src="js/report-block.js?v=20261226a"></script>
-<script src="js/other-profile.js?v=20261226v"></script>
+<script src="js/other-profile.js?v=20261226y"></script>
 <script src="js/navigation.js?v=20261226e"></script>
 <script src="js/landing.js?v=20261212b"></script>
-<script src="js/guest-map.js?v=20261212a"></script>
+<script src="js/guest-map.js?v=20261226y"></script>
 <script src="js/auth.js?v=20261224b"></script>
 <script src="js/settings.js?v=20261202a"></script>
 <script src="js/tutor-link.js?v=20261125a"></script>
@@ -1993,7 +1996,7 @@ body.theme-sage-dark .safety-tip{--tip-bg:#2A2110;--tip-bd:#5A4520;--tip-tx:#F0C
 <script src="js/job-detail.js?v=20261226v"></script>
 <script src="js/job-expiry.js?v=20261201d"></script>
 <script src="js/job-post.js?v=20261201d"></script>
-<script src="js/my-jobs.js?v=20261226x"></script>
+<script src="js/my-jobs.js?v=20261226y"></script>
 <script src="js/job-edit.js?v=20261201d"></script>
 <script src="js/profile.js?v=20261226v"></script>
 <script src="js/messages.js?v=20261226w"></script>
@@ -2013,8 +2016,8 @@ body.theme-sage-dark .safety-tip{--tip-bg:#2A2110;--tip-bd:#5A4520;--tip-tx:#F0C
 <script src="js/reactions.js?v=20261125a"></script>
 <script src="js/id-verification.js?v=20261223x"></script>
 <script src="js/ready-to-work.js?v=20261201d"></script>
-<script src="js/helper-profile.js?v=20261226v"></script>
-<script src="js/share.js?v=20261226p"></script>
+<script src="js/helper-profile.js?v=20261226y"></script>
+<script src="js/share.js?v=20261226y"></script>
 <script src="js/ratings.js?v=20261224m"></script>
 <script src="js/push-prompts.js?v=20261201d"></script>
 <script src="js/referrals.js?v=20261201d"></script>
