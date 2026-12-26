@@ -717,9 +717,8 @@ svg.star-off{fill:none;stroke:#4a4a4a}
 .ct-x+.modal-title,#ct-body .modal-title,#ct-body .ct-top{padding-right:52px}
 #ct-body .cn-mid>.ct-sub:first-child{padding:0 48px}
 .op-hdr-act{display:flex;align-items:center;gap:10px}
-.op-share{width:36px;height:36px;border-radius:50%;background:var(--surface2);border:1.5px solid var(--border);display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--text);flex-shrink:0;padding:0}
-.op-share:active{background:var(--border)}
-.op-share.sm{width:32px;height:32px}
+.op-share{min-height:44px;padding:0 16px;border-radius:100px;border:1.5px solid var(--btn-a);background:var(--surface);color:var(--text);font:800 15px 'Nunito',sans-serif;white-space:nowrap;cursor:pointer;flex-shrink:0;align-items:center} /* words, not a symbol (Roman, 26 Dec 2026) */
+.op-share:active{background:var(--surface2)}
 .op-scroll{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:20px 20px calc(var(--sab) + 28px);display:flex;flex-direction:column;gap:16px}
 .op-scroll>*{flex-shrink:0} /* long helper bios: don't squeeze (and clip) the stats/bio cards: let the sheet scroll */
 .op-foot{position:sticky;bottom:calc(-1*(var(--sab) + 28px));z-index:2;margin:auto -20px calc(-1*(var(--sab) + 28px));padding:12px 20px calc(var(--sab) + 16px);background:var(--surface);border-top:1px solid var(--border)}
@@ -1495,9 +1494,7 @@ body.theme-sage-dark .safety-tip{--tip-bg:#2A2110;--tip-bd:#5A4520;--tip-tx:#F0C
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px">
       <div class="modal-handle" style="margin:0"></div>
       <div class="op-hdr-act">
-        <button class="op-share sm" onclick="shareJob()" aria-label="Share this job" title="Share">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 8l5-5 5 5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>
-        </button>
+        <button type="button" class="op-share" id="m-share" onclick="shareJob()">Share</button>
         <button type="button" class="x-btn" aria-label="Close" onclick="closeOv('modal')">✕</button>
       </div>
     </div>
@@ -1728,9 +1725,7 @@ body.theme-sage-dark .safety-tip{--tip-bg:#2A2110;--tip-bd:#5A4520;--tip-tx:#F0C
     <div class="op-hdr">
       <div class="op-hdr-wm"><span class="ly">y</span><span class="lo1">o</span><span class="lo2">o</span><span class="ld">d</span><span class="ll">l</span><span class="le">e</span></div>
       <div class="op-hdr-act">
-        <button class="op-share" id="op-share-btn" style="display:none" onclick="shareOtherHelperPage()" aria-label="Share this helper" title="Share">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 8l5-5 5 5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>
-        </button>
+        <button type="button" class="op-share" id="op-share-btn" style="display:none" onclick="shareOtherHelperPage()">Share</button>
         <button type="button" class="x-btn" aria-label="Close" onclick="closeOtherProfile()">✕</button>
       </div>
     </div>
@@ -1955,7 +1950,7 @@ body.theme-sage-dark .safety-tip{--tip-bg:#2A2110;--tip-bd:#5A4520;--tip-tx:#F0C
 <script src="js/account-checks.js?v=20261211a"></script>
 <script src="js/home-base.js?v=20261212a"></script>
 <script src="js/report-block.js?v=20261224w"></script>
-<script src="js/other-profile.js?v=20261225z"></script>
+<script src="js/other-profile.js?v=20261226p"></script>
 <script src="js/navigation.js?v=20261226d"></script>
 <script src="js/landing.js?v=20261212b"></script>
 <script src="js/guest-map.js?v=20261212a"></script>
@@ -1963,10 +1958,10 @@ body.theme-sage-dark .safety-tip{--tip-bg:#2A2110;--tip-bd:#5A4520;--tip-tx:#F0C
 <script src="js/settings.js?v=20261202a"></script>
 <script src="js/tutor-link.js?v=20261125a"></script>
 <script src="js/notifications.js?v=20261223v"></script>
-<script src="js/session.js?v=20261226m"></script>
+<script src="js/session.js?v=20261226p"></script>
 <script src="js/push-web.js?v=20261130a"></script>
 <script src="js/realtime.js?v=20261224u"></script>
-<script src="js/job-detail.js?v=20261226k"></script>
+<script src="js/job-detail.js?v=20261226p"></script>
 <script src="js/job-expiry.js?v=20261201d"></script>
 <script src="js/job-post.js?v=20261201d"></script>
 <script src="js/my-jobs.js?v=20261226k"></script>
@@ -1974,7 +1969,7 @@ body.theme-sage-dark .safety-tip{--tip-bg:#2A2110;--tip-bd:#5A4520;--tip-tx:#F0C
 <script src="js/profile.js?v=20261224b"></script>
 <script src="js/messages.js?v=20261226l"></script>
 <script src="js/chat.js?v=20261226d"></script>
-<script src="js/new-chats.js?v=20261226h"></script>
+<script src="js/new-chats.js?v=20261226p"></script>
 <script src="js/contacts.js?v=20261226e"></script>
 <script src="js/connect.js?v=20261226n"></script>
 <script src="js/plans.js?v=20261226h"></script>
@@ -1984,12 +1979,13 @@ body.theme-sage-dark .safety-tip{--tip-bg:#2A2110;--tip-bd:#5A4520;--tip-tx:#F0C
 <script src="js/teams.js?v=20261226h"></script>
 <script src="js/group-jobs.js?v=20261226h"></script>
 <script src="js/team-jobs.js?v=20261226i"></script>
-<script src="js/saved.js?v=20261226n"></script>
+<script src="js/saved.js?v=20261226p"></script>
+<script src="js/share-card.js?v=20261226p"></script>
 <script src="js/reactions.js?v=20261125a"></script>
 <script src="js/id-verification.js?v=20261223x"></script>
 <script src="js/ready-to-work.js?v=20261201d"></script>
 <script src="js/helper-profile.js?v=20261225w"></script>
-<script src="js/share.js?v=20261226k"></script>
+<script src="js/share.js?v=20261226p"></script>
 <script src="js/ratings.js?v=20261224m"></script>
 <script src="js/push-prompts.js?v=20261201d"></script>
 <script src="js/referrals.js?v=20261201d"></script>

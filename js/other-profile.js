@@ -15,6 +15,7 @@ async function openOtherProfile(userId, mode){ // mode 'pro' = Pro card only (pr
   const opShareBtn=document.getElementById('op-share-btn');
   if(opShareBtn)opShareBtn.style.display='none';
   window._opShare=null;
+  if(window.svLabel)svLabel('op-share-btn',userId); // "Save or share" (js/saved.js)
   modal.classList.add('open');
 
   const [profRes,lastActiveRes,proRes]=await Promise.all([
