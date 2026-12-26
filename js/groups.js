@@ -213,7 +213,7 @@ async function grPeople(){
     +i.people.map(p=>{const mine=p.id===pid,q=escJs(p.id),sub=p.organizer?(team?'Leader':'Organizer'):p.state==='invited'?'Invited':'';
       return `<div class="ct-row"><${mine?'div':'button type="button"'} class="ct-who"${mine?' style="cursor:default"':` onclick="openOtherProfile('${q}')"`}>${avatarCircle(p.name,null,'40px','16px',true,p.state==='in'?undefined:'#8A948C')}<span><span class="ct-nm">${esc(p.name)}${mine?' (you)':''}</span>${sub?`<span class="ct-sub">${sub}</span>`:''}</span></${mine?'div':'button'}>${i.i_run_it&&!mine?`<button type="button" class="ct-pill line" aria-label="Remove ${esc(p.name)}" onclick="tapConfirm(this,'Tap again',()=>grRemove('${q}'))">Remove</button>`:''}</div>`;}).join('')
     +(i.i_run_it&&i.people.length<GR_MAX?`<button type="button" class="btn-primary" style="margin-top:8px" onclick="grAdd()">Add people</button>`:'')
-    +`<button type="button" class="ct-quiet bad" onclick="grLeaveAsk('${escJs(i.chat_id)}')">${team?'Leave team':'Leave group'}</button><button type="button" class="ct-quiet" onclick="closeOv('ct-sheet')">Close</button>`);
+    +`<button type="button" class="ct-quiet bad" onclick="grLeaveAsk('${escJs(i.chat_id)}')">${team?'Leave team':'Leave group'}</button>`);
 }
 // Anyone in the group; in a team only the leader
 function grName(){

@@ -57,7 +57,7 @@ function tjForm(){
     ${f('Address (optional)','tj-address','maxlength="300" autocomplete="off"')}
     ${f('Price in $ (optional)','tj-price','inputmode="decimal" autocomplete="off" placeholder="80"')}
     <p class="pn-hint" style="margin:0">The team sees only what you write here, never this chat. ${esc(activeChatOtherName)} sees the names of the people who are coming. It closes by itself after the day.</p>
-    <button class="btn-primary" id="tj-go">Share with the team</button></form><button type="button" class="ct-quiet" onclick="closeOv('ct-sheet')">Close</button>`);
+    <button class="btn-primary" id="tj-go">Share with the team</button></form>`);
 }
 async function tjShare(){
   const v=i=>document.getElementById(i).value.trim(),t=TJ.task,g=document.querySelector('#tj-form input[name=tj-g]:checked');

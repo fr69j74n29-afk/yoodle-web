@@ -16,8 +16,8 @@ var PP_X='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-widt
 #pp-modal{background:var(--bg);align-items:stretch}
 .pp{width:100%;max-width:560px;display:flex;flex-direction:column;min-height:0;color:var(--text);font-family:'Nunito',sans-serif}
 .pp-top{flex:none;display:grid;grid-template-columns:minmax(76px,auto) 1fr minmax(76px,auto);align-items:center;gap:8px;padding:calc(var(--sat) + 10px) 16px 10px}
-.pp-ic{width:44px;height:44px;padding:0;border:none;border-radius:50%;background:var(--surface2);color:var(--text);display:flex;align-items:center;justify-content:center;cursor:pointer}
-.pp-ic svg{width:20px;height:20px}
+.pp-ic{width:44px;height:44px;padding:0;border:none;border-radius:50%;background:var(--x-bg);color:var(--text);display:flex;align-items:center;justify-content:center;cursor:pointer}
+.pp-ic svg{width:26px;height:26px}
 .pp-ttl{text-align:center;min-width:0}
 .pp-ttl b{display:block;font-size:18px;font-weight:800;line-height:1.2}
 .pp-ttl span{display:block;font-size:13px;font-weight:700;color:var(--muted)}

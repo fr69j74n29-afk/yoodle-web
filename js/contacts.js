@@ -144,8 +144,9 @@ function _ctSheetEl(){
   let el=document.getElementById('ct-sheet');
   if(!el){
     el=document.createElement('div');el.className='modal-ov';el.id='ct-sheet';
-    el.onclick=e=>{if(e.target===el){closeOv('ct-sheet');if(window.cnDismiss)cnDismiss();}};
-    el.innerHTML='<div class="modal-sheet" role="dialog" aria-modal="true"><div class="modal-handle"></div><div id="ct-body"></div></div>';
+    const close=()=>{closeOv('ct-sheet');if(window.cnDismiss)cnDismiss();};
+    el.onclick=e=>{if(e.target===el||e.target.closest('.ct-x button'))close();}; // beside the card, or its X
+    el.innerHTML='<div class="modal-sheet" role="dialog" aria-modal="true"><div class="modal-handle"></div><div class="ct-x"><button type="button" class="x-btn" aria-label="Close">✕</button></div><div id="ct-body"></div></div>';
     document.getElementById('op-modal').before(el); // under the profile card, so a profile opened from here is on top
   }
   return el;

@@ -40,7 +40,9 @@ function nav(view) {
   if(typeof closeViewPanel==='function')closeViewPanel();
 
   // close any open modals when navigating
-  document.querySelectorAll('.modal-ov.open').forEach(m=>m.classList.remove('open'));
+  // a profile, the invite card and "You're live" too: a tapped notification used to open its chat underneath them (26 Dec 2026)
+  document.querySelectorAll('.modal-ov.open,.op-ov.open,.ref-modal.open,.live-ov.open,.del-ov.open').forEach(m=>m.classList.remove('open'));
+  try{_opParentModal=null;}catch(e){} // closing the profile no longer brings back the card it was opened from
   if(view==='map'||(view==='browse'&&browseMode==='map')){setTimeout(()=>{
     if(!map)return; // no WebGL → no map
     // Snapshot position before invalidateSize (which can fire moveend and corrupt coords)

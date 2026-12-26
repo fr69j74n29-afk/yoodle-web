@@ -106,13 +106,13 @@ function gjPlan(p){
 }
 function gjForm(id){
   const p=_pnPlan(id),a=p&&p.agreed;if(!a||p.status!=='agreed')return;
-  const groups=NC.rows.filter(c=>c.kind==='group').sort((x,y)=>(y.members>1)-(x.members>1)),ready=groups.some(g=>g.members>1),n=esc(_pnName()),close='<button type="button" class="ct-quiet" onclick="closeOv(\'ct-sheet\')">Close</button>';
-  if(!groups.length)return cnSheet('Share with a group',`<div class="modal-title" style="margin-bottom:8px">You don’t have a group yet</div><p class="ct-p">Make one with your contacts. Once someone has joined, come back here to share this job.</p><button type="button" class="btn-primary" onclick="gjNew()">Create a group</button>${close}`);
+  const groups=NC.rows.filter(c=>c.kind==='group').sort((x,y)=>(y.members>1)-(x.members>1)),ready=groups.some(g=>g.members>1),n=esc(_pnName());
+  if(!groups.length)return cnSheet('Share with a group',`<div class="modal-title" style="margin-bottom:8px">You don’t have a group yet</div><p class="ct-p">Make one with your contacts. Once someone has joined, come back here to share this job.</p><button type="button" class="btn-primary" onclick="gjNew()">Create a group</button>`);
   cnSheet('Share this job with a group',`<div class="modal-title">Share this job with a group</div><form id="gj-form" onsubmit="event.preventDefault();gjShare('${escJs(id)}')">
     <div role="radiogroup" aria-label="Group">${groups.map((g,i)=>`<label class="gj-pick"${g.members>1?'':' style="opacity:.6;cursor:default"'}>${grIcon('36px')}<span><span class="ct-nm">${esc(g.name)}</span><span class="ct-sub">${g.members>1?_grCount(g.members):'Nobody else has joined yet'}</span></span><input type="radio" name="gj-g" value="${esc(g.chat_id)}"${g.members>1?'':' disabled'}${i||!ready?'':' checked'}></label>`).join('')}</div>
     ${_gjTicks(a)}
     <p class="pn-hint" style="margin:4px 0 14px">The group sees the job and the time, never this chat. ${n} is told, and sees the names of the people who are coming. Someone who joins the group later doesn’t see this job.</p>
-    <button class="btn-primary" id="gj-go"${ready?'':' disabled'}>${ready?'Share with the group':'Wait until someone joins'}</button></form>${close}`);
+    <button class="btn-primary" id="gj-go"${ready?'':' disabled'}>${ready?'Share with the group':'Wait until someone joins'}</button></form>`);
 }
 async function gjNew(){for(let i=0;i<3&&!CT.loaded;i++)await ctLoad();if(!CT.loaded)return toast('Check your connection and try again');grNew();}
 async function gjShare(id){
