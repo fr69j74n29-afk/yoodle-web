@@ -1,13 +1,13 @@
 // Choosing contacts for a group or a team, full screen (Roman, 25 Dec 2026, the way WhatsApp does it): search, tap a person, their
 // picture appears at the top, search for the next one. Used by "Create group" and "Add people" (js/groups.js) and "Create team" (js/teams.js).
 //
-//  * Two steps for something new: who, then the name (and, for a team, what it does). Adding people is only the first step.
+//  * Two steps for something new: who, then the name. Adding people is only the first step.
 //  * Next / Create / Invite sits at the top right, so the keyboard never covers it.
 //  * Only my contacts can be chosen; for anyone else there's "Invite contact" (js/connect.js).
 //  * This file only chooses. grCreate(), grAddGo() and tmCreate() do the rest with what's in PP.
 // Classic script, same global scope as the other js/ files. Prefix pp.
 
-var PP={mode:null,rows:[],sel:[],room:0,chat:null,name:'',work:'',step:1};
+var PP={mode:null,rows:[],sel:[],room:0,chat:null,name:'',step:1};
 var PP_X='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
 
 (function(){
@@ -55,7 +55,7 @@ function _ppEl(){
 }
 // mode: 'group' | 'team' | 'add' (chat: the group to add to). rows: my contacts who can be chosen. room: how many still fit.
 function ppStart(mode,rows,room,chat){
-  PP={mode,room,chat:chat||null,sel:[],name:'',work:'',step:1,rows:rows.slice().sort((a,b)=>String(a.name).localeCompare(String(b.name)))};
+  PP={mode,room,chat:chat||null,sel:[],name:'',step:1,rows:rows.slice().sort((a,b)=>String(a.name).localeCompare(String(b.name)))};
   if(mode!=='add')closeOv('ct-sheet');
   ppWho();
   openOv('pp-modal');
@@ -111,13 +111,12 @@ function ppName(){
     <form class="pp-list" style="padding-top:8px" onsubmit="event.preventDefault();document.getElementById('pp-go').click()">
     ${team?'<p class="ct-p">Teams are public. Neighbours see the team and who is in it, and you reply for the team.</p>':''}
     <label class="ct-h" for="pp-name">${team?'Team':'Group'} name</label><input class="gr-name" id="pp-name" maxlength="40" autocomplete="off" enterkeyhint="done" placeholder="${team?'Maple Street Snow':'Snow season'}" value="${esc(PP.name)}">
-    ${team?`<label class="ct-h" for="pp-work">What does the team do?</label><select class="gr-name" id="pp-work">${_tmWorks(PP.work)}</select>`:''}
     <h2 class="ct-h">People</h2><p class="ct-p" style="overflow-wrap:anywhere">You, ${_grAll(names)}</p>
     <p class="ct-foot" style="text-align:left">${team?'Everyone agrees before their name is shown.':'Everyone accepts before they join.'} Up to 10 people, and anyone can leave at any time.</p></form></div>`;
   if(!PP.name)document.getElementById('pp-name').focus();
 }
 function _grAll(a){return a.map(x=>esc(x)).join(', ');}
 function ppBack(){
-  PP.name=document.getElementById('pp-name').value;PP.work=document.getElementById('pp-work')?.value||'';
+  PP.name=document.getElementById('pp-name').value;
   ppWho();
 }
