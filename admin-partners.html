@@ -67,7 +67,7 @@ td .small{display:block;color:var(--muted)}
     <div class="cards" id="cards"></div>
     <h2>People</h2>
     <div class="bar"><div class="bar" id="filters" role="group" aria-label="Show" style="margin:0"></div><label><input type="checkbox" id="team"> Show Yoodle team accounts</label></div>
-    <div class="tbl" tabindex="0" role="region" aria-label="People"><table><thead><tr><th>Name</th><th>Applied</th><th>Link</th><th>Partner page</th><th>Training</th><th>Last mark</th><th>Best mark</th><th>Result</th><th>Last message</th></tr></thead><tbody id="rows"></tbody></table><p class="empty" id="none" hidden></p></div>
+    <div class="tbl" tabindex="0" role="region" aria-label="People"><table><thead><tr><th>Name</th><th>Applied</th><th>Link</th><th>Partner page</th><th>Training</th><th>Last mark</th><th>Best mark</th><th>Result</th><th>Agreement</th><th>Last message</th></tr></thead><tbody id="rows"></tbody></table><p class="empty" id="none" hidden></p></div>
     <h2>Questions people miss</h2>
     <p class="muted small" style="margin-bottom:12px">From each person's latest try. If many people miss the same one, that lesson may need clearer wording.</p>
     <div class="tbl" tabindex="0" role="region" aria-label="Questions people miss"><table><thead><tr><th>Question</th><th>Lesson</th><th>Missed by</th></tr></thead><tbody id="qs"></tbody></table><p class="empty" id="q-none" hidden>Nobody has missed a question yet.</p></div>
@@ -133,6 +133,7 @@ td .small{display:block;color:var(--muted)}
       ['Opened the training', n(p => p.training_visits), times(visits('training_visits'))],
       ['Took the test', tested.length, avg == null ? 'no marks yet' : 'average best mark ' + avg + ' of ' + tested[0].total],
       ['Passed', passed, of(passed, tested.length, 'those who took it') || 'need ' + D.pass_mark + ' to pass'],
+      ['Accepted the agreement', n(p => p.agreed_at), 'ready for payout setup'],
       ['Need a reply', n(p => p.needs_reply), 'last message is theirs']
     ].map(([l, v, s]) => { const c = el('div', 'card'); c.append(el('div', 'lbl', l), el('b', '', v), el('div', 'sub', s)); return c; }));
     $('filters').replaceChildren(...FILTERS.map(([k, label, f]) => { const b = el('button', '', label + ' (' + n(f) + ')'); b.type = 'button'; b.setAttribute('aria-pressed', k === filter); b.onclick = () => { filter = k; draw(); [...$('filters').children].find(x => x.getAttribute('aria-pressed') === 'true').focus(); }; return b; }));
@@ -149,6 +150,7 @@ td .small{display:block;color:var(--muted)}
         p.attempts ? cell(p.last_score == null ? '–' : p.last_score + ' of ' + p.total, p.attempts + (p.attempts === 1 ? ' try' : ' tries')) : cell('–'),
         p.attempts ? cell(p.best_score + ' of ' + p.total, Math.round(p.best_score / p.total * 100) + '%') : cell('–'),
         p.passed_at ? cell('Passed', day(p.passed_at), 't ok') : p.attempts ? cell('Not passed yet', 'last try ' + day(p.last_attempt_at), 't no') : cell('No test yet'),
+        p.agreed_at ? cell('Accepted', p.agreed_name + ' · ' + day(p.agreed_at), 't ok') : cell(p.passed_at ? 'Not yet' : '–'),
         p.msg_at ? cell(day(p.msg_at), p.needs_reply ? 'needs a reply' : '') : cell('–'));
       return tr;
     }));

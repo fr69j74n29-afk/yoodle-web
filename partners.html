@@ -14,35 +14,41 @@
 <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0"></script>
 <style>
-:root{--bg:#F5F4EF;--card:#fff;--line:#D4D6CD;--text:#1E2620;--soft:#4A5A4E;--green:#2E7D52;--tint:#E8EFE7}
+/* yoodle.ca landing page look: colours, logo and shapes from index.html (#view-auth) */
+:root{--bg:#EEF2EC;--card:#fff;--line:#DCE3DD;--text:#1F2A24;--soft:#4F5F56;--green:#4A7359;--tint:#E3ECE5;--mint:#8DE0A8;--orange:#F97316}
 *{box-sizing:border-box;margin:0;padding:0}
-body{background:var(--bg);color:var(--text);font:400 17px/1.6 'Nunito',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+body{background:radial-gradient(circle at 0 0,rgba(92,138,106,.12),transparent 330px),radial-gradient(circle at 100% 100%,rgba(61,107,80,.10),transparent 260px),var(--bg);min-height:100vh;color:var(--text);font:400 17px/1.6 'Nunito',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
 .wrap{max-width:720px;margin:0 auto;padding:0 20px}
-header{border-bottom:1px solid var(--line);background:var(--card)}
-header .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;height:64px}
-.wm{font-family:'Fredoka One',cursive;font-size:28px;line-height:1;text-decoration:none;color:var(--green)}
+header .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:18px}
+.wm{font-family:'Fredoka One',cursive;font-size:34px;line-height:1.2;text-decoration:none}
+.wm i{font-style:normal}
+.ly{color:#9078C0}.lo1{color:#5E9E2E}.lo2{color:#7577D6}.ld{color:#1F8E9E}.ll{color:#D9600A}.le{color:#A07E14}.lca{color:#6B7A71;font-size:.45em}
 .link{background:none;border:0;font:700 15px 'Nunito',sans-serif;color:var(--soft);text-decoration:underline;text-underline-offset:3px;cursor:pointer;padding:10px 0}
+#signout{background:var(--tint);color:var(--green);border-radius:999px;padding:10px 18px;font-weight:800;text-decoration:none}
+a{color:var(--green)}
 main{padding:36px 0 64px}
 h1{font-family:'Fredoka One',cursive;font-weight:400;font-size:clamp(30px,6vw,42px);line-height:1.15;margin-bottom:14px;text-wrap:balance}
-h2{font-size:22px;font-weight:800;line-height:1.3;margin:38px 0 10px}
+h2{font-family:'Fredoka One',cursive;font-size:23px;font-weight:400;line-height:1.3;margin:38px 0 10px}
 p+p{margin-top:12px}
-.eyebrow{font-weight:800;color:var(--green);margin-bottom:8px}
+.eyebrow{font-weight:800;font-size:14px;letter-spacing:.12em;text-transform:uppercase;color:var(--soft);margin-bottom:8px}
 .lead{font-size:19px;color:var(--soft)}
-.soon{background:var(--tint);border-radius:12px;padding:16px 18px;margin-top:24px}
-#page ol,#page ul{padding-left:24px}
-#page li{margin:8px 0;padding-left:4px}
-#page li::marker{color:var(--green);font-weight:800}
-.tbl{overflow-x:auto;margin:14px 0;background:var(--card);border:1px solid var(--line);border-radius:12px}
+.soon{background:var(--tint);border-radius:18px;padding:16px 18px;margin-top:24px}
+#page ol,#page ul,#a-text ol,#a-text ul{padding-left:24px}
+#a-text>ol{margin-top:18px}
+#a-text>ol>li{margin:16px 0}
+#page li,#a-text li{margin:8px 0;padding-left:4px}
+#page li::marker,#a-text li::marker{color:var(--green);font-weight:800}
+.tbl{overflow-x:auto;margin:14px 0;background:var(--card);border:1px solid var(--line);border-radius:18px}
 table{border-collapse:collapse;width:100%;font-size:16px}
 th,td{text-align:left;padding:11px 14px;border-top:1px solid var(--line);vertical-align:top}
 thead th{border-top:0;font-weight:800}
 td:nth-child(n+2){font-weight:700}
-.end{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px;margin-top:40px}
+.end{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:22px;margin-top:40px}
 .end h2{margin-top:0}
-.box{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:24px;max-width:440px;margin:0 auto}
+.box{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:24px;max-width:440px;margin:0 auto}
 .box h1{font-size:28px}
 .box>*+*{margin-top:12px}
-.btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:50px;border-radius:12px;border:1px solid var(--green);background:var(--green);color:#fff;font:800 16px 'Nunito',sans-serif;cursor:pointer;text-decoration:none;padding:10px 16px}
+.btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:54px;border-radius:18px;border:1px solid var(--green);background:var(--green);color:#fff;font:800 16px 'Nunito',sans-serif;cursor:pointer;text-decoration:none;padding:10px 16px}
 .btn.out{background:var(--card);color:var(--text);border-color:var(--line)}
 .btn:disabled{opacity:.6;cursor:default}
 .end .btn{margin-top:14px;max-width:340px}
@@ -54,13 +60,13 @@ input{width:100%;min-height:50px;font:400 17px 'Nunito',sans-serif;color:var(--t
 .steps7{list-style:none;padding:0;margin-top:18px}
 .steps7 li{display:flex;gap:14px;padding:14px 0;border-top:1px solid var(--line)}
 .steps7 .dot{flex:0 0 28px;height:28px;border-radius:50%;border:2px solid #8A9A8C;color:var(--soft);font-weight:800;font-size:14px;display:flex;align-items:center;justify-content:center}
-.steps7 .done .dot{background:var(--green);border-color:var(--green);color:#fff}
-.steps7 .now .dot{border-color:var(--green);color:var(--green)}
+.steps7 .done .dot{background:var(--mint);border-color:var(--mint);color:#1F2A24}
+.steps7 .now .dot{background:var(--orange);border-color:var(--orange);color:#1F2A24}
 .steps7 .txt{flex:1}
 .steps7 b{display:block}
 .steps7 .later b{font-weight:600;color:var(--soft)}
 .steps7 .btn{margin-top:12px;max-width:300px}
-#progress{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px;margin-bottom:36px}
+#progress{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:22px;margin-bottom:36px}
 #progress h1{font-size:30px;margin-bottom:6px}
 .agree{display:flex;gap:12px;align-items:flex-start;font-weight:700;margin:16px 0 0;cursor:pointer}
 .agree input{flex:0 0 24px;width:24px;min-height:24px;height:24px;margin:2px 0 0;accent-color:var(--green)}
@@ -70,7 +76,7 @@ input{width:100%;min-height:50px;font:400 17px 'Nunito',sans-serif;color:var(--t
 </head>
 <body>
 <header><div class="wrap">
-  <a class="wm" href="/" aria-label="Yoodle home">yoodle</a>
+  <a class="wm" href="/" aria-label="Yoodle home"><span aria-hidden="true"><i class="ly">y</i><i class="lo1">o</i><i class="lo2">o</i><i class="ld">d</i><i class="ll">l</i><i class="le">e</i><i class="lca">.ca</i></span></a>
   <button class="link" id="signout" type="button" hidden>Sign out</button>
 </div></header>
 <main><div class="wrap">
@@ -101,6 +107,19 @@ input{width:100%;min-height:50px;font:400 17px 'Nunito',sans-serif;color:var(--t
   <p class="small" id="ask" style="margin-top:24px" hidden>Have a question? <a id="ask-link" href="/">Message Yoodle Partners</a></p>
 </article>
 
+<article id="v-agree" hidden>
+  <p class="eyebrow">Step 4 of 7</p>
+  <h1 id="a-title" tabindex="-1">Partner agreement</h1>
+  <p class="soon" id="a-done" style="margin:0 0 24px" hidden></p>
+  <div id="a-text" style="background:var(--card);border:1px solid var(--line);border-radius:20px;padding:22px"></div>
+  <form class="end" id="f-agree"><h2>Accept the agreement</h2>
+    <label for="legal" style="margin-top:12px">Your full legal name</label><input id="legal" autocomplete="name" maxlength="120" aria-describedby="a-err">
+    <label class="agree" style="margin-top:4px"><input type="checkbox" id="a-ok"><span>I've read this agreement and I agree to it.</span></label>
+    <p class="err" id="a-err" role="alert" style="margin-top:12px" hidden></p>
+    <button class="btn" id="b-agree">I accept</button></form>
+  <a class="btn out" id="a-back" href="partners" style="margin-top:20px;max-width:340px">Back to my progress</a>
+</article>
+
 </div></main>
 <script>
 // yoodle.ca/partners (26 Dec 2026): the partner program, only for members an admin sent the link to (admin-partners.html). The link works for
@@ -110,7 +129,7 @@ input{width:100%;min-height:50px;font:400 17px 'Nunito',sans-serif;color:var(--t
   const $ = id => document.getElementById(id);
   const sb = window.supabase.createClient('https://pyzugtltkbpcxvokdmps.supabase.co', 'sb_publishable_9qnjqRwusYBArg79bBv81w_kauJZPBZ', { auth: { flowType: 'pkce', detectSessionInUrl: true } });
   const HERE = location.origin + location.pathname;
-  const show = v => ['loading', 'out', 'note', 'page'].forEach(x => { $('v-' + x).hidden = x !== v; });
+  const show = v => ['loading', 'out', 'note', 'page', 'agree'].forEach(x => { $('v-' + x).hidden = x !== v; });
   const err = t => { $('err').textContent = t || ''; $('err').hidden = !t; };
   const note = (title, text, label, href) => { $('n-title').textContent = title; $('n-text').textContent = text; $('n-link').textContent = label; $('n-link').href = href; $('n-link').hidden = !label; $('n-ask').hidden = true; show('note'); };
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -118,13 +137,13 @@ input{width:100%;min-height:50px;font:400 17px 'Nunito',sans-serif;color:var(--t
   const TRAIN = 'partners-training'; // relative: stays on /staging/ when testing there
   // The first step that isn't done is the next one. Later steps open as each part is built.
   function progress(st) {
-    const tried = st.attempts > 0, passed = !!st.passed_at;
+    const tried = st.attempts > 0, passed = !!st.passed_at, agreed = passed && !!st.agreed_at;
     const steps = [
       ['Partner page', true, 'Read on ' + day(st.reviewed_at)],
       ['Training', tried, tried ? 'Lessons done' : '6 short lessons, free', 'Start or continue training', TRAIN],
       ['Test', passed, passed ? 'Passed on ' + day(st.passed_at) : tried ? 'Last try: ' + st.last_score + ' of ' + st.total + '. You need 12 to pass.' : 'After the lessons', 'Study again', TRAIN + '?study=1'],
-      ['Partner agreement', false, passed ? 'Coming soon. We\'ll message you when it\'s ready.' : 'Read and accept'],
-      ['Set up payouts', false, 'Stripe checks your identity, so we can pay you'],
+      ['Partner agreement', agreed, agreed ? 'Accepted on ' + day(st.agreed_at) : 'Read and accept', agreed ? 'Read it again' : 'Read the agreement', 'partners?agreement=1'],
+      ['Set up payouts', false, agreed ? 'Coming soon. We\'ll message you when it\'s ready.' : 'Stripe checks your identity, so we can pay you'],
       ['Your code, link and QR code', false, 'You get these once Stripe says you\'re ready'],
       ['Share and get paid', false, 'Your sales and balance will show here']];
     const now = steps.findIndex(x => !x[1]);
@@ -134,17 +153,19 @@ input{width:100%;min-height:50px;font:400 17px 'Nunito',sans-serif;color:var(--t
       dot.setAttribute('aria-hidden', 'true'); if (i === now) li.setAttribute('aria-current', 'step');
       t.append(el('b', '', name), el('span', 'small', sub));
       if (i === now && label) { const a = el('a', 'btn', label); a.href = href; t.append(a); }
+      if (ok && href && href.includes('agreement')) { const a = el('a', 'small', label); a.href = href; a.style.display = 'block'; t.append(a); }
       li.append(dot, t); return li;
     }));
   }
+  const AGREE = /[?&]agreement=1/.test(location.search);
   let turn = 0;
   async function start(session) {
     const mine = ++turn;
     $('signout').hidden = !session;
-    $('page').innerHTML = '';
+    $('page').innerHTML = ''; $('a-text').innerHTML = '';
     if (!session) return show('out');
     show('loading');
-    const { data, error } = await sb.rpc('get_partner_page', { p_slug: 'partners' });
+    const { data, error } = await sb.rpc('get_partner_page', { p_slug: AGREE ? 'partner-agreement' : 'partners' });
     if (mine !== turn) return;
     if (error || !data) return note("The page didn't open", 'Please check your connection and try again.', 'Try again', HERE);
     if (data.reason === 'signed_out') return show('out');
@@ -152,7 +173,10 @@ input{width:100%;min-height:50px;font:400 17px 'Nunito',sans-serif;color:var(--t
     if (data.reason === 'not_member') return note('Finish joining Yoodle', 'Open Yoodle and accept the Terms of Use. Then open this link again.', 'Open Yoodle', '/');
     if (data.reason === 'no_link') return note('You need a link from us', "On the Yoodle map, tap a red pin called “Help local businesses grow” and then I'm Interested. We'll send your link in your messages.", 'Open the map', '/');
     if (data.reason === 'expired') { note('This link has expired', data.asked ? "You asked for a new link. We'll send it in your Yoodle messages." : 'Links work for 24 hours.', data.asked ? 'Go to Yoodle' : '', '/'); $('n-ask').hidden = !!data.asked; return; }
+    if (data.reason === 'review_first') return note('Submit the partner page first', 'The agreement comes after the training and test.', 'Open the partner page', 'partners');
+    if (data.reason === 'pass_first') return note('Pass the test first', 'The agreement opens when you pass the training test.', 'Open the training', TRAIN);
     if (!data.ok) return note('Nothing here yet', 'Please try again later.', 'Go to Yoodle', '/');
+    if (AGREE) return agreement(data);
     const ready = data.access === 'ready';
     $('page').innerHTML = data.html;
     $('progress').hidden = !ready; if (ready) progress(data.steps);
@@ -162,6 +186,28 @@ input{width:100%;min-height:50px;font:400 17px 'Nunito',sans-serif;color:var(--t
     $('ask').hidden = !data.chat_task; if (data.chat_task) $('ask-link').href = '/?task_id=' + encodeURIComponent(data.chat_task);
     show('page');
   }
+  // The agreement: partners?agreement=1. accept_partner_agreement() saves the name, date and version.
+  let ver = null;
+  const aerr = t => { $('a-err').textContent = t || ''; $('a-err').hidden = !t; };
+  function agreement(d) {
+    ver = d.version; $('a-text').innerHTML = d.html; aerr();
+    $('f-agree').hidden = !!d.accepted_at; $('a-done').hidden = !d.accepted_at;
+    if (d.accepted_at) $('a-done').textContent = 'Accepted by ' + d.legal_name + ' on ' + new Date(d.accepted_at).toLocaleDateString('en-CA', { year: 'numeric', month: 'long', day: 'numeric' }) + '. Version ' + d.version + '.';
+    show('agree');
+  }
+  $('legal').oninput = $('a-ok').onchange = () => aerr();
+  $('f-agree').onsubmit = async e => {
+    e.preventDefault(); const name = $('legal').value.trim();
+    if (!/\S\s+\S/.test(name)) { $('legal').focus(); return aerr('Enter your first and last name.'); }
+    if (!$('a-ok').checked) return aerr('Tick the box first.');
+    const b = $('b-agree'); b.disabled = true; b.textContent = 'Saving…';
+    const { data, error } = await sb.rpc('accept_partner_agreement', { p_version: ver, p_name: name });
+    b.disabled = false; b.textContent = 'I accept';
+    if (error || !data) return aerr("That didn't go through. Please try again.");
+    if (data.reason === 'new_version') { $('a-ok').checked = false; await start({}); return aerr('The agreement was just updated. Please read the new version.'); }
+    if (!data.ok) return aerr('Enter your full legal name.');
+    location.href = 'partners';
+  };
   const rerr = t => { $('r-err').textContent = t || ''; $('r-err').hidden = !t; };
   $('agree').onchange = () => rerr();
   $('f-review').onsubmit = async e => {
