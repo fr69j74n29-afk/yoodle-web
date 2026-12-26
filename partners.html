@@ -134,31 +134,60 @@ input{width:100%;min-height:50px;font:400 17px 'Nunito',sans-serif;color:var(--t
   const note = (title, text, label, href) => { $('n-title').textContent = title; $('n-text').textContent = text; $('n-link').textContent = label; $('n-link').href = href; $('n-link').hidden = !label; $('n-ask').hidden = true; show('note'); };
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
   const day = d => new Date(d).toLocaleDateString('en-CA', { month: 'long', day: 'numeric' });
+  let payNote = '';
   const TRAIN = 'partners-training'; // relative: stays on /staging/ when testing there
+  // Payouts: the partner-payouts function creates the Stripe account and returns Stripe's page. ID and bank details never touch Yoodle.
+  let steps = null;
+  const payErr = t => { payNote = t || ''; const m = $('pay-err'); if (m) { m.textContent = payNote; m.hidden = !payNote; } };
+  async function payStart(b) {
+    const was = b.textContent; b.disabled = true; b.textContent = 'Opening Stripe…'; payErr();
+    const { data, error } = await sb.functions.invoke('partner-payouts', { body: { action: 'start', path: location.pathname } });
+    if (!error && data && data.url) { location.href = data.url; return; }
+    b.disabled = false; b.textContent = was; payErr("Stripe's page didn't open. Please try again.");
+  }
+  async function payStatus(tapped) {
+    const mine = turn, { data, error } = await sb.functions.invoke('partner-payouts', { body: { action: 'status' } });
+    if (mine !== turn || !steps) return;
+    if (error || !data) { if (tapped) payErr("We couldn't check. Please try again."); return; }
+    if (data.status !== steps.payout_status) payNote = '';
+    steps.payout_status = data.status; progress(steps);
+  }
   // The first step that isn't done is the next one. Later steps open as each part is built.
   function progress(st) {
-    const tried = st.attempts > 0, passed = !!st.passed_at, agreed = passed && !!st.agreed_at;
-    const steps = [
+    steps = st;
+    const tried = st.attempts > 0, passed = !!st.passed_at, agreed = passed && !!st.agreed_at, paid = agreed && st.payout_status === 'ready';
+    const payStep = paid ? ['Ready. Stripe can pay you.']
+      : agreed && !st.payouts_open ? ['Coming soon. We\'ll message you when it\'s ready.']
+      : agreed && st.payout_status === 'checking' ? ['Stripe is checking your details. This page updates when it\'s done.', 'Check again', () => payStatus(true)]
+      : agreed && st.payout_status ? ['Stripe needs more information from you.', 'Continue with Stripe', payStart]
+      : ['Stripe checks your identity, so we can pay you. Have your ID and bank details ready, and enter them only on Stripe\'s page.', 'Set up payouts', payStart];
+    const list = [
       ['Partner page', true, 'Read on ' + day(st.reviewed_at)],
       ['Training', tried, tried ? 'Lessons done' : '6 short lessons, free', 'Start or continue training', TRAIN],
       ['Test', passed, passed ? 'Passed on ' + day(st.passed_at) : tried ? 'Last try: ' + st.last_score + ' of ' + st.total + '. You need 12 to pass.' : 'After the lessons', 'Study again', TRAIN + '?study=1'],
       ['Partner agreement', agreed, agreed ? 'Accepted on ' + day(st.agreed_at) : 'Read and accept', agreed ? 'Read it again' : 'Read the agreement', 'partners?agreement=1'],
-      ['Set up payouts', false, agreed ? 'Coming soon. We\'ll message you when it\'s ready.' : 'Stripe checks your identity, so we can pay you'],
-      ['Your code, link and QR code', false, 'You get these once Stripe says you\'re ready'],
+      ['Set up payouts', paid, ...payStep],
+      ['Your code, link and QR code', false, paid ? 'Coming soon. We\'ll message you when it\'s ready.' : 'You get these once Stripe says you\'re ready'],
       ['Share and get paid', false, 'Your sales and balance will show here']];
-    const now = steps.findIndex(x => !x[1]);
-    $('p-count').textContent = now + ' of ' + steps.length + ' steps done';
-    $('p-list').replaceChildren(...steps.map(([name, ok, sub, label, href], i) => {
+    const now = list.findIndex(x => !x[1]);
+    $('p-count').textContent = now + ' of ' + list.length + ' steps done';
+    $('p-list').replaceChildren(...list.map(([name, ok, sub, label, href], i) => {
       const li = el('li', ok ? 'done' : i === now ? 'now' : 'later'), dot = el('span', 'dot', ok ? '✓' : i + 1), t = el('div', 'txt');
       dot.setAttribute('aria-hidden', 'true'); if (i === now) li.setAttribute('aria-current', 'step');
       t.append(el('b', '', name), el('span', 'small', sub));
-      if (i === now && label) { const a = el('a', 'btn', label); a.href = href; t.append(a); }
-      if (ok && href && href.includes('agreement')) { const a = el('a', 'small', label); a.href = href; a.style.display = 'block'; t.append(a); }
+      if (i === now && label) {
+        const go = typeof href === 'function', a = el(go ? 'button' : 'a', 'btn', label);
+        if (go) { a.type = 'button'; a.onclick = () => href(a); const m = el('p', 'err', payNote); m.id = 'pay-err'; m.setAttribute('role', 'alert'); m.hidden = !payNote; t.append(m); } else a.href = href;
+        t.append(a);
+      }
+      if (ok && typeof href === 'string' && href.includes('agreement')) { const a = el('a', 'small', label); a.href = href; a.style.display = 'block'; t.append(a); }
       li.append(dot, t); return li;
     }));
   }
   const AGREE = /[?&]agreement=1/.test(location.search);
   let turn = 0;
+  const back = new URLSearchParams(location.search).get('payouts'); // back = finished or saved for later, again = Stripe's link had expired
+  if (back) { history.replaceState(null, '', location.pathname); if (back === 'again') payNote = 'That Stripe page expired. Tap the button to open a new one.'; }
   async function start(session) {
     const mine = ++turn;
     $('signout').hidden = !session;
@@ -180,6 +209,7 @@ input{width:100%;min-height:50px;font:400 17px 'Nunito',sans-serif;color:var(--t
     const ready = data.access === 'ready';
     $('page').innerHTML = data.html;
     $('progress').hidden = !ready; if (ready) progress(data.steps);
+    if (ready && data.steps.payouts_open && data.steps.payout_status && data.steps.payout_status !== 'ready') payStatus();
     $('f-review').hidden = ready; $('agree').checked = false; rerr();
     $('until').hidden = ready || !data.until;
     if (data.until) $('until').textContent = 'You can read this page until ' + new Date(data.until).toLocaleString('en-CA', { month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + '. Submit at the bottom before then to keep access.';
