@@ -89,6 +89,7 @@ async function openOtherProfile(userId, mode){ // mode 'pro' = Pro card only (pr
     </div>
     <!-- 21 Nov 2026: fixed-price services right under the name (was at the bottom of the helper block); js/home-services.js relabels .op-rate "Other jobs: …" when there are services -->
     ${prof.visible_on_map&&window.hsvcProfileSlot?hsvcProfileSlot(userId,true):''}
+    ${window.tmProfileSlot?tmProfileSlot(userId):''}
     ${_proLive?`<button onclick="openOtherProfile('${userId}','pro')" style="width:100%;margin-top:12px;padding:12px 14px;border-radius:var(--radius);background:transparent;border:1.5px solid ${PRO_PIN};color:${PRO_PIN};font-family:'Nunito',sans-serif;font-size:14px;font-weight:800;cursor:pointer;text-align:left">🔧 Also a Yoodle Pro. ${esc(proTradesText(_pro.trades))} ›</button>`:''}
     ${(prof.bio||!prof.visible_on_map)?`<div class="op-bio">
       <div class="op-bio-lbl">About</div>
@@ -99,15 +100,14 @@ async function openOtherProfile(userId, mode){ // mode 'pro' = Pro card only (pr
       const rateLabel=prof.helper_rate_type==='free'||!prof.helper_rate
         ?'Willing to help free of charge'
         :`$${prof.helper_rate}${prof.helper_rate_type==='hourly'?' / hour':prof.helper_rate_type==='daily'?' / day':' flat rate'}`;
-      const isMe=userId===(myProfileId||me?.id);
       return `<div class="op-bio" style="margin-top:12px;border-top:1px solid var(--border);padding-top:16px">
         <div class="op-bio-lbl" style="color:var(--lime)">Available as Helper</div>
         ${cats.length?`<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px">${cats.map(c=>`<span style="font-size:12.5px;font-weight:800;color:var(--purple);background:rgba(92,138,106,.08);border:1px solid rgba(92,138,106,.18);border-radius:100px;padding:3px 10px">${esc(c)}</span>`).join('')}</div>`:''}
         ${prof.helper_bio?`<div class="op-bio-text" style="margin-bottom:10px">${esc(prof.helper_bio)}</div>`:''}
         <div class="op-rate" style="font-size:14px;font-weight:800;color:var(--lime)">${rateLabel}</div>
-        ${!isMe?`<button class="op-contact-btn" onclick="openContactModal('${userId}','${escJs(prof.name||'Helper')}')" style="width:100%;margin-top:16px;padding:14px;border-radius:var(--radius);background:linear-gradient(135deg,var(--btn-a),var(--btn-b));border:none;color:#fff;font-family:'Nunito',sans-serif;font-size:15px;font-weight:800;cursor:pointer">Contact Helper</button>`:''}
       </div>`;
     })():''}
+    ${prof.visible_on_map&&userId!==(myProfileId||me?.id)?`<div class="op-foot"><button type="button" class="op-foot-btn op-contact-btn" onclick="openContactModal('${userId}','${escJs(prof.name||'Helper')}')">Contact ${esc(prof.name||'Helper')}</button></div>`:''}<!-- always in view, however long the profile is (Roman, 25 Dec 2026) -->
 `;
   // Pro card: keep only the name/last-active/report-block header + the Pro block -
   // no poster/helper stats, About or helper listing (those belong to the person's yoodle.ca profile).
