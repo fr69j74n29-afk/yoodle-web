@@ -51,6 +51,19 @@ input{width:100%;min-height:50px;font:400 17px 'Nunito',sans-serif;color:var(--t
 .or{text-align:center;color:var(--soft)}
 .small{font-size:15px;color:var(--soft)}
 .err{color:#A3261B;font-weight:700}
+.steps7{list-style:none;padding:0;margin-top:18px}
+.steps7 li{display:flex;gap:14px;padding:14px 0;border-top:1px solid var(--line)}
+.steps7 .dot{flex:0 0 28px;height:28px;border-radius:50%;border:2px solid #8A9A8C;color:var(--soft);font-weight:800;font-size:14px;display:flex;align-items:center;justify-content:center}
+.steps7 .done .dot{background:var(--green);border-color:var(--green);color:#fff}
+.steps7 .now .dot{border-color:var(--green);color:var(--green)}
+.steps7 .txt{flex:1}
+.steps7 b{display:block}
+.steps7 .later b{font-weight:600;color:var(--soft)}
+.steps7 .btn{margin-top:12px;max-width:300px}
+#progress{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px;margin-bottom:36px}
+#progress h1{font-size:30px;margin-bottom:6px}
+.agree{display:flex;gap:12px;align-items:flex-start;font-weight:700;margin:16px 0 0;cursor:pointer}
+.agree input{flex:0 0 24px;width:24px;min-height:24px;height:24px;margin:2px 0 0;accent-color:var(--green)}
 [hidden]{display:none!important}
 :focus-visible{outline:3px solid #7FB394;outline-offset:2px}
 </style>
@@ -75,24 +88,55 @@ input{width:100%;min-height:50px;font:400 17px 'Nunito',sans-serif;color:var(--t
   <p class="small">Not a member yet? <a href="/">Join free on yoodle.ca</a>, then open this link again.</p>
 </section>
 
-<section id="v-note" class="box" hidden><h1 id="n-title"></h1><p id="n-text"></p><a class="btn" id="n-link" href="/"></a></section>
+<section id="v-note" class="box" hidden><h1 id="n-title"></h1><p id="n-text"></p><a class="btn" id="n-link" href="/"></a><button class="btn" id="n-ask" type="button" hidden>Ask for a new link</button></section>
 
 <article id="v-page" hidden>
+  <section id="progress" hidden><h1 id="p-title" tabindex="-1">Your progress</h1><p class="small" id="p-count"></p><ol class="steps7" id="p-list"></ol></section>
+  <p class="soon" id="until" style="margin:0 0 28px" hidden></p>
   <div id="page"></div>
-  <div class="end"><h2>Interested or have a question?</h2><p id="end-text"></p><a class="btn" id="end-link" href="/"></a></div>
+  <form class="end" id="f-review" hidden><h2>Ready for the training?</h2>
+    <label class="agree"><input type="checkbox" id="agree"><span>I've read this page and I'm interested in the training.</span></label>
+    <p class="err" id="r-err" role="alert" style="margin-top:12px" hidden></p>
+    <button class="btn" id="b-review">Submit and start training</button></form>
+  <p class="small" id="ask" style="margin-top:24px" hidden>Have a question? <a id="ask-link" href="/">Message Yoodle Partners</a></p>
 </article>
 
 </div></main>
 <script>
-// yoodle.ca/partners (26 Dec 2026): the partner program, for signed-in Yoodle members only. The text isn't in this file (this code is public):
-// get_member_page('partners') returns it only to a signed-in member. To change the text, update public.member_pages.
+// yoodle.ca/partners (26 Dec 2026): the partner program, only for members an admin sent the link to (admin-partners.html). The link works for
+// 24 hours; after "Submit and start training" access stays and the page shows their progress. The text isn't in this file (this code is
+// public): get_partner_page('partners') checks access and returns it. To change the text, update public.member_pages.
 (function () {
   const $ = id => document.getElementById(id);
   const sb = window.supabase.createClient('https://pyzugtltkbpcxvokdmps.supabase.co', 'sb_publishable_9qnjqRwusYBArg79bBv81w_kauJZPBZ', { auth: { flowType: 'pkce', detectSessionInUrl: true } });
   const HERE = location.origin + location.pathname;
   const show = v => ['loading', 'out', 'note', 'page'].forEach(x => { $('v-' + x).hidden = x !== v; });
   const err = t => { $('err').textContent = t || ''; $('err').hidden = !t; };
-  const note = (title, text, label, href) => { $('n-title').textContent = title; $('n-text').textContent = text; $('n-link').textContent = label; $('n-link').href = href; show('note'); };
+  const note = (title, text, label, href) => { $('n-title').textContent = title; $('n-text').textContent = text; $('n-link').textContent = label; $('n-link').href = href; $('n-link').hidden = !label; $('n-ask').hidden = true; show('note'); };
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  const day = d => new Date(d).toLocaleDateString('en-CA', { month: 'long', day: 'numeric' });
+  const TRAIN = '/partners-training';
+  // The first step that isn't done is the next one. Later steps open as each part is built.
+  function progress(st) {
+    const tried = st.attempts > 0, passed = !!st.passed_at;
+    const steps = [
+      ['Partner page', true, 'Read on ' + day(st.reviewed_at)],
+      ['Training', tried, tried ? 'Lessons done' : '6 short lessons, free', 'Start or continue training', TRAIN],
+      ['Test', passed, passed ? 'Passed on ' + day(st.passed_at) : tried ? 'Last try: ' + st.last_score + ' of ' + st.total + '. You need 12 to pass.' : 'After the lessons', 'Study again', TRAIN + '?study=1'],
+      ['Partner agreement', false, passed ? 'Coming soon. We\'ll message you when it\'s ready.' : 'Read and accept'],
+      ['Set up payouts', false, 'Stripe checks your identity, so we can pay you'],
+      ['Your code, link and QR code', false, 'You get these once Stripe says you\'re ready'],
+      ['Share and get paid', false, 'Your sales and balance will show here']];
+    const now = steps.findIndex(x => !x[1]);
+    $('p-count').textContent = now + ' of ' + steps.length + ' steps done';
+    $('p-list').replaceChildren(...steps.map(([name, ok, sub, label, href], i) => {
+      const li = el('li', ok ? 'done' : i === now ? 'now' : 'later'), dot = el('span', 'dot', ok ? '✓' : i + 1), t = el('div', 'txt');
+      dot.setAttribute('aria-hidden', 'true'); if (i === now) li.setAttribute('aria-current', 'step');
+      t.append(el('b', '', name), el('span', 'small', sub));
+      if (i === now && label) { const a = el('a', 'btn', label); a.href = href; t.append(a); }
+      li.append(dot, t); return li;
+    }));
+  }
   let turn = 0;
   async function start(session) {
     const mine = ++turn;
@@ -100,19 +144,41 @@ input{width:100%;min-height:50px;font:400 17px 'Nunito',sans-serif;color:var(--t
     $('page').innerHTML = '';
     if (!session) return show('out');
     show('loading');
-    const { data, error } = await sb.rpc('get_member_page', { p_slug: 'partners' });
+    const { data, error } = await sb.rpc('get_partner_page', { p_slug: 'partners' });
     if (mine !== turn) return;
     if (error || !data) return note("The page didn't open", 'Please check your connection and try again.', 'Try again', HERE);
     if (data.reason === 'signed_out') return show('out');
     if (data.reason === 'suspended') return note('This page is not available', 'Your Yoodle account is suspended. Email support@yoodle.ca if you think this is a mistake.', 'Go to Yoodle', '/');
     if (data.reason === 'not_member') return note('Finish joining Yoodle', 'Open Yoodle and accept the Terms of Use. Then open this link again.', 'Open Yoodle', '/');
+    if (data.reason === 'no_link') return note('You need a link from us', "On the Yoodle map, tap a red pin called “Help local businesses grow” and then I'm Interested. We'll send your link in your messages.", 'Open the map', '/');
+    if (data.reason === 'expired') { note('This link has expired', data.asked ? "You asked for a new link. We'll send it in your Yoodle messages." : 'Links work for 24 hours.', data.asked ? 'Go to Yoodle' : '', '/'); $('n-ask').hidden = !!data.asked; return; }
     if (!data.ok) return note('Nothing here yet', 'Please try again later.', 'Go to Yoodle', '/');
+    const ready = data.access === 'ready';
     $('page').innerHTML = data.html;
-    $('end-text').textContent = data.chat_task ? 'Reply in your chat with Yoodle Partners.' : "On the Yoodle map, tap a red pin called “Help local businesses grow” and then I'm Interested. We'll reply in your messages.";
-    $('end-link').textContent = data.chat_task ? 'Open my chat' : 'Open the map';
-    $('end-link').href = data.chat_task ? '/?task_id=' + encodeURIComponent(data.chat_task) : '/';
+    $('progress').hidden = !ready; if (ready) progress(data.steps);
+    $('f-review').hidden = ready; $('agree').checked = false; rerr();
+    $('until').hidden = ready || !data.until;
+    if (data.until) $('until').textContent = 'You can read this page until ' + new Date(data.until).toLocaleString('en-CA', { month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + '. Submit at the bottom before then to keep access.';
+    $('ask').hidden = !data.chat_task; if (data.chat_task) $('ask-link').href = '/?task_id=' + encodeURIComponent(data.chat_task);
     show('page');
   }
+  const rerr = t => { $('r-err').textContent = t || ''; $('r-err').hidden = !t; };
+  $('agree').onchange = () => rerr();
+  $('f-review').onsubmit = async e => {
+    e.preventDefault(); if (!$('agree').checked) return rerr('Tick the box first.');
+    const b = $('b-review'); b.disabled = true; b.textContent = 'Sending…';
+    const { data, error } = await sb.rpc('submit_partner_review');
+    b.disabled = false; b.textContent = 'Submit and start training';
+    if (error || !data) return rerr("That didn't go through. Please try again.");
+    if (!data.ok) return start({}); // the 24 hours ran out while reading
+    location.href = TRAIN;
+  };
+  $('n-ask').onclick = async () => {
+    const b = $('n-ask'); b.disabled = true;
+    const { data, error } = await sb.rpc('ask_partner_link'); b.disabled = false;
+    if (error || !data) { $('n-text').textContent = "That didn't go through. Please try again."; return; }
+    start({});
+  };
   $('google').onclick = async () => { err(); const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: HERE } }); if (error) err('Sign-in error: ' + error.message); };
   $('f-email').onsubmit = async e => {
     e.preventDefault(); err(); const b = $('b-email'), email = $('email').value.trim(); b.disabled = true; b.textContent = 'Sending…';
