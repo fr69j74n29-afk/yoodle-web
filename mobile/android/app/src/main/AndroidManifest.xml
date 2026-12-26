@@ -28,6 +28,16 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="ca.yoodle.app" />
             </intent-filter>
+
+            <!-- Invitation links (https://yoodle.ca/connect/?c=...) open the app: App Links, app 1.2. The other half is
+                 yoodle.ca/.well-known/assetlinks.json (the Play app signing fingerprints). Handled by cnAppLink in
+                 js/connect.js. Every other yoodle.ca page stays in the browser. Same as Associated Domains on iPhone. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="yoodle.ca" android:path="/connect/" />
+            </intent-filter>
         </activity>
 
         <provider
