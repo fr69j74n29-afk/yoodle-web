@@ -24,7 +24,7 @@ function openLiveScreen(d){
   logShare('shown');
   liveShareData=d;
   document.getElementById('live-area').textContent=helperShareArea(d.address);
-  document.getElementById('live-rate').textContent=(d.rateType==='free'?'🤝 ':'💰 ')+rateText(d.rateType,d.rate,true);
+  document.getElementById('live-rate').textContent=(d.rateType==='volunteer'?'🤝 ':'💰 ')+rateText(d.rateType,d.rate,true);
   document.getElementById('live-chips').innerHTML=(d.categories||[]).map(c=>`<span class="live-chip">${esc(c)}</span>`).join('');
   document.getElementById('live-share-label').textContent=navigator.share?"Tell friends you're on Yoodle":'Copy your page link';
   openOv('live-ov');

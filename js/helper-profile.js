@@ -236,7 +236,8 @@ async function openHelperScreen(){
   hpBioLoaded=!!prof;
   if(prof)document.getElementById('hp-bio').value=opText(prof.helper_bio,prof.bio);
   document.getElementById('hp-rate').value=prof?.helper_rate||'';
-  setHPRateType(prof?.helper_rate_type||'hourly'); // Free is a choice, not where it starts (Roman, 26 Dec 2026)
+  const rt=prof?.helper_rate_type; // Free was where the old form started, so it isn't a choice: they start on Ask. Volunteer is chosen (Roman, 26 Dec 2026)
+  setHPRateType(rt==='free'?'ask':['hourly','daily','flat','ask','volunteer'].includes(rt)?rt:'hourly');
 
   // show pause option only when listing is currently active
   const pauseSection=document.getElementById('hp-pause-section');
@@ -277,17 +278,10 @@ function applyHPCategoryStyle(id,selected){
 
 function setHPRateType(type){
   hpRateType=type;
-  ['hourly','daily','flat','ask','free'].forEach(t=>{
-    const btn=document.getElementById(`hprt-${t}`);
-    if(!btn)return;
-    const active=t===type;
-    btn.style.borderColor=active?'var(--lime)':'var(--border)';
-    btn.style.background=active?'rgba(46,125,82,.08)':'var(--surface2)';
-    btn.style.color=active?'var(--lime)':'var(--muted)';
-  });
-  const note=document.getElementById('hp-rate-note'),none=type==='ask'||type==='free'; // no price to enter
+  ['hourly','daily','flat','ask','volunteer'].forEach(t=>document.getElementById('hprt-'+t).setAttribute('aria-pressed',String(t===type)));
+  const note=document.getElementById('hp-rate-note'),none=type==='ask'||type==='volunteer'; // no price to enter
   document.getElementById('hp-rate-box').style.display=none?'none':'flex';
-  note.style.display=none?'block':'none';note.textContent=type==='ask'?'Neighbours see "Ask for price" and message you.':'Neighbours see that you help for free.';
+  note.style.display=none?'block':'none';note.textContent=type==='ask'?'Neighbours see "Ask for price" and message you.':'Neighbours see "Volunteer": you help for free.';
   onHPRateInput();
 }
 function onHPRateInput(){document.getElementById('hp-rate-box').style.borderColor='var(--border)';document.getElementById('hp-rate-err').style.display='none';}
@@ -389,10 +383,10 @@ async function saveHelperProfile(){
   if(hpLocVague&&!hpLocVagueAck){hpAskArea();return;}
   const address=document.getElementById('hp-loc').value||'';
   const bio=document.getElementById('hp-bio').value||'';
-  const noPrice=hpRateType==='free'||hpRateType==='ask',rate=noPrice?null:parseFloat(document.getElementById('hp-rate').value)||null;
-  if(!noPrice&&!(rate>0)){ // a price, or Ask or Free on purpose
-    const i=document.getElementById('hp-rate');
-    document.getElementById('hp-rate-box').style.borderColor='#DC5046';document.getElementById('hp-rate-err').style.display='block';
+  const noPrice=hpRateType==='volunteer'||hpRateType==='ask',rate=noPrice?null:parseFloat(document.getElementById('hp-rate').value)||null;
+  if(!noPrice&&!(rate>0)){ // a price, or Ask or Volunteer on purpose
+    const i=document.getElementById('hp-rate'),e=document.getElementById('hp-rate-err');
+    document.getElementById('hp-rate-box').style.borderColor='#DC5046';e.textContent='Enter your price, or choose Ask or Volunteer.';e.style.display='block';
     i.scrollIntoView({behavior:'smooth',block:'center'});i.focus({preventScroll:true});
     return;
   }

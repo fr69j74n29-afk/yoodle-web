@@ -12,10 +12,11 @@ function openOv(id){document.getElementById(id)?.classList.add('open');}
 function closeOv(id){document.getElementById(id)?.classList.remove('open');}
 function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2800);}
 function spin(){return'<div class="loading"><div class="spinner"></div></div>';}
-// A helper's rate, the same everywhere. Free only when they chose Free; without a price it isn't free (26 Dec 2026, Roman).
+// A helper's rate, the same everywhere (26 Dec 2026, Roman). Volunteer only when they chose it. 'free' was the old form's starting point, so it
+// reads "Ask for price", like a missing price; older apps can still save it.
 function rateText(type,rate,short){
-  if(type==='free')return short?'Free':'Free of charge';
-  if(type==='ask'||!(+rate>0))return'Ask for price';
+  if(type==='volunteer')return'Volunteer';
+  if(type==='ask'||type==='free'||!(+rate>0))return'Ask for price';
   return `$${rate}`+(type==='hourly'?(short?'/hr':' / hour'):type==='daily'?(short?'/day':' / day'):short?' flat':' flat rate');
 }
 // A help request is saved as "Help request to Dana" (js/contact.js). Dana herself reads "Help request from Mike" (Roman, 26 Dec 2026).
