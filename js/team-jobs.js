@@ -57,7 +57,7 @@ function _tjRead(what){
   const v=i=>document.getElementById(i).value.trim();
   if(!v('tj-title')){document.getElementById('tj-title').focus();toast(`Say what the ${what} is`);return null;}
   if(!v('tj-date')||!v('tj-time')){toast('Pick a date and time');return null;}
-  return{title:v('tj-title'),date:v('tj-date'),time:v('tj-time'),tz:_pnTz(),address:v('tj-address'),price:v('tj-price').replace(/^\$\s*/,'').replace(',','.')};
+  return{title:v('tj-title'),date:v('tj-date'),time:v('tj-time'),tz:_pnTz(),address:v('tj-address'),price:v('tj-price').replace(/[$\s]/g,'').replace(/,(\d{1,2})$/,'.$1').replace(/,/g,'')};
 }
 function tjForm(){
   const t=TJ.task;if(!t)return;
