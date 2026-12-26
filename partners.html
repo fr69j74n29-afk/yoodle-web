@@ -115,7 +115,7 @@ input{width:100%;min-height:50px;font:400 17px 'Nunito',sans-serif;color:var(--t
   const note = (title, text, label, href) => { $('n-title').textContent = title; $('n-text').textContent = text; $('n-link').textContent = label; $('n-link').href = href; $('n-link').hidden = !label; $('n-ask').hidden = true; show('note'); };
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
   const day = d => new Date(d).toLocaleDateString('en-CA', { month: 'long', day: 'numeric' });
-  const TRAIN = '/partners-training';
+  const TRAIN = 'partners-training'; // relative: stays on /staging/ when testing there
   // The first step that isn't done is the next one. Later steps open as each part is built.
   function progress(st) {
     const tried = st.attempts > 0, passed = !!st.passed_at;

@@ -186,7 +186,7 @@ progress::-moz-progress-bar{background:var(--green)}
     const parts = []; if (data && !data.already) parts.push(el('p', 'result', data.score + ' of ' + data.total));
     parts.push(el('p', 'lead', 'You passed on ' + new Date(when).toLocaleDateString('en-CA', { year: 'numeric', month: 'long', day: 'numeric' }) + '. Your result is saved to your Yoodle account.'), el('p', '', 'Next is the partner agreement. You\'ll find it with your other steps on the partner page. Passing the training doesn\'t make you a partner yet.'));
     $('body').replaceChildren(...parts);
-    screen('Training complete', 'You passed!', 100, () => step(0), 'See my next step', () => { location.href = '/partners'; }, !data);
+    screen('Training complete', 'You passed!', 100, () => step(0), 'See my next step', () => { location.href = 'partners'; }, !data);
     $('back').textContent = 'Read the lessons';
   }
   async function start(session) {
@@ -201,7 +201,7 @@ progress::-moz-progress-bar{background:var(--green)}
     if (data.reason === 'signed_out') return show('out');
     if (data.reason === 'suspended') return note('This page is not available', 'Your Yoodle account is suspended. Email support@yoodle.ca if you think this is a mistake.', 'Go to Yoodle', '/');
     if (data.reason === 'not_member') return note('Finish joining Yoodle', 'Open Yoodle and accept the Terms of Use. Then open this link again.', 'Open Yoodle', '/');
-    if (['no_link', 'expired', 'review_first'].includes(data.reason)) return note('Read the partner page first', 'When you submit it, your training opens.', 'Open the partner page', '/partners');
+    if (['no_link', 'expired', 'review_first'].includes(data.reason)) return note('Read the partner page first', 'When you submit it, your training opens.', 'Open the partner page', 'partners');
     if (!data.ok) return note('Nothing here yet', 'Please try again later.', 'Go to Yoodle', '/');
     const box = document.createElement('div'); box.innerHTML = data.html;
     T = { lessons: [...box.querySelectorAll('section')], qs: shuffle(data.questions || []).map(q => ({ ...q, order: shuffle(q.options.map((_, i) => i)) })), mark: data.pass_mark, passed: data.passed_at, ans: {}, key: 'yoodle_training_' + session.user.id };
