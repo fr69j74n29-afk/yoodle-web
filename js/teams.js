@@ -12,7 +12,7 @@
 //    but isn't shown until they tap "Show me in the team".
 //  * Neighbours find a team on the profiles of the people in it (tmProfileSlot, tmCard), and a leader's pin has a people icon (tmPin).
 //    "Contact the team" is a normal job with the leader; the team's chat only gets a small line (team_request).
-//  * Sharing a job from a job chat with the team: js/team-jobs.js.
+//  * Sharing a job from a job chat with the team, and Plan in the team's chat: js/team-jobs.js.
 //  * A leader who leaves first hands the team over or deletes it. Deleting takes the chat too and can't be undone.
 // Classic script, same global scope as the other js/ files. Others call it through guarded hooks (if(window.tmX)…). Prefix tm.
 
@@ -65,6 +65,7 @@ function _tmSet(rows){
   const was=TM.rows.map(t=>t.chat_id).sort().join();
   TM.rows=Array.isArray(rows)?rows:[];TM.loaded=true;TM.at=Date.now();
   tmProfile();
+  if(window.grActive&&grActive()){const on=tmIs(ncChatId());document.getElementById('chat-modal').classList.toggle('tm-chat',on);document.getElementById('chat-av').innerHTML=on?GR_ICON:GR_LOCK;} // joined just now, or gone
   if(_tmView())tmRender();
   if(window._ctView&&_ctView()&&CT.loaded)ctRender();
   if(was!==TM.rows.map(t=>t.chat_id).sort().join()){tabDirty('messages');if(document.getElementById('app-messages')?.classList.contains('active'))loadMessages();} // "Team, 3 people" in the list
@@ -72,11 +73,11 @@ function _tmSet(rows){
 function tmStale(){if(Date.now()-TM.at>15000)tmLoad();}
 function tmReset(){TM.on=false;TM.owner=null;TM.rows=[];TM.loaded=false;TM.at=0;TM.seq++;TM.leaders=new Set();TM.card=null;tmProfile();_tmPut('');} // signed out (js/new-chats.js ncReset)
 
-// ---------- Profile: "My Teams (3)" or "Create a team" ----------
+// ---------- Profile: "My Teams (3)" or "Create team" ----------
 function _tmBtn(){
   if(!_tmOn()||!TM.loaded)return'';
   const n=TM.rows.length;
-  return `<button type="button" class="pf-btn sec" onclick="${n?'tmOpen()':'tmNew()'}">${n?`My Teams <span class="tm-n">${n}</span>`:'Create a team'} ›</button>`;
+  return `<button type="button" class="pf-btn sec" onclick="${n?'tmOpen()':'tmNew()'}">${n?`My Teams <span class="tm-n">${n}</span>`:'Create team'} ›</button>`;
 }
 function tmProfileBtn(){return `<div id="tm-prof">${_tmBtn()}</div>`;} // js/helper-profile.js, under My Fixed-Price Services
 function tmProfile(){const e=document.getElementById('tm-prof');if(e)e.innerHTML=_tmBtn();}
@@ -98,11 +99,11 @@ function tmOpen(){
 }
 function _tmSub(t){return `${t.i_lead?'You lead':`Member, led by ${t.leader}`}, ${_grCount(t.people)}${t.missing?'. Not public yet':''}`;}
 function _tmRows(){
-  return TM.rows.map(t=>`<div class="ct-row"><button type="button" class="ct-who" onclick="tmChat('${escJs(t.chat_id)}')">${grIcon('40px')}<span><span class="ct-nm">${esc(t.name)}</span><span class="ct-sub">${esc(_tmSub(t))}</span></span><span class="tm-go" aria-hidden="true">›</span></button></div>`).join('');
+  return TM.rows.map(t=>`<div class="ct-row"><button type="button" class="ct-who" onclick="tmChat('${escJs(t.chat_id)}')">${grIcon('40px',true)}<span><span class="ct-nm">${esc(t.name)}</span><span class="ct-sub">${esc(_tmSub(t))}</span></span><span class="tm-go" aria-hidden="true">›</span></button></div>`).join('');
 }
 function tmRender(){
   _tmPut((_tmRows()||emptyState('👥','No teams yet','Work with people you know, and let neighbours find you together.'))
-    +`<button type="button" class="btn-primary" onclick="tmNew()">${TM.rows.length?'Create another team':'Create a team'}</button><p class="ct-foot" style="margin-top:14px">Teams are public. Tap a team to open its chat. Tap the people there to add someone, change the team or leave.</p>`);
+    +`<button type="button" class="btn-primary" onclick="tmNew()">${TM.rows.length?'Create another team':'Create team'}</button><p class="ct-foot" style="margin-top:14px">Teams are public. Tap a team to open its chat. Tap the people there to add someone, change the team or leave.</p>`);
 }
 function tmChat(id){const t=_tmRow(id)||(TM.card&&TM.card.chat_id===id?TM.card:null);if(t)ncOpen(id,{chat_id:id,kind:'group',name:t.name});}
 
@@ -197,7 +198,7 @@ async function tmCard(id,from){
   const back=from?`<button type="button" class="pf-edit tm-back" onclick="tmProfileOf('${escJs(from)}')">‹ ${esc(name||'Back')}</button>`:'';
   if(r.error||!r.data){box.innerHTML=back+emptyState('👥',r.error?'Could not load this team':'This team isn\'t available right now',r.error?'Check your connection and try again':'');return;}
   const t=TM.card=r.data,n=t.people.length;
-  box.innerHTML=`${back}<div class="op-hero">${grIcon('58px')}<div style="min-width:0"><div class="op-name">${esc(t.name)}</div><div class="ct-sub">Team, ${_grCount(n)}</div></div></div>
+  box.innerHTML=`${back}<div class="op-hero">${grIcon('58px',true)}<div style="min-width:0"><div class="op-name">${esc(t.name)}</div><div class="ct-sub">Team, ${_grCount(n)}</div></div></div>
     <div>${t.people.map(p=>`<button type="button" class="pp-row" onclick="tmProfileOf('${escJs(p.id)}')">${avatarCircle(p.name,null,'44px','17px')}<span><span class="ct-nm">${esc(p.name)}</span><span class="ct-sub">${p.leader?'Leader, replies for the team':p.rating?'★ '+esc(p.rating):'No ratings yet'}</span></span>${idvChip(p.id,true)}</button>`).join('')}</div>
     <div class="op-foot"><button type="button" class="op-foot-btn" id="tm-contact" onclick="${t.i_am_in?`closeOtherProfile();tmChat('${escJs(id)}')`:'tmContact(this)'}">${t.i_am_in?'Open team chat':'Contact the team'}</button></div>`;
   box.scrollTop=0;

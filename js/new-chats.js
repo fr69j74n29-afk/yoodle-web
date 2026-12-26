@@ -77,7 +77,7 @@ function ncRowHtml(c){
   const un=c.has_unread===true,name=c.name||'Someone',g=c.kind==='group';
   const preview=c.last_body?(g&&c.last_kind==='system'?'':c.last_sender_id===_ncPid()?'You: ':g&&c.last_sender_name?c.last_sender_name+': ':'')+c.last_body:'Say hello';
   return `<div class="conv-row" style="${un?'background:rgba(236,72,153,.08);border-color:rgba(236,72,153,.3)':''}" data-chat="${esc(c.chat_id)}" onclick="ncOpen('${escJs(c.chat_id)}')">
-      ${g?grIcon('28px'):avatarCircle(name,null,'28px','12px')}
+      ${g?grIcon('28px',_grIsTeam(c.chat_id)):avatarCircle(name,null,'28px','12px')}
       <div class="conv-body">
         <div class="conv-top">
           <span class="conv-name">${esc(name)}${g?'':idvChip(c.other_id,true)}${un?'<span style="display:inline-block;margin-left:6px;padding:2px 7px;border-radius:100px;background:var(--pink);color:#fff;font-size:10.5px;font-weight:800;letter-spacing:.5px;vertical-align:middle;flex-shrink:0">NEW</span>':''}</span>
@@ -129,10 +129,10 @@ async function ncOpen(id,fallback){
   if(window.tjReset)tjReset(); // js/team-jobs.js
   activeChatTaskId=null;activeChatPosterId=null;activeChatConvId=null;
   activeChatDoerId=g?null:row.other_id;activeChatOtherName=name;activeChatSafetyTip=true; // doer = the other person: header, report and block use it (a group has none: js/groups.js)
-  const modal=document.getElementById('chat-modal');modal.classList.remove('team-chat');modal.classList.add('nc-chat');modal.classList.toggle('gr-chat',g);
+  const modal=document.getElementById('chat-modal');modal.classList.remove('team-chat');modal.classList.add('nc-chat');modal.classList.toggle('gr-chat',g);modal.classList.toggle('tm-chat',!!(g&&window.tmIs&&tmIs(row.chat_id))); // tm-chat: Plan in the + menu
   document.getElementById('chat-title').textContent=name;
   document.getElementById('chat-av').textContent=name[0].toUpperCase();
-  if(g){document.getElementById('chat-av').innerHTML=GR_ICON;document.getElementById('chat-other').textContent=window.tmIs&&tmIs(id)?'Team':'Group';grMenu();}
+  if(g){document.getElementById('chat-av').innerHTML=_grIsTeam(row.chat_id)?GR_ICON:GR_LOCK;document.getElementById('chat-other').textContent=window.tmIs&&tmIs(id)?'Team':'Group';grMenu();}
   else document.getElementById('chat-other').innerHTML=`Contact${idvChip(row.other_id,true)}<span style="font-size:11.5px;opacity:.5;margin-left:4px">›</span>`;
   const acts=document.getElementById('chat-actions');acts.innerHTML='';acts.style.display='none';
   document.getElementById('chat-input-bar').style.display='flex';
@@ -149,7 +149,7 @@ function ncOnClose(){
   NC.chat=null;
   if(window.pnClose)pnClose();
   if(window.grClose)grClose();
-  document.getElementById('chat-modal')?.classList.remove('nc-chat','gr-chat');
+  document.getElementById('chat-modal')?.classList.remove('nc-chat','gr-chat','tm-chat');
   document.getElementById('chat-input')?.removeAttribute('maxlength');
 }
 function _ncRead(id){return sb.rpc('chat_mark_read',{p_chat:id}).then(()=>refreshUnreadCount(),()=>{});}

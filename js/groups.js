@@ -16,7 +16,9 @@
 
 var GR={invites:[],info:null,names:{},wrote:[],busy:false,seq:0};
 var GR_MAX=10;
+// Two icons (Roman, 26 Dec 2026): people = a team, also on the leader's pin; people and a lock = a private group
 var GR_ICON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c0-3.900 2.900-6 6.500-6s6.500 2.100 6.500 6"/><path d="M16 4.800a3.500 3.500 0 0 1 0 6.400M18 14.500c2.200.8 3.500 2.700 3.500 5.500"/></svg>';
+var GR_LOCK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8.500" cy="7.500" r="3.500"/><path d="M2 19.500c0-3.600 2.900-6 6.500-6 1 0 1.900.2 2.700.5M14.500 4.300a3.300 3.300 0 0 1 1.200 5"/><rect x="13.500" y="16" width="8.500" height="6" rx="1.600" fill="currentColor"/><path d="M15.500 16v-1.500a2.250 2.250 0 0 1 4.500 0V16"/></svg>';
 
 (function(){
   const s=document.createElement('style');
@@ -32,13 +34,14 @@ var GR_ICON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-w
 .gr-two .ct-pill{flex:1}
 .gr-name{width:100%;box-sizing:border-box;height:48px;margin:5px 0 16px;padding:0 14px;border-radius:12px;border:1.5px solid var(--border);background:var(--surface2);color:var(--text);font:700 16px 'Nunito',sans-serif}
 .gr-from{font-size:13px;font-weight:800;color:var(--lime);margin:0 0 2px;overflow-wrap:anywhere}
-#chat-modal.nc-chat.gr-chat #pn-btn,#chat-modal.gr-chat #chat-menu .destructive,#chat-modal.gr-chat #chat-menu .menu-divider,#chat-modal.gr-chat #nc-del,#chat-modal:not(.gr-chat) .gr-menu{display:none}`;
+#chat-modal.nc-chat.gr-chat:not(.tm-chat) #pn-btn,#chat-modal.gr-chat #chat-menu .destructive,#chat-modal.gr-chat #chat-menu .menu-divider,#chat-modal.gr-chat #nc-del,#chat-modal:not(.gr-chat) .gr-menu{display:none}`;
   document.head.appendChild(s);
 })();
 
 function _grOn(){return !!(window.NC&&NC.on&&sb&&me);}
 function grActive(){return !!(window.ncActive&&ncActive()&&NC.chat.kind==='group');}
-function grIcon(size){return `<span class="gr-ic" style="width:${size};height:${size}">${GR_ICON}</span>`;}
+function grIcon(size,team){return `<span class="gr-ic" style="width:${size};height:${size}">${team?GR_ICON:GR_LOCK}</span>`;}
+function _grIsTeam(id){return !!(window.tmIs&&tmIs(id));}
 function _grCount(n){return n===1?'1 person':n+' people';}
 function _grList(a){a=a.map(x=>esc(x));return a.length<2?a[0]||'':a.length<4?a.slice(0,-1).join(', ')+' and '+a[a.length-1]:a.slice(0,2).join(', ')+' and '+(a.length-2)+' others';}
 
@@ -59,7 +62,7 @@ function grAsks(){return _grOn()&&GR.invites.length>0;} // js/realtime.js: also 
 function _grInvite(id){return GR.invites.find(x=>x.chat_id===id);}
 function _grInvHtml(v){
   const q=escJs(v.chat_id),who=v.people||[];
-  return `<div class="gr-inv"><div class="ct-who">${grIcon('40px')}<span><span class="ct-nm">${esc(v.name)}</span><span class="ct-sub">${esc(v.by)} invites you to this ${v.work?'team':'group'}. ${who.length>1?_grList(who)+' are in it.':''}${v.work?' Teams are public: neighbours will see your name in it.':''}</span></span></div>
+  return `<div class="gr-inv"><div class="ct-who">${grIcon('40px',v.work)}<span><span class="ct-nm">${esc(v.name)}</span><span class="ct-sub">${esc(v.by)} invites you to this ${v.work?'team':'group'}. ${who.length>1?_grList(who)+' are in it.':''}${v.work?' Teams are public: neighbours will see your name in it.':''}</span></span></div>
     <div class="gr-two"><button type="button" class="ct-pill line" onclick="grAnswer('${q}',false,this)">No thanks</button><button type="button" class="ct-pill" onclick="grAnswer('${q}',true,this)">Join</button></div></div>`;
 }
 function grInvites(){
@@ -90,22 +93,22 @@ async function grOpenFromLink(id){
   if(!sb||!me||!/^[0-9a-f-]{36}$/i.test(id||''))return;
   if(!NC.ready){window._pendingGroupId=id;return;} // still starting: js/session.js opens it
   await NC.ready;
-  if(!NC.on)return toast('This group isn\'t available');
+  if(!NC.on)return toast('This chat isn\'t available');
   nav('messages');
   const[,inv]=await Promise.all([ncRows(),grLoad()]);
   if(NC.rows.some(c=>c.chat_id===id))return ncOpen(id);
   const v=(inv||GR.invites).find(x=>x.chat_id===id);
   if(!v&&!inv)return toast('Check your connection and try again');
   if(v)return cnSheet(`Invitation to a ${v.work?'team':'group'}`,`<div class="modal-title">Invitation to a ${v.work?'team':'group'}</div>${_grInvHtml(v)}<div class="ct-foot">You see messages from the moment you join. ${esc(v.by)} isn't told if you say no.</div>`);
-  toast('This group isn\'t available');
+  toast('This chat isn\'t available');
 }
 
 // ---------- make a group, add people ----------
-function grNewBtn(){return `<button type="button" class="ct-act" onclick="grNew()">${GR_ICON}Create group</button>`;}
+function grNewBtn(){return `<button type="button" class="ct-act" onclick="grNew()">${GR_LOCK}Create group</button>`;}
 // Contacts: my groups, above the people. A tap opens the group's chat.
 function grContacts(){
   const g=window.NC&&NC.on?NC.rows.filter(c=>c.kind==='group'&&!(window.tmIs&&tmIs(c.chat_id))).sort((a,b)=>String(a.name).localeCompare(String(b.name))):[];
-  return g.length?`<div class="ct-sec"><h2 class="ct-h">${window._tmOn&&_tmOn()?'Your groups, private':'Your groups'}</h2>`+g.map(c=>`<div class="ct-row"><button type="button" class="ct-who" onclick="ncOpen('${escJs(c.chat_id)}')">${grIcon('40px')}<span><span class="ct-nm">${esc(c.name)}</span><span class="ct-sub">${_grCount(c.members)}</span></span></button></div>`).join('')+'</div>':'';
+  return g.length?`<div class="ct-sec"><h2 class="ct-h">${window._tmOn&&_tmOn()?'Your groups, private':'Your groups'}</h2>`+g.map(c=>`<div class="ct-row"><button type="button" class="ct-who" onclick="ncOpen('${escJs(c.chat_id)}')">${grIcon('40px')}<span><span class="ct-nm">${esc(c.name)}</span><span class="ct-sub">${_grCount(c.members)}</span></span><span class="tm-go" aria-hidden="true">›</span></button></div>`).join('')+'</div>':'';
 }
 function grNew(){ // js/people-picker.js: who, then the name
   const rows=CT.rows.filter(r=>r.state==='contact');
@@ -209,7 +212,7 @@ async function _grReady(){
 async function grPeople(){
   const i=GR.info||await _grReady();if(!grActive()||!i)return;
   const pid=_ncPid(),n=i.people.filter(p=>p.state==='in').length,team=!!(i.team&&window.tmBox); // js/teams.js; also while teams are switched off for me, so I can say if I want to be shown
-  cnSheet(i.name,`<div class="ct-top" id="gr-people">${grIcon('52px')}<div style="min-width:0"><b>${esc(i.name)}</b>${!team||i.i_run_it?'<button type="button" class="pf-edit" onclick="grName()">Change name ›</button>':''}<span class="ct-sub">${team?'Team, ':''}${_grCount(n)}</span></div></div>${team?tmBox(i):''}`
+  cnSheet(i.name,`<div class="ct-top" id="gr-people">${grIcon('52px',team)}<div style="min-width:0"><b>${esc(i.name)}</b>${!team||i.i_run_it?'<button type="button" class="pf-edit" onclick="grName()">Change name ›</button>':''}<span class="ct-sub">${team?'Team, ':''}${_grCount(n)}</span></div></div>${team?tmBox(i):''}`
     +i.people.map(p=>{const mine=p.id===pid,q=escJs(p.id),sub=p.organizer?(team?'Leader':'Organizer'):p.state==='invited'?'Invited':'';
       return `<div class="ct-row"><${mine?'div':'button type="button"'} class="ct-who"${mine?' style="cursor:default"':` onclick="openOtherProfile('${q}')"`}>${avatarCircle(p.name,null,'40px','16px',true,p.state==='in'?undefined:'#8A948C')}<span><span class="ct-nm">${esc(p.name)}${mine?' (you)':''}</span>${sub?`<span class="ct-sub">${sub}</span>`:''}</span></${mine?'div':'button'}>${i.i_run_it&&!mine?`<button type="button" class="ct-pill line" aria-label="Remove ${esc(p.name)}" onclick="tapConfirm(this,'Tap again',()=>grRemove('${q}'))">Remove</button>`:''}</div>`;}).join('')
     +(i.i_run_it&&i.people.length<GR_MAX?`<button type="button" class="btn-primary" style="margin-top:8px" onclick="grAdd()">Add people</button>`:'')
@@ -262,7 +265,7 @@ async function grLeave(id){
 async function grReport(){
   const i=GR.info||await _grReady(),pid=_ncPid();if(!i)return;
   const all=[...new Set(i.people.filter(p=>p.state==='in').map(p=>p.id).concat(GR.wrote))].filter(x=>x!==pid&&GR.names[x]); // also people who wrote and left
-  if(!all.length)return toast('Nobody else is in this group yet');
+  if(!all.length)return toast('Nobody else is here yet');
   cnSheet('Report',`<div class="modal-title">Who do you want to report?</div>`+all.map(x=>`<div class="ct-row"><button type="button" class="ct-who" onclick="grReportGo('${escJs(x)}')">${avatarCircle(GR.names[x],null,'40px','16px')}<span><span class="ct-nm">${esc(GR.names[x])}</span></span></button></div>`).join('')
     +`<button type="button" class="ct-quiet" onclick="closeOv('ct-sheet')">Cancel</button>`);
 }
