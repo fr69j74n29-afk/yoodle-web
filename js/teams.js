@@ -3,8 +3,8 @@
 //
 // How it fits in:
 //  * Same chat, invitations, people sheet and 10-person limit as a group (js/groups.js); this file adds what only teams have.
-//  * Switch: feature_flags 'teams'. While it's off only test accounts and admins have them. Asked once per sign-in, after the new chats
-//    are known to be on (tmInit); when off, nothing else here runs.
+//  * Switch: feature_flags 'teams'. While it's off only test accounts and admins have them. Asked once per sign-in, together with the
+//    other switches (my_switches(), js/session.js); when off, nothing else here runs.
 //  * Managed from two places: the "My Teams" button on Profile (own screen, #app-teams) and Contacts (js/contacts.js).
 //  * Only the leader needs a verified ID, and only for the team to be public. "missing" (from the database) says what keeps it private:
 //    'id', 'helper' (the leader's helper listing is off), 'leader' (hasn't agreed to be shown), 'people' (nobody else has). null: public.
@@ -12,6 +12,7 @@
 //    but isn't shown until they tap "Show me in the team".
 //  * Neighbours find a team on the profiles of the people in it (tmProfileSlot, tmCard), and a leader's pin has a people icon (tmPin).
 //    "Contact the team" is a normal job with the leader; the team's chat only gets a small line (team_request).
+//  * Sharing a job from a job chat with the team: js/team-jobs.js.
 //  * A leader who leaves first hands the team over or deletes it. Deleting takes the chat too and can't be undone.
 // Classic script, same global scope as the other js/ files. Others call it through guarded hooks (if(window.tmX)…). Prefix tm.
 
@@ -39,15 +40,13 @@ var TM={on:false,owner:null,rows:[],loaded:false,at:0,seq:0,leaders:new Set(),ca
 
 // ---------- on / off, my teams ----------
 // js/new-chats.js ncInit(), once the new chats are on
-async function tmInit(){
-  const who=TM.owner=_ncPid();
-  const r=await sb.rpc('teams_enabled').then(x=>x,()=>({}));
-  if(TM.owner!==who||_ncPid()!==who)return; // signed out or switched account meanwhile
-  TM.on=!r.error&&r.data===true;
+// sw: the answer of my_switches() (js/session.js), with my teams and the leaders already in it
+function tmInit(sw){
+  TM.owner=_ncPid();TM.on=sw.teams===true;
   if(!TM.on)return;
+  _tmSetLeaders(sw.team_leaders);
+  _tmSet(sw.my_teams);
   if(window.ctBadge)ctBadge(); // the row in Messages says "Contacts, groups, teams"
-  tmLeaders();
-  await tmLoad();
 }
 function _tmOn(){return TM.on&&!!sb&&!!me;}
 function _tmView(){return !!document.getElementById('app-teams')?.classList.contains('active');}
@@ -56,11 +55,15 @@ function tmIs(id){return TM.on&&TM.rows.some(t=>t.chat_id===id);}
 function _tmRow(id){return TM.rows.find(t=>t.chat_id===id);}
 async function tmLoad(){
   if(!_tmOn())return;
-  const seq=++TM.seq,who=TM.owner,was=TM.rows.map(t=>t.chat_id).sort().join();
+  const seq=++TM.seq,who=TM.owner;
   let r;try{r=await sb.rpc('my_teams');}catch(e){r={error:e};}
   if(seq!==TM.seq||who!==_ncPid()||!_tmOn())return;
   if(r.error){console.warn('teams',r.error.message);if(_tmView()&&!TM.loaded)_tmPut(emptyState('😕','Could not load your teams','Check your connection and try again'));return;}
-  TM.rows=Array.isArray(r.data)?r.data:[];TM.loaded=true;TM.at=Date.now();
+  _tmSet(r.data);
+}
+function _tmSet(rows){
+  const was=TM.rows.map(t=>t.chat_id).sort().join();
+  TM.rows=Array.isArray(rows)?rows:[];TM.loaded=true;TM.at=Date.now();
   tmProfile();
   if(_tmView())tmRender();
   if(window._ctView&&_ctView()&&CT.loaded)ctRender();
@@ -220,11 +223,8 @@ async function tmContact(btn){
 function tmAsked(team,task){return sb.rpc('team_request',{p_chat:team,p_task:task}).then(r=>{if(r.error)console.warn('team request',r.error.message);},()=>{});}
 
 // ---------- the map: a leader's pin has a people icon (js/map-pins.js) ----------
-async function tmLeaders(){
-  const who=TM.owner,r=await sb.rpc('team_leaders').then(x=>x,()=>({}));
-  if(who!==TM.owner||!_tmOn()||!Array.isArray(r.data))return;
-  const s=new Set(r.data),same=s.size===TM.leaders.size&&[...s].every(x=>TM.leaders.has(x));
-  TM.leaders=s;
-  if(!same)try{if(map&&(allHelpers||[]).length)renderMapPins();}catch(e){}
+function _tmSetLeaders(ids){
+  TM.leaders=new Set(Array.isArray(ids)?ids:[]);
+  if(TM.leaders.size)try{if(map&&(allHelpers||[]).length)renderMapPins();}catch(e){}
 }
 function tmPin(id){return TM.on&&TM.leaders.has(id)?`<span class="tm-pin" title="Leads a team">${GR_ICON}</span>`:'';}
