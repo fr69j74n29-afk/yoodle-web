@@ -1620,10 +1620,10 @@ body.theme-sage-dark .safety-tip{--tip-bg:#2A2110;--tip-bd:#5A4520;--tip-tx:#F0C
 <div class="modal-ov" id="applicants-modal" onclick="if(event.target.id==='applicants-modal')closeOv('applicants-modal')">
   <div class="modal-sheet">
     <div class="modal-handle"></div>
+    <div class="ct-x"><button type="button" class="x-btn" aria-label="Close" onclick="closeOv('applicants-modal')">✕</button></div>
     <div class="modal-title" style="margin-bottom:4px">Interested People</div>
     <div style="font-size:14px;color:var(--muted);margin-bottom:20px" id="applicants-job-title">-</div>
     <div id="applicants-list"><div class="loading"><div class="spinner"></div></div></div>
-    <button onclick="closeOv('applicants-modal')" style="width:100%;padding:14px;border-radius:var(--radius);background:transparent;border:none;color:var(--muted);font-family:'Nunito',sans-serif;font-size:15px;font-weight:800;cursor:pointer;margin-top:16px">Close</button>
   </div>
 </div>
 
@@ -1631,13 +1631,13 @@ body.theme-sage-dark .safety-tip{--tip-bg:#2A2110;--tip-bd:#5A4520;--tip-tx:#F0C
 <div class="modal-ov" id="applied-modal" onclick="if(event.target.id==='applied-modal')closeOv('applied-modal')">
   <div class="modal-sheet" style="text-align:center">
     <div class="modal-handle"></div>
+    <div class="ct-x"><button type="button" class="x-btn" aria-label="Close" onclick="closeOv('applied-modal')">✕</button></div>
     <div style="font-size:48px;margin-bottom:12px">🙋</div>
     <div class="modal-title" style="margin-bottom:6px">Applied!</div>
     <div style="font-size:14px;color:var(--muted);margin-bottom:6px" id="applied-job-title">-</div>
     <div style="font-size:14px;color:var(--muted);margin-bottom:28px">Awaiting the poster's response. You'll be notified when assigned.</div>
     <button class="btn-primary" id="applied-chat-btn" onclick="openAppliedChat()">Ask a Question</button>
     <button id="applied-withdraw-btn" onclick="withdrawFromConfirm()" style="width:100%;padding:14px;border-radius:var(--radius);background:transparent;border:1.5px solid rgba(220,80,70,.25);color:#DC5046;font-family:'Nunito',sans-serif;font-size:15px;font-weight:800;cursor:pointer;margin-top:10px">Withdraw Interest</button>
-    <button onclick="closeOv('applied-modal')" style="width:100%;padding:12px;border-radius:var(--radius);background:transparent;border:none;color:var(--muted);font-family:'Nunito',sans-serif;font-size:14px;font-weight:800;cursor:pointer;margin-top:6px">Close</button>
   </div>
 </div>
 
