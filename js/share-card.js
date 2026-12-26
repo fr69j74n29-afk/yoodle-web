@@ -10,7 +10,7 @@
 // Classic script, same global scope as the other js/ files. Others call it through guarded hooks (if(window.shX)…). Prefix sh.
 
 var SH={to:null,list:[],data:new Map(),busy:false};
-var SH_RE=/(?:^|\s)(?:👉 ([^\n]*)\n)?https:\/\/(?:www\.)?yoodle\.ca\/(job\.html\?job=|helpers\/|\?helper=)([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})((?:[?&]s=\w{1,12})?)\s*$/i;
+var SH_RE=/(?:^|\s)(?:👉 ([^\n]{0,300})\n)?https:\/\/(?:www\.)?yoodle\.ca\/(job\.html\?job=|helpers\/|\?helper=)([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})((?:[?&]s=\w{1,12})?)\s*$/i;
 
 (function(){
   const s=document.createElement('style');
@@ -33,17 +33,20 @@ var SH_RE=/(?:^|\s)(?:👉 ([^\n]*)\n)?https:\/\/(?:www\.)?yoodle\.ca\/(job\.htm
 .sh-top>span:last-child{flex:1;min-width:0}
 .sh-top b{display:block;font-size:15.5px;font-weight:800;line-height:1.3;overflow-wrap:anywhere}
 .sh-top small{display:block;font-size:13.5px;font-weight:700;line-height:1.35;color:var(--muted);overflow-wrap:anywhere}
+.sh-at{padding:0 14px 8px;font-size:11.5px;font-weight:600;opacity:.6;text-align:right}
+.sh-card>div:has(.sh-go)+.sh-at{border-top:1px solid var(--border);padding-top:6px}
 .sh-go{width:100%;min-height:46px;border:none;border-top:1px solid var(--border);background:none;color:var(--lime);font:800 15px 'Nunito',sans-serif;cursor:pointer}`;
   document.head.appendChild(s);
 })();
 
 // ---------- to whom ----------
-// Everyone I can send to, newest chats first, then contacts without a chat. not: the person on the card
+// Everyone I can send to now, newest chats first, then contacts without a chat. not: the person on the card.
+// Contacts who aren't taking messages are left out: the database would refuse, after making an empty chat for both of us.
 function _shAll(not){
   if(!(window.NC&&NC.on))return[];
-  const chats=NC.rows.filter(c=>c.kind==='group'||c.other_id!==not).map(c=>({key:c.chat_id,chat:c.chat_id,name:c.name||'Someone',group:c.kind==='group',sub:c.kind==='group'?(_grIsTeam(c.chat_id)?'Team, ':'Group, ')+_grCount(c.members):'Contact'}));
+  const chats=NC.rows.filter(c=>c.kind==='group'||(c.other_id!==not&&(CT.rows||[]).find(r=>r.other_id===c.other_id)?.can_message!==false)).map(c=>({key:c.chat_id,chat:c.chat_id,name:c.name||'Someone',group:c.kind==='group',sub:c.kind==='group'?(_grIsTeam(c.chat_id)?'Team, ':'Group, ')+_grCount(c.members):'Contact'}));
   const seen=new Set(NC.rows.filter(c=>c.kind==='direct').map(c=>c.other_id));
-  return chats.concat((CT.rows||[]).filter(r=>r.state==='contact'&&r.other_id!==not&&!seen.has(r.other_id)).map(r=>({key:r.other_id,other:r.other_id,name:r.name||'Someone',sub:'Contact'})));
+  return chats.concat((CT.rows||[]).filter(r=>r.state==='contact'&&r.can_message&&r.other_id!==not&&!seen.has(r.other_id)).map(r=>({key:r.other_id,other:r.other_id,name:r.name||'Someone',sub:'Contact'})));
 }
 function shOn(not){return _shAll(not).length>0;}
 function _shPic(t,size){return t.group?grIcon(size,_grIsTeam(t.chat)):avatarCircle(t.name,null,size,'20px');}
@@ -113,13 +116,13 @@ function shSplit(body){
   return{key:kind+':'+m[3].toLowerCase(),name:(m[1]||'').trim(),text:b.slice(0,m.index).trim()};
 }
 function shPreview(body){const s=shSplit(body);return s?s.text||'👉 '+(s.name||(s.key.startsWith('job')?'A job':'A helper')):body;} // js/new-chats.js: the line in Messages
-function shHtml(s,isMe,from){return `<div class="sh-line${isMe?' me':''}"><div class="sh-card">${from||''}<div data-sh="${s.key}" data-name="${esc(s.name)}">${_shInner(s.key,s.name)}</div></div></div>`;}
+function shHtml(s,isMe,from,at){return `<div class="sh-line${isMe?' me':''}"><div class="sh-card">${from||''}<div data-sh="${s.key}" data-name="${esc(s.name)}">${_shInner(s.key,s.name)}</div>${s.text?'':`<div class="sh-at">${timeAgo(at)}</div>`}</div></div>`;}
 function _shInner(key,name){
   const[kind,id]=key.split(':'),d=SH.data.get(key),v=d&&d.v,go=t=>`<button type="button" class="sh-go" onclick="shOpen('${key}')">${t}</button>`;
   const top=(pic,t,sub)=>`<div class="sh-top">${pic}<span><b>${esc(t)}</b><small>${esc(sub)}</small></span></div>`;
   const pic=kind==='job'?'<span class="sv-e">📋</span>':avatarCircle(name||'?',null,'44px','18px');
   if(!d)return top(pic,name||(kind==='job'?'A job':'A helper'),' ')+go(kind==='job'?'See job':'See profile');
-  if(!v||hiddenUserIds.has(kind==='job'?v.poster_id:id))return top(pic,name||(kind==='job'?'A job':'A helper'),'No longer available');
+  if(!v||hiddenUserIds.has(kind==='job'?v.poster_id:id))return top(kind==='job'?pic:avatarCircle('?',null,'44px','18px'),kind==='job'?'A job':'A helper','No longer available'); // not the sender's words: nothing backs them
   if(kind==='job'){
     if(v.status!=='open'||(v.expires_at&&new Date(v.expires_at)<new Date()))return top(_svJobPic(v),v.title,v.status==='paused'?'Paused':'No longer open');
     return top(_svJobPic(v),v.title,[_svJobSub(v),_svSoon(v)].filter(Boolean).join('. '))+go('See job');
@@ -130,7 +133,7 @@ function _shInner(key,name){
 }
 // js/new-chats.js ncLoad(), once the messages are on screen
 async function shAfter(){
-  const now=Date.now(),need=[...new Set([...document.querySelectorAll('#chat-messages [data-sh]')].map(e=>e.dataset.sh))].filter(k=>!(now-(SH.data.get(k)?.at||0)<60000));
+  const data=SH.data,now=Date.now(),need=[...new Set([...document.querySelectorAll('#chat-messages [data-sh]')].map(e=>e.dataset.sh))].filter(k=>!(now-(SH.data.get(k)?.at||0)<60000));
   if(!need.length)return;
   const ids=j=>[...new Set(need.filter(k=>k.startsWith('job:')===j).map(k=>k.split(':')[1]))],J=ids(true),H=ids(false);
   try{
@@ -139,6 +142,7 @@ async function shAfter(){
       H.length?sb.from('profiles').select('id,name,rating,avatar_color,helper_categories,visible_on_map').in('id',H):{data:[]}]);
     const pros={};
     await Promise.all((hr.data||[]).filter(h=>!h.visible_on_map||need.includes('pro:'+h.id)).map(async h=>{const{data:p}=await sb.rpc('get_public_pros',{p_profile:h.id}).maybeSingle();pros[h.id]=p&&p.visible!==false?p:null;}));
+    if(data!==SH.data)return; // signed out meanwhile
     need.forEach(k=>{
       const[kind,id]=k.split(':'),res=kind==='job'?jr:hr;if(res.error)return; // shown as sent; asked again next time
       const v=(res.data||[]).find(x=>x.id===id)||null;

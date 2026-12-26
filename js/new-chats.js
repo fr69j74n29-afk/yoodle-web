@@ -196,7 +196,7 @@ function ncMsgHtml(m,isMe,from){ // from: who wrote it, in a group
   else if(m.kind!=='text'&&window.pnMsgHtml){const h=pnMsgHtml(m,isMe);if(h)return h;}
   if(m.kind==='system')return `<div style="text-align:center;margin:8px 24px;font-size:12px;line-height:1.4;color:var(--text2);font-weight:600;overflow-wrap:anywhere">${esc(m.body||'')}</div>`; // small, so it doesn't interrupt the conversation
   const ph=window.cpMsgHtml?cpMsgHtml(m,isMe,from):'';if(ph)return ph;
-  const sh=window.shSplit?shSplit(m.body):null;if(sh)return shHtml(sh,isMe,from)+(sh.text?_ncBubble({...m,body:sh.text},isMe):''); // a job or helper someone sent (js/share-card.js)
+  const sh=window.shSplit?shSplit(m.body):null;if(sh)return shHtml(sh,isMe,from,m.created_at)+(sh.text?_ncBubble({...m,body:sh.text},isMe):''); // a job or helper someone sent (js/share-card.js)
   return _ncBubble(m,isMe,from);
 }
 function _ncBubble(m,isMe,from){
