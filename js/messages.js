@@ -83,12 +83,15 @@ function dismissSafetyTip(){
 }
 // Profile → ID verification (the block shows the right state, incl. verified). Used by the chat card ("get yours") and the map "Stay safe" card.
 // App (Rhea, 25 Dec 2026): straight to the in-app purchase (the consent sheet, then Google Play / Apple), or to the ID
-// check if they've already paid. Verified or being checked: Profile shows where they are. The website keeps going to Profile.
+// check if they've already paid. Verified, being checked, or the last check failed: Profile shows where they are (why it failed,
+// tries left). The website keeps going to Profile.
 async function openIdvFromMap(){
   if(IS_NATIVE&&typeof _iap==='function'&&_iap()){
-    const st=idvState(await loadIdvRow());
+    const row=await loadIdvRow();
+    if(row===undefined)return toast(IDV_NO_STATUS); // couldn't be loaded: don't offer a purchase they may already have
+    const st=idvState(row);
     if(st==='new'||st==='used_up')return openIdvConsent(null);
-    if(st==='paid'||st==='retry')return startIdvCheck(null);
+    if(st==='paid')return startIdvCheck(null);
   }
   nav('profile');
   setTimeout(()=>{document.getElementById('idv-block')?.scrollIntoView({behavior:'smooth',block:'center'});},400);

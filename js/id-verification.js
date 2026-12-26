@@ -83,10 +83,13 @@ function _iapProduct(){
 // once the store returns the product. App 1.0 (no plugin) and storefronts without the product never get the class.
 if(_iap())_iapProduct();
 let _idvRow=null;
+const IDV_NO_STATUS='Check your connection and try again';
+// null = no verification yet; undefined = couldn't be loaded (offline, server error). Never sell on undefined: they may have paid.
 async function loadIdvRow(){
   const pid=myProfileId||me?.id;
   if(!sb||!pid)return null;
-  const{data}=await sb.from('identity_verifications').select('status,paid_at,attempts_used,max_attempts,last_error_code,verified_at').eq('profile_id',pid).maybeSingle();
+  const{data,error}=await sb.from('identity_verifications').select('status,paid_at,attempts_used,max_attempts,last_error_code,verified_at').eq('profile_id',pid).maybeSingle();
+  if(error){console.warn('id verification status',error.message);return undefined;}
   _idvRow=data||null;
   return _idvRow;
 }
@@ -291,6 +294,7 @@ async function _iapBuy(){
   if(g){g.disabled=true;g.textContent='Opening '+_iapStore()+'…';}
   // Already paid (in the app or on yoodle.ca: payment covers the account) → straight to the check, no second charge
   const row=await loadIdvRow(),st=idvState(row);
+  if(row===undefined){done();toast(IDV_NO_STATUS);return;}
   if(st==='verified'){done();closeOv('idv-modal');toast('✅ '+IDV_CALL_ERR.already_verified);refreshIdv();return;}
   if(st==='processing'){done();closeOv('idv-modal');toast(IDV_CALL_ERR.processing);refreshIdv();return;}
   if(st==='paid'||st==='retry'){done();closeOv('idv-modal');return startIdvCheck(_idvSrc);}

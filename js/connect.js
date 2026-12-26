@@ -172,14 +172,23 @@ function cnLand(t){
   history.replaceState({},'',location.pathname);
 }
 // ---------- "Open in the Yoodle app" (step 8) ----------
-var CN_APP='ca.yoodle.app://connect?c=',CN_APP_DONE='yoodle_connect_app_links',CN_STORE='https://apps.apple.com/app/id6838532207';
+var CN_APP='ca.yoodle.app://connect?c=',CN_APP_DONE='yoodle_connect_app_links',CN_APP_BAD='yoodle_connect_app_bad',CN_STORE='https://apps.apple.com/app/id6838532207';
 // In the app: js/auth.js passes every link the app is opened with. True when it was an invitation (or a damaged one).
 // launch: from getLaunchUrl(), which repeats the same link after every page reload, so each is used once per app start.
 // A cold start reports the link both ways: the second within 5 seconds is the same tap.
 var _cnAppLast={t:null,at:0};
 function cnAppLink(url,launch){
   if(!/^(ca\.yoodle\.app:\/\/connect\b|https:\/\/yoodle\.ca\/connect\/?(?=[?#]|$))/i.test(url||''))return false; // the button's link, or the invitation itself (app 1.2 and newer)
-  const m=/[?&]c=([0-9a-f]{32})(?:[&#]|$)/i.exec(url);if(!m)return true;
+  const m=/[?&]c=([0-9a-f]{32})(?:[&#]|$)/i.exec(url);
+  if(!m){ // cut off or damaged: say so once (not again from getLaunchUrl() after a page reload)
+    let said=null;try{said=sessionStorage.getItem(CN_APP_BAD);}catch(e){}
+    if(!(launch&&said===url)&&!(_cnAppLast.t===url&&Date.now()-_cnAppLast.at<5000)){
+      _cnAppLast={t:url,at:Date.now()};
+      try{sessionStorage.setItem(CN_APP_BAD,url);}catch(e){}
+      setTimeout(()=>toast('This invitation link is incomplete. Ask for a new one'),1500); // after a cold start's first screen
+    }
+    return true;
+  }
   const t=m[1].toLowerCase();
   let done=[];try{done=JSON.parse(sessionStorage.getItem(CN_APP_DONE)||'[]')||[];}catch(e){}
   if(launch&&done.includes(t.slice(0,8)))return true;
