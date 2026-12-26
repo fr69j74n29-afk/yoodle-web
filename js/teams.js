@@ -7,9 +7,9 @@
 //    other switches (my_switches(), js/session.js); when off, nothing else here runs.
 //  * Managed from two places: the "My Teams" button on Profile (own screen, #app-teams) and Contacts (js/contacts.js).
 //  * Only the leader needs a verified ID, and only for the team to be public. "missing" (from the database) says what keeps it private:
-//    'id', 'helper' (the leader's helper listing is off), 'leader' (hasn't agreed to be shown), 'people' (nobody else has). null: public.
-//  * Joining from a team invitation is also agreeing to be shown (team_respond). Someone who joined from an older app is in the chat,
-//    but isn't shown until they tap "Show me in the team".
+//    'id', 'helper' (the leader's helper listing is off), 'people' (nobody else has joined). null: live.
+//  * Joining is the only yes, also to being shown (team_respond). An app that doesn't know teams is asked to update before joining.
+//  * Only the leader needs a helper profile. The team is on the profile of everyone in it, so everyone sees who is on the map (tmOnMap).
 //  * Neighbours find a team on the profiles of the people in it (tmProfileSlot, tmCard), and a leader's pin has a people icon (tmPin).
 //    "Contact the team" is a normal job with the leader; the team's chat only gets a small line (team_request).
 //  * Sharing a job from a job chat with the team, and Plan in the chat: js/team-jobs.js.
@@ -27,8 +27,15 @@ var TM={on:false,owner:null,rows:[],loaded:false,at:0,seq:0,leaders:new Set(),ca
 #tm-prof{display:contents}
 .ct-who>.tm-go{flex:none;color:var(--muted);font-size:18px;font-weight:800}
 .tm-box{margin:0 0 14px;padding:12px 14px;border:1.5px solid var(--border);border-radius:12px;background:var(--surface2);font-size:14.5px;font-weight:700;line-height:1.45}
-.tm-box.ok{border-color:var(--btn-a)}
-.tm-box .ct-pill{display:block;width:100%;margin-top:10px}
+.tm-box>b{display:block;font-size:16px;font-weight:800}
+.tm-box p{margin:2px 0 0;color:var(--muted)}
+.tm-box>.ct-pill{display:block;width:100%;margin-top:10px}
+.tm-live{color:var(--lime);font-weight:800}
+.tm-step{display:flex;align-items:center;gap:10px;min-height:44px}
+.tm-step>span{flex:1;min-width:0;overflow-wrap:anywhere}
+.tm-step i{flex:none;width:22px;height:22px;box-sizing:border-box;border:2px dashed var(--muted);border-radius:50%;display:flex;align-items:center;justify-content:center;font:900 13px 'Nunito',sans-serif}
+.tm-step.ok i{border:none;background:var(--btn-a);color:#fff}
+.tm-step .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .hsvc-prof .tm-row{width:100%;display:flex;align-items:center;gap:10px;min-height:46px;padding:8px 12px;color:var(--text);font:800 14.5px 'Nunito',sans-serif;text-align:left;cursor:pointer}
 .tm-row svg{width:20px;height:20px;flex:none;color:var(--lime)}
 .tm-row-n{flex:1;min-width:0;overflow-wrap:anywhere}
@@ -61,14 +68,15 @@ async function tmLoad(){
   if(r.error){console.warn('teams',r.error.message);if(_tmView()&&!TM.loaded)_tmPut(emptyState('😕','Could not load your teams','Check your connection and try again'));return;}
   _tmSet(r.data);
 }
+function _tmSig(){return TM.rows.map(t=>t.chat_id+(t.missing?'-':'+')).sort().join();}
 function _tmSet(rows){
-  const was=TM.rows.map(t=>t.chat_id).sort().join();
+  const was=_tmSig();
   TM.rows=Array.isArray(rows)?rows:[];TM.loaded=true;TM.at=Date.now();
   tmProfile();
   if(window.grActive&&grActive())document.getElementById('chat-av').innerHTML=tmIs(ncChatId())?GR_ICON:GR_LOCK; // joined just now, or gone
   if(_tmView())tmRender();
   if(window._ctView&&_ctView()&&CT.loaded)ctRender();
-  if(was!==TM.rows.map(t=>t.chat_id).sort().join()){tabDirty('messages');if(document.getElementById('app-messages')?.classList.contains('active'))loadMessages();} // "Team, 3 people" in the list
+  if(was!==_tmSig()){tabDirty('messages');if(document.getElementById('app-messages')?.classList.contains('active'))loadMessages();} // "Team, 3 people" in the list
 }
 function tmStale(){if(Date.now()-TM.at>15000)tmLoad();}
 function tmReset(){TM.on=false;TM.owner=null;TM.rows=[];TM.loaded=false;TM.at=0;TM.seq++;TM.leaders=new Set();TM.card=null;tmProfile();_tmPut('');} // signed out (js/new-chats.js ncReset)
@@ -97,9 +105,9 @@ function tmOpen(){
   if(TM.loaded)tmRender();else _tmPut(spin());
   tmLoad();
 }
-function _tmSub(t){return `${t.i_lead?'You lead':`Member, led by ${t.leader}`}, ${_grCount(t.people)}${t.missing?'. Not public yet':''}`;}
+function _tmSub(t){return esc(`${t.i_lead?'You lead':`Member, led by ${t.leader}`}, ${_grCount(t.people)}`)+tmLive(t.missing);}
 function _tmRows(){
-  return TM.rows.map(t=>`<div class="ct-row"><button type="button" class="ct-who" onclick="tmChat('${escJs(t.chat_id)}')">${grIcon('40px',true)}<span><span class="ct-nm">${esc(t.name)}</span><span class="ct-sub">${esc(_tmSub(t))}</span></span><span class="tm-go" aria-hidden="true">›</span></button></div>`).join('');
+  return TM.rows.map(t=>`<div class="ct-row"><button type="button" class="ct-who" onclick="tmChat('${escJs(t.chat_id)}')">${grIcon('40px',true)}<span><span class="ct-nm">${esc(t.name)}</span><span class="ct-sub">${_tmSub(t)}</span></span><span class="tm-go" aria-hidden="true">›</span></button></div>`).join('');
 }
 function tmRender(){
   _tmPut((_tmRows()||emptyState('👥','No teams yet','Work with people you know, and let neighbours find you together.'))
@@ -108,7 +116,7 @@ function tmRender(){
 function tmChat(id){const t=_tmRow(id)||(TM.card&&TM.card.chat_id===id?TM.card:null);if(t)ncOpen(id,{chat_id:id,kind:'group',name:t.name});}
 
 // ---------- Contacts (js/contacts.js) ----------
-function tmContacts(){return _tmOn()&&TM.rows.length?`<div class="ct-sec"><h2 class="ct-h">Your teams, public</h2>${_tmRows()}</div>`:'';}
+function tmContacts(){return _tmOn()&&TM.rows.length?`<div class="ct-sec"><h2 class="ct-h">Your teams</h2>${_tmRows()}</div>`:'';}
 function tmNewBtn(){return `<button type="button" class="ct-act" onclick="tmNew()">${GR_ICON}Create team</button>`;}
 
 // ---------- start a team ----------
@@ -131,22 +139,30 @@ async function tmCreate(){
 }
 
 // ---------- the people sheet of a team (js/groups.js grPeople) ----------
-// What keeps the team private, in words, with the button that fixes it. Members only see that it isn't public yet.
+// Live: who in it neighbours can find on the map, because the team is on each person's profile. Not live: the leader's three steps.
+// Everyone in the team sees both (Roman, 26 Dec 2026); a button only for what I can do myself.
 function tmBox(i){
-  const m=i.team.missing,b=(t,label,fn)=>`<div class="tm-box">${t}${label?`<button type="button" class="ct-pill" onclick="${fn}">${label}</button>`:''}</div>`;
-  const q=escJs(i.chat_id);
-  if(!i.team.i_agreed)return b('Neighbours don\'t see your name in this team yet.','Show me in the team',`tmShowMe('${q}',this)`);
-  if(!m)return`<div class="tm-box ok">Public. Neighbours can find this team.</div>`;
-  if(m==='people')return b('Not public yet. Neighbours can find the team once one more person has joined and agreed to be shown. Someone who joined from an older app can open the team here, tap the people at the top, then Show me in the team.');
-  if(!i.i_run_it)return b('Not public yet. The leader still has something to set up.');
-  if(m==='id')return b('Not public yet. Neighbours can find the team once your ID is verified.',!IS_NATIVE||(window._iap&&_iap())?'Verify my ID':'',"closeOv('ct-sheet');openIdvConsent()");
-  return b('Not public right now. Turn on your helper listing, so neighbours can find you and the team.','Open helper profile',"closeOv('ct-sheet');closeChat();nav('helper')");
+  const t=i.team,s=t.steps,me_=_ncPid(),b=(h,p,x)=>`<div class="tm-box"><b>${h}</b><p>${p}</p>${x||''}</div>`;
+  const goHelper="closeOv('ct-sheet');closeChat();nav('helper')";
+  if(!s||!Array.isArray(t.on_map))return b(t.missing?'Not live yet':'Live',t.missing?'Neighbours can’t find this team yet.':'Neighbours can find this team.'); // older database
+  if(!t.missing){
+    const all=i.people.filter(p=>p.state==='in').length,on=i.people.filter(p=>p.state==='in'&&t.on_map.includes(p.id)).length;
+    if(!t.on_map.includes(me_))return b('You’re not on the map','That’s fine, you’re still in the team. With your helper profile on, neighbours could also find the team through you.',`<button type="button" class="ct-pill line" onclick="${goHelper}">Turn on my helper profile</button>`);
+    return on>=all?b('Everyone is on the map','Neighbours can find the team through each of you.')
+      :b(`${on} of ${all} are on the map`,'Neighbours can find the team through each person on the map. Someone with their helper profile off is still in the team.');
+  }
+  const lead=i.i_run_it,who=(i.people.find(p=>p.organizer)||{}).name||'The leader';
+  const row=(ok,mine,theirs,btn)=>`<div class="tm-step${ok?' ok':''}"><i aria-hidden="true">${ok?'✓':''}</i><span>${lead?mine:theirs}<span class="sr-only">${ok?' (done)':' (still to do)'}</span></span>${!ok&&lead&&btn||''}</div>`;
+  const pill=(l,fn)=>`<button type="button" class="ct-pill" onclick="${fn}">${l}</button>`;
+  return b('Not live yet','Neighbours can find the team once all three are done.',
+    row(s.id,'Your ID is verified',`${esc(who)}’s ID is verified`,!IS_NATIVE||(window._iap&&_iap())?pill('Verify',"closeOv('ct-sheet');openIdvConsent()"):'')
+    +row(s.helper,'Your helper profile is on',`${esc(who)}’s helper profile is on`,pill('Turn on',goHelper))
+    +row(s.people,'One more person has joined','One more person has joined',''));
 }
-async function tmShowMe(id,btn){
-  if(!await _grCall('team_show_me',{p_chat:id,p_show:true},btn))return;
-  toast('Neighbours can see you in the team');
-  tmLoad();if(ncChatId()===id)ncLoad(true); // redraws the sheet (grSet)
-}
+// Under each name in the people list
+function tmOnMap(i,id){return i.team&&Array.isArray(i.team.on_map)?i.team.on_map.includes(id)?'<span class="tm-live">On the map</span>':'Not on the map':'';}
+// "live" or "not live yet": Messages, Contacts, My Teams, the chat. missing: undefined when it isn't known here
+function tmLive(missing){return missing===undefined?'':missing?', not live yet':', <span class="tm-live">live</span>';}
 
 // ---------- a leader leaves: hand over or delete ----------
 // js/groups.js grLeaveAsk(). True when it took over.

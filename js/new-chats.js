@@ -83,7 +83,7 @@ function ncRowHtml(c){
           <span class="conv-name">${esc(name)}${g?'':idvChip(c.other_id,true)}${un?'<span style="display:inline-block;margin-left:6px;padding:2px 7px;border-radius:100px;background:var(--pink);color:#fff;font-size:10.5px;font-weight:800;letter-spacing:.5px;vertical-align:middle;flex-shrink:0">NEW</span>':''}</span>
           <span class="conv-time" style="${un?'color:var(--pink);font-weight:800':''}">${c.last_at?timeAgo(c.last_at):''}</span>
         </div>
-        <div class="conv-title">${g?(window.tmIs&&tmIs(c.chat_id)?'Team, ':'Group, ')+(c.members===1?'1 person':c.members+' people'):'Contact'}</div>
+        <div class="conv-title">${g?(_grIsTeam(c.chat_id)?'Team, ':'Group, ')+(c.members===1?'1 person':c.members+' people')+(_grIsTeam(c.chat_id)?tmLive(_tmRow(c.chat_id).missing):''):'Contact'}</div>
         <div class="conv-preview" style="${un?'color:var(--text);font-weight:800':'color:#666'}">${esc(preview.slice(0,60))}</div>
       </div>
     </div>`;
@@ -128,7 +128,7 @@ async function ncOpen(id,fallback){
   if(window.cpLeave)cpLeave(); // js/chat-photos.js
   if(window.tjReset)tjReset(); // js/team-jobs.js
   activeChatTaskId=null;activeChatPosterId=null;activeChatConvId=null;
-  activeChatDoerId=g?null:row.other_id;activeChatOtherName=name;activeChatSafetyTip=true; // doer = the other person: header, report and block use it (a group has none: js/groups.js)
+  activeChatDoerId=g?null:row.other_id;activeChatOtherName=name;activeChatSafetyTip=!g; // no safety card in groups and teams: everyone chose to be there; Report is in the ⋮ menu (Roman, 26 Dec 2026). doer = the other person: header, report and block use it (a group has none: js/groups.js)
   const modal=document.getElementById('chat-modal');modal.classList.remove('team-chat');modal.classList.add('nc-chat');modal.classList.toggle('gr-chat',g);
   document.getElementById('chat-title').textContent=name;
   document.getElementById('chat-av').textContent=name[0].toUpperCase();
