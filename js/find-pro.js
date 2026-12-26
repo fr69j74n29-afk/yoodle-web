@@ -70,7 +70,7 @@ function proListCard(p){
         <div style="display:flex;align-items:center;gap:12px">
           <div style="width:30px;height:30px;border-radius:50%;background:${PRO_PIN};display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0">${t.emoji}</div>
           <div style="min-width:0;flex:1">
-            <div style="font-size:15px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(title)}${idvChip(p.profile_id,true)}</div>
+            <div style="font-size:15px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(title)}${idvChip(p.profile_id,true)}${window.svIn?svIn(p.profile_id):''}</div>
             <div style="font-size:13px;font-weight:800;color:#B45F06">${esc(proTradesText(p.trades))}${ver}</div>
           </div>
           <div style="font-size:13.5px;color:var(--muted);font-weight:800;flex-shrink:0">View ›</div>

@@ -45,7 +45,9 @@ var SV_OUT='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-wi
 function svInit(ids){
   SV.on=Array.isArray(ids);SV.ids=new Set(SV.on?ids:[]);
   if(SV.ids.size)_svDraw();
+  if(_svView())svLoad(); // Activity was opened before the answer came
 }
+function _svView(){return !!document.getElementById('app-myjobs')?.classList.contains('active');}
 function svReset(){SV.on=false;SV.ids=new Set();SV.rows=null;SV.all=false;SV.seq++;SV.item=null;_svPut('');} // signed out (js/session.js)
 function svHas(id){return SV.ids.has(id);}
 function svPin(ids){return (Array.isArray(ids)?ids:[ids]).some(svHas)?`<span class="sv-pin" title="Saved">${SV_MARK}</span>`:'';} // one pin, or a bubble with several
@@ -62,32 +64,43 @@ async function _svSet(kind,id,on){
   if(r.error&&!(on&&r.error.code==='23505')){toast('❌ Could not save. Check your connection and try again');return false;} // 23505: saved already, on another phone
   if(on)SV.ids.add(id);else SV.ids.delete(id);
   _svDraw();
-  if(document.getElementById('app-myjobs')?.classList.contains('active'))svLoad();else SV.rows=null;
+  if(_svView())svLoad();else tabDirty('myjobs'); // Activity loads again the next time it's opened
   return true;
 }
 
 // ---------- the Share card ----------
 function _svJobPic(j){return `<span class="sv-e">${isAgencyJob(j)?'💼':CAT_EMOJI[j.category]||ysEmoji(j.category)||'📋'}</span>`;}
 function _svJobSub(j){return [isAgencyJob(j)?agencyPay(j):`$${j.price??'?'}`,helperShareArea(j.address||'').replace(/^my area$/,'')].filter(Boolean).join(', ');}
+// Its own sheet, over a job (1000) and a profile (1100). Not the one of js/contacts.js: that may hold the card a profile was opened from.
+function _svSheet(h){
+  let el=document.getElementById('sv-sheet');
+  if(!el){
+    el=document.createElement('div');el.className='modal-ov';el.id='sv-sheet';el.style.zIndex=1150;
+    el.onclick=e=>{if(e.target===el||e.target.closest('.ct-x button'))closeOv('sv-sheet');};
+    el.innerHTML='<div class="modal-sheet" role="dialog" aria-modal="true" aria-label="Share"><div class="modal-handle"></div><div class="ct-x"><button type="button" class="x-btn" aria-label="Close">✕</button></div><div id="sv-body"></div></div>';
+    document.getElementById('op-modal').after(el);
+  }
+  document.getElementById('sv-body').innerHTML=h;
+  openOv('sv-sheet');
+}
 // true: the card is open. false: share outside right away.
 function svShare(kind,x,out){
   const pid=me&&(myProfileId||me.id);
   if(!SV.on||!pid||(kind==='job'?x.poster_id:x.id)===pid||(kind==='job'&&x.status==='offered'))return false;
   SV.item={kind,id:x.id,out};
   const on=svHas(x.id),o=(ic,t,s,fn)=>`<button type="button" class="pn-opt" onclick="${fn}">${ic}<span>${t}<small>${s}</small></span></button>`;
-  cnSheet('Share',`<div class="modal-title">Share</div><div class="sv-what">${kind==='job'?_svJobPic(x)+`<span><b>${esc(x.title)}</b><small>${esc(_svJobSub(x))}</small></span>`
+  _svSheet(`<div class="modal-title">Share</div><div class="sv-what">${kind==='job'?_svJobPic(x)+`<span><b>${esc(x.title)}</b><small>${esc(_svJobSub(x))}</small></span>`
     :avatarCircle(x.name,null,'44px','18px')+`<span><b>${esc(x.name)}</b><small>${esc(x.sub)}</small></span>`}</div>`
     +o(SV_OUT,'Share outside Yoodle',navigator.share?'Text, WhatsApp, email and more':'Copy the link','svOut()')
     +o(on?SV_MARK:SV_LINE,on?'Remove from Saved':'Save for later',on?'It’s in your Activity now':'Only you see it, in Activity','svTap()'));
-  document.getElementById('ct-sheet').style.zIndex=1150; // over the profile it was opened from; cnSheet() sets it back
   return true;
 }
-function svOut(){const i=SV.item;closeOv('ct-sheet');if(i)i.out();}
+function svOut(){const i=SV.item;closeOv('sv-sheet');if(i)i.out();}
 async function svTap(){
   const i=SV.item;if(!i)return;
   const on=!svHas(i.id);
   if(!await _svSet(i.kind,i.id,on))return;
-  if(SV.item===i)closeOv('ct-sheet');
+  if(SV.item===i)closeOv('sv-sheet');
   toast(on?'Saved. Find it in Activity':'Removed from Saved');
 }
 
@@ -95,12 +108,13 @@ async function svTap(){
 function _svPut(h){const e=document.getElementById('sv-list');if(e&&e._h!==h){e._h=h;e.innerHTML=h;}}
 // js/my-jobs.js loadMyJobs()
 async function svLoad(){
-  if(!SV.on||!SV.ids.size){SV.rows=null;return _svPut('');}
   const seq=++SV.seq;
+  if(!SV.on||!SV.ids.size){SV.rows=null;return _svPut('');}
   let r;try{r=await sb.from('saved_items').select(`task_id,helper_id,job:tasks(${TASK_COLS},profiles!tasks_poster_id_fkey(id,name,rating,avatar_color)),helper:profiles!saved_items_helper_id_fkey(id,name,rating,avatar_color,helper_categories,visible_on_map)`).order('created_at',{ascending:false}).limit(200);}catch(e){r={error:e};}
   if(seq!==SV.seq)return;
   if(r.error){console.warn('saved',r.error.message);return;} // the last list stays
-  await addTaskLocation({data:r.data.map(x=>x.job).filter(Boolean)});
+  await Promise.all([addTaskLocation({data:r.data.map(x=>x.job).filter(Boolean)}),
+    ...r.data.filter(x=>x.helper&&!x.helper.visible_on_map).map(async x=>{try{const p=(await sb.rpc('get_public_pros',{p_profile:x.helper_id}).maybeSingle()).data;x.pro=p&&p.visible!==false?p:null;}catch(e){}})]); // not a helper right now: maybe a Pro, wherever the map is
   if(seq!==SV.seq)return;
   SV.rows=r.data.filter(x=>x.job?!hiddenUserIds.has(x.job.poster_id):x.helper&&!hiddenUserIds.has(x.helper_id));
   svRender();
@@ -116,9 +130,9 @@ function _svRow(x,n){
     const j=x.job;off=j.status!=='open'||(j.expires_at&&new Date(j.expires_at)<new Date());
     pic=_svJobPic(j);name=j.title;sub=off?(j.status==='paused'?'Paused':'No longer open'):_svJobSub(j);if(!off)soon=_svSoon(j);
   }else{
-    const h=x.helper,pro=(allPros||[]).find(p=>p.profile_id===h.id);off=!h.visible_on_map&&!pro;
+    const h=x.helper;off=!h.visible_on_map&&!x.pro;
     pic=avatarCircle(h.name,h.avatar_color,'44px','18px');name=h.name||'Helper';
-    sub=off?'Not taking jobs right now':h.visible_on_map?(h.helper_categories||[]).slice(0,3).join(', ')||'Helper':'Yoodle Pro';
+    sub=off?'Not taking jobs right now':h.visible_on_map?(h.helper_categories||[]).slice(0,3).join(', ')||'Helper':['Yoodle Pro',x.pro.business_name].filter(Boolean).join(', ');
   }
   return `<div class="sv-row${off?' off':''}"><button type="button" class="sv-open" onclick="svOpen(${n})">${pic}<span><b>${esc(name)}</b><small>${esc(sub)}</small>${soon?`<small class="soon">${soon}</small>`:''}</span></button><button type="button" class="sv-off" aria-label="Remove ${esc(name)} from Saved" onclick="svRemove(${n})">${SV_MARK}</button></div>`;
 }
