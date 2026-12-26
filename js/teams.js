@@ -33,8 +33,7 @@ var TM={on:false,owner:null,rows:[],loaded:false,at:0,seq:0,leaders:new Set(),ca
 .tm-row-n{flex:1;min-width:0;overflow-wrap:anywhere}
 .tm-row .ct-sub{flex:none}
 .tm-back{align-self:flex-start;min-height:32px}
-.tm-pin svg{display:block;width:20px;height:20px}
-.tm-work{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 14px;font-size:15px;font-weight:700}`;
+.tm-pin svg{display:block;width:20px;height:20px}`;
   document.head.appendChild(s);
 })();
 
@@ -109,18 +108,17 @@ function tmContacts(){return _tmOn()&&TM.rows.length?`<div class="ct-sec"><h2 cl
 function tmNewBtn(){return `<button type="button" class="ct-act" onclick="tmNew()">${GR_ICON}Create team</button>`;}
 
 // ---------- start a team ----------
-function _tmWorks(now){return `<option value="">Choose</option>`+YS_FALLBACK_CATS.map(c=>`<option${c.name===now?' selected':''}>${esc(c.name)}</option>`).join('');}
 function tmNew(){
   if(!_tmOn())return;
   const rows=CT.rows.filter(r=>r.state==='contact');
   if(!rows.length)return toast('Add a contact first, in Messages');
-  ppStart('team',rows,GR_MAX-1); // js/people-picker.js: who, then the name and the work
+  ppStart('team',rows,GR_MAX-1); // js/people-picker.js: who, then the name
 }
+// A team isn't asked what it does: its people can have many skills (Roman, 25 Dec 2026). The database still wants a value: 'Other', never shown.
 async function tmCreate(){
-  const inp=document.getElementById('pp-name'),w=document.getElementById('pp-work'),name=inp.value.trim();
+  const inp=document.getElementById('pp-name'),name=inp.value.trim();
   if(!name){inp.focus();return toast('Give the team a name');}
-  if(!w.value){w.focus();return toast('Choose what the team does');}
-  const r=await _grCall('team_create',{p_name:name,p_work:w.value,p_people:ppChosen()},document.getElementById('pp-go'));
+  const r=await _grCall('team_create',{p_name:name,p_work:'Other',p_people:ppChosen()},document.getElementById('pp-go'));
   if(!r)return;
   ppClose();toast('Team created. Invitations sent');
   tabDirty('messages');
@@ -140,23 +138,10 @@ function tmBox(i){
   if(m==='id')return b('Not public yet. Neighbours can find the team once your ID is verified.',!IS_NATIVE||(window._iap&&_iap())?'Verify my ID':'',"closeOv('ct-sheet');openIdvConsent()");
   return b('Not public right now. Turn on your helper listing, so neighbours can find you and the team.','Open helper profile',"closeOv('ct-sheet');closeChat();nav('helper')");
 }
-function tmWorkRow(i){return `<div class="tm-work"><span><span class="ct-sub">What the team does</span>${esc(i.team.work)}</span>${i.i_run_it?`<button type="button" class="pf-edit" onclick="tmWork()">Change ›</button>`:''}</div>`;}
 async function tmShowMe(id,btn){
   if(!await _grCall('team_show_me',{p_chat:id,p_show:true},btn))return;
   toast('Neighbours can see you in the team');
   tmLoad();if(ncChatId()===id)ncLoad(true); // redraws the sheet (grSet)
-}
-function tmWork(){
-  const i=GR.info;if(!grActive()||!i||!i.team||!i.i_run_it)return;
-  cnSheet('What the team does',`<div class="modal-title">What does the team do?</div><form onsubmit="event.preventDefault();tmWorkGo('${escJs(i.chat_id)}')"><select class="gr-name" id="tm-work" aria-label="What does the team do?">${_tmWorks(i.team.work)}</select><button class="btn-primary" id="gr-go">Save</button></form><button type="button" class="ct-quiet" onclick="grPeople()">Back</button>`);
-}
-async function tmWorkGo(id){
-  const w=document.getElementById('tm-work').value;
-  if(!w)return toast('Choose what the team does');
-  if(!await _grCall('team_set_work',{p_chat:id,p_work:w},document.getElementById('gr-go')))return;
-  toast('Saved');tmLoad();
-  if(ncChatId()!==id)return closeOv('ct-sheet');
-  await ncLoad(true);grPeople();
 }
 
 // ---------- a leader leaves: hand over or delete ----------
@@ -209,7 +194,7 @@ async function tmCard(id,from){
   const back=from?`<button type="button" class="pf-edit tm-back" onclick="tmProfileOf('${escJs(from)}')">‹ ${esc(name||'Back')}</button>`:'';
   if(r.error||!r.data){box.innerHTML=back+emptyState('👥',r.error?'Could not load this team':'This team isn\'t available right now',r.error?'Check your connection and try again':'');return;}
   const t=TM.card=r.data,n=t.people.length;
-  box.innerHTML=`${back}<div class="op-hero">${grIcon('58px')}<div style="min-width:0"><div class="op-name">${esc(t.name)}</div><div class="ct-sub">${esc(t.work)}, ${_grCount(n)}</div></div></div>
+  box.innerHTML=`${back}<div class="op-hero">${grIcon('58px')}<div style="min-width:0"><div class="op-name">${esc(t.name)}</div><div class="ct-sub">Team, ${_grCount(n)}</div></div></div>
     <div>${t.people.map(p=>`<button type="button" class="pp-row" onclick="tmProfileOf('${escJs(p.id)}')">${avatarCircle(p.name,null,'44px','17px')}<span><span class="ct-nm">${esc(p.name)}</span><span class="ct-sub">${p.leader?'Leader, replies for the team':p.rating?'★ '+esc(p.rating):'No ratings yet'}</span></span>${idvChip(p.id,true)}</button>`).join('')}</div>
     <div class="op-foot"><button type="button" class="op-foot-btn" id="tm-contact" onclick="${t.i_am_in?`closeOtherProfile();tmChat('${escJs(id)}')`:'tmContact(this)'}">${t.i_am_in?'Open team chat':'Contact the team'}</button></div>`;
   box.scrollTop=0;
