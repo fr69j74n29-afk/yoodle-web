@@ -12,7 +12,7 @@
 //    but isn't shown until they tap "Show me in the team".
 //  * Neighbours find a team on the profiles of the people in it (tmProfileSlot, tmCard), and a leader's pin has a people icon (tmPin).
 //    "Contact the team" is a normal job with the leader; the team's chat only gets a small line (team_request).
-//  * Sharing a job from a job chat with the team, and Plan in the team's chat: js/team-jobs.js.
+//  * Sharing a job from a job chat with the team, and Plan in the chat: js/team-jobs.js.
 //  * A leader who leaves first hands the team over or deletes it. Deleting takes the chat too and can't be undone.
 // Classic script, same global scope as the other js/ files. Others call it through guarded hooks (if(window.tmX)…). Prefix tm.
 
@@ -65,7 +65,7 @@ function _tmSet(rows){
   const was=TM.rows.map(t=>t.chat_id).sort().join();
   TM.rows=Array.isArray(rows)?rows:[];TM.loaded=true;TM.at=Date.now();
   tmProfile();
-  if(window.grActive&&grActive()){const on=tmIs(ncChatId());document.getElementById('chat-modal').classList.toggle('tm-chat',on);document.getElementById('chat-av').innerHTML=on?GR_ICON:GR_LOCK;} // joined just now, or gone
+  if(window.grActive&&grActive())document.getElementById('chat-av').innerHTML=tmIs(ncChatId())?GR_ICON:GR_LOCK; // joined just now, or gone
   if(_tmView())tmRender();
   if(window._ctView&&_ctView()&&CT.loaded)ctRender();
   if(was!==TM.rows.map(t=>t.chat_id).sort().join()){tabDirty('messages');if(document.getElementById('app-messages')?.classList.contains('active'))loadMessages();} // "Team, 3 people" in the list

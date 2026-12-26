@@ -34,7 +34,7 @@ var GR_LOCK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-w
 .gr-two .ct-pill{flex:1}
 .gr-name{width:100%;box-sizing:border-box;height:48px;margin:5px 0 16px;padding:0 14px;border-radius:12px;border:1.5px solid var(--border);background:var(--surface2);color:var(--text);font:700 16px 'Nunito',sans-serif}
 .gr-from{font-size:13px;font-weight:800;color:var(--lime);margin:0 0 2px;overflow-wrap:anywhere}
-#chat-modal.nc-chat.gr-chat:not(.tm-chat) #pn-btn,#chat-modal.gr-chat #chat-menu .destructive,#chat-modal.gr-chat #chat-menu .menu-divider,#chat-modal.gr-chat #nc-del,#chat-modal:not(.gr-chat) .gr-menu{display:none}`;
+#chat-modal.gr-chat #chat-menu .destructive,#chat-modal.gr-chat #chat-menu .menu-divider,#chat-modal.gr-chat #nc-del,#chat-modal:not(.gr-chat) .gr-menu{display:none}`;
   document.head.appendChild(s);
 })();
 

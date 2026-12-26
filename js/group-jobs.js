@@ -9,7 +9,7 @@
 //    agreed plan shares it, with one group at a time; a new time asks everyone again; a cancelled plan tells the group.
 //  * Each step is a group message of kind 'handshake' that names only the time, because not everyone in the group may be allowed to see
 //    the job. The card is drawn at the latest step (job.message_id). Never add details to those lines here.
-//  * The same card also shows jobs shared from a job chat with a team, and plans made there (job.team, job.plan, js/team-jobs.js). The helper typed everything on those.
+//  * The same card also shows jobs shared from a job chat with a team, and plans made in a group or team (job.team, job.plan, js/team-jobs.js). The helper typed everything on those.
 //  * The person being helped sees who is coming under their own plan card (plan.group, from chat_plans_in).
 // Classic script, same global scope as the other js/ files. Others call it through guarded hooks (if(window.gjX)…). Prefix gj.
 
