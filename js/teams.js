@@ -10,10 +10,12 @@
 //    'id', 'helper' (the leader's helper listing is off), 'leader' (hasn't agreed to be shown), 'people' (nobody else has). null: public.
 //  * Joining from a team invitation is also agreeing to be shown (team_respond). Someone who joined from an older app is in the chat,
 //    but isn't shown until they tap "Show me in the team".
+//  * Neighbours find a team on the profiles of the people in it (tmProfileSlot, tmCard), and a leader's pin has a people icon (tmPin).
+//    "Contact the team" is a normal job with the leader; the team's chat only gets a small line (team_request).
 //  * A leader who leaves first hands the team over or deletes it. Deleting takes the chat too and can't be undone.
 // Classic script, same global scope as the other js/ files. Others call it through guarded hooks (if(window.tmX)…). Prefix tm.
 
-var TM={on:false,owner:null,rows:[],loaded:false,at:0,seq:0};
+var TM={on:false,owner:null,rows:[],loaded:false,at:0,seq:0,leaders:new Set(),card:null};
 
 (function(){
   const s=document.createElement('style');
@@ -26,6 +28,12 @@ var TM={on:false,owner:null,rows:[],loaded:false,at:0,seq:0};
 .tm-box{margin:0 0 14px;padding:12px 14px;border:1.5px solid var(--border);border-radius:12px;background:var(--surface2);font-size:14.5px;font-weight:700;line-height:1.45}
 .tm-box.ok{border-color:var(--btn-a)}
 .tm-box .ct-pill{display:block;width:100%;margin-top:10px}
+.hsvc-prof .tm-row{width:100%;display:flex;align-items:center;gap:10px;min-height:46px;padding:8px 12px;color:var(--text);font:800 14.5px 'Nunito',sans-serif;text-align:left;cursor:pointer}
+.tm-row svg{width:20px;height:20px;flex:none;color:var(--lime)}
+.tm-row-n{flex:1;min-width:0;overflow-wrap:anywhere}
+.tm-row .ct-sub{flex:none}
+.tm-back{align-self:flex-start;min-height:32px}
+.tm-pin svg{display:block;width:20px;height:20px}
 .tm-work{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 14px;font-size:15px;font-weight:700}`;
   document.head.appendChild(s);
 })();
@@ -39,6 +47,7 @@ async function tmInit(){
   TM.on=!r.error&&r.data===true;
   if(!TM.on)return;
   if(window.ctBadge)ctBadge(); // the row in Messages says "Contacts, groups, teams"
+  tmLeaders();
   await tmLoad();
 }
 function _tmOn(){return TM.on&&!!sb&&!!me;}
@@ -59,7 +68,7 @@ async function tmLoad(){
   if(was!==TM.rows.map(t=>t.chat_id).sort().join()){tabDirty('messages');if(document.getElementById('app-messages')?.classList.contains('active'))loadMessages();} // "Team, 3 people" in the list
 }
 function tmStale(){if(Date.now()-TM.at>15000)tmLoad();}
-function tmReset(){TM.on=false;TM.owner=null;TM.rows=[];TM.loaded=false;TM.at=0;TM.seq++;tmProfile();_tmPut('');} // signed out (js/new-chats.js ncReset)
+function tmReset(){TM.on=false;TM.owner=null;TM.rows=[];TM.loaded=false;TM.at=0;TM.seq++;TM.leaders=new Set();TM.card=null;tmProfile();_tmPut('');} // signed out (js/new-chats.js ncReset)
 
 // ---------- Profile: "My Teams (3)" or "Create a team" ----------
 function _tmBtn(){
@@ -93,7 +102,7 @@ function tmRender(){
   _tmPut((_tmRows()||emptyState('👥','No teams yet','Work with people you know, and let neighbours find you together.'))
     +`<button type="button" class="btn-primary" onclick="tmNew()">${TM.rows.length?'Create another team':'Create a team'}</button><p class="ct-foot" style="margin-top:14px">Teams are public. Tap a team to open its chat. Tap the people there to add someone, change the team or leave.</p>`);
 }
-function tmChat(id){const t=_tmRow(id);if(t)ncOpen(id,{chat_id:id,kind:'group',name:t.name});}
+function tmChat(id){const t=_tmRow(id)||(TM.card&&TM.card.chat_id===id?TM.card:null);if(t)ncOpen(id,{chat_id:id,kind:'group',name:t.name});}
 
 // ---------- Contacts (js/contacts.js) ----------
 function tmContacts(){return _tmOn()&&TM.rows.length?`<div class="ct-sec"><h2 class="ct-h">Your teams, public</h2>${_tmRows()}</div>`:'';}
@@ -176,3 +185,61 @@ async function tmDelete(id){
   closeOv('ct-sheet');
   grDrop(id);toast('Team deleted');
 }
+
+// ---------- what neighbours see: teams on a profile, the team's page, Contact the team ----------
+// js/other-profile.js: a box under the fixed prices, filled in when the answer arrives. Empty when there's no public team.
+function tmProfileSlot(id){
+  if(!_tmOn())return'';
+  setTimeout(async()=>{
+    const r=await sb.rpc('teams_of',{p_profile:id}).then(x=>x,()=>({}));
+    const el=document.querySelector(`[data-tm-prof="${CSS.escape(id)}"]`),rows=Array.isArray(r.data)?r.data:[];
+    if(!el||!rows.length)return;
+    el.innerHTML=`<div class="lbl">Teams</div>`+rows.map(t=>`<button type="button" class="hsvc-row tm-row" onclick="tmCard('${escJs(t.chat_id)}','${escJs(id)}')">${GR_ICON}<span class="tm-row-n">${esc(t.name)}</span><span class="ct-sub">${t.leads?'Leader':'Member'} ›</span></button>`).join('');
+  },0);
+  return `<div class="hsvc-prof top" data-tm-prof="${esc(id)}"></div>`;
+}
+// The team's page, in the same sheet as a profile. from: whose profile it was opened from.
+async function tmCard(id,from){
+  const box=document.getElementById('op-content'),name=from?window._opName:'';
+  box.innerHTML=spin();
+  const share=document.getElementById('op-share-btn');if(share)share.style.display='none';
+  window._opShare=null;
+  const r=await sb.rpc('team_card',{p_chat:id}).then(x=>x,e=>({error:e}));
+  if(!box.querySelector('.spinner')||!document.getElementById('op-modal').classList.contains('open'))return; // closed, or another profile meanwhile
+  const back=from?`<button type="button" class="pf-edit tm-back" onclick="tmProfileOf('${escJs(from)}')">‹ ${esc(name||'Back')}</button>`:'';
+  if(r.error||!r.data){box.innerHTML=back+emptyState('👥',r.error?'Could not load this team':'This team isn\'t available right now',r.error?'Check your connection and try again':'');return;}
+  const t=TM.card=r.data,n=t.people.length;
+  box.innerHTML=`${back}<div class="op-hero">${grIcon('58px')}<div style="min-width:0"><div class="op-name">${esc(t.name)}</div><div class="ct-sub">${esc(t.work)}, ${_grCount(n)}</div></div></div>
+    <div>${t.people.map(p=>`<button type="button" class="pp-row" onclick="tmProfileOf('${escJs(p.id)}')">${avatarCircle(p.name,null,'44px','17px')}<span><span class="ct-nm">${esc(p.name)}</span><span class="ct-sub">${p.leader?'Leader, replies for the team':p.rating?'★ '+esc(p.rating):'No ratings yet'}</span></span>${idvChip(p.id,true)}</button>`).join('')}</div>
+    <div class="op-foot"><button type="button" class="op-foot-btn" id="tm-contact" onclick="${t.i_am_in?`closeOtherProfile();tmChat('${escJs(id)}')`:'tmContact(this)'}">${t.i_am_in?'Open team chat':'Contact the team'}</button></div>`;
+  box.scrollTop=0;
+  if(!t.i_am_in&&await contactFindOpenRequest(t.leader_id)&&TM.card===t){const b=document.getElementById('tm-contact');if(b)b.textContent='Contacted · 💬 Chat';} // my open request with the leader, same words as on a profile
+}
+// A profile opened from here: closing it still goes back to where the first one was opened
+function tmProfileOf(id){const p=_opParentModal;openOtherProfile(id);_opParentModal=p;}
+
+// A normal job with the leader (js/contact.js), then the small line in the team's chat. One open request per neighbour and helper,
+// so if I'm already talking to the leader, that chat opens.
+async function tmContact(btn){
+  const t=TM.card;if(!t||!sb||!me)return;
+  btn.disabled=true;
+  const now=await sb.rpc('team_card',{p_chat:t.chat_id}).then(x=>x,e=>({error:e})); // paused, deleted or handed over while this page was open?
+  const open=now.data?await contactFindOpenRequest(now.data.leader_id):null;
+  btn.disabled=false;
+  if(now.error)return toast('Check your connection and try again');
+  if(!now.data)return toast('This team isn\'t available right now');
+  if(open){tmAsked(t.chat_id,open);toast('You\'re already chatting with '+now.data.leader);return contactOpenExisting(open);}
+  openContactModal(now.data.leader_id,now.data.leader,false,{id:t.chat_id,name:now.data.name});
+}
+// The team's chat gets "New request for the team. Dana replies." The database decides whether it's due; if this fails, the job is still there.
+function tmAsked(team,task){return sb.rpc('team_request',{p_chat:team,p_task:task}).then(r=>{if(r.error)console.warn('team request',r.error.message);},()=>{});}
+
+// ---------- the map: a leader's pin has a people icon (js/map-pins.js) ----------
+async function tmLeaders(){
+  const who=TM.owner,r=await sb.rpc('team_leaders').then(x=>x,()=>({}));
+  if(who!==TM.owner||!_tmOn()||!Array.isArray(r.data))return;
+  const s=new Set(r.data),same=s.size===TM.leaders.size&&[...s].every(x=>TM.leaders.has(x));
+  TM.leaders=s;
+  if(!same)try{if(map&&(allHelpers||[]).length)renderMapPins();}catch(e){}
+}
+function tmPin(id){return TM.on&&TM.leaders.has(id)?`<span class="tm-pin" title="Leads a team">${GR_ICON}</span>`:'';}

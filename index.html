@@ -714,6 +714,8 @@ svg.star-off{fill:none;stroke:#4a4a4a}
 .op-share.sm{width:32px;height:32px}
 .op-scroll{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:20px 20px calc(var(--sab) + 28px);display:flex;flex-direction:column;gap:16px}
 .op-scroll>*{flex-shrink:0} /* long helper bios: don't squeeze (and clip) the stats/bio cards: let the sheet scroll */
+.op-foot{position:sticky;bottom:calc(-1*(var(--sab) + 28px));z-index:2;margin:auto -20px calc(-1*(var(--sab) + 28px));padding:12px 20px calc(var(--sab) + 16px);background:var(--surface);border-top:1px solid var(--border)}
+.op-foot-btn{width:100%;min-height:50px;padding:12px 16px;border:none;border-radius:var(--radius);background:linear-gradient(135deg,var(--btn-a),var(--btn-b));color:#fff;font:800 16px 'Nunito',sans-serif;cursor:pointer;overflow-wrap:anywhere}
 .op-hero{display:flex;align-items:center;gap:14px}
 .op-av{width:32px;height:32px;border-radius:50%;background:#5C8A6A;border:1.5px solid #fff;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:800;color:#fff;flex-shrink:0}
 /* ID verification badge */
@@ -1735,6 +1737,7 @@ body.theme-sage-dark .safety-tip{--tip-bg:#2A2110;--tip-bd:#5A4520;--tip-tx:#F0C
       <label class="form-lbl">Your message</label>
       <textarea class="form-ta" id="contact-msg" placeholder="Hi! I saw your profile and wanted to ask about…" style="min-height:100px"></textarea>
     </div>
+    <div class="ct-foot" id="contact-team-note" style="display:none;margin-bottom:12px"></div>
     <button class="btn-primary" onclick="submitContactHelper()">Send Message</button>
   </div>
 </div>
@@ -1925,11 +1928,11 @@ body.theme-sage-dark .safety-tip{--tip-bg:#2A2110;--tip-bd:#5A4520;--tip-tx:#F0C
 <script src="js/core-address.js?v=20261201d"></script>
 <script src="js/map.js?v=20261205a"></script>
 <script src="js/theme.js?v=20261205a"></script>
-<script src="js/contact.js?v=20261206a"></script>
+<script src="js/contact.js?v=20261225z"></script>
 <script src="js/find-helper.js?v=20261224b"></script>
 <script src="js/find-pro.js?v=20261201d"></script>
 <script src="js/location.js?v=20261212b"></script>
-<script src="js/map-pins.js?v=20261205a"></script>
+<script src="js/map-pins.js?v=20261225z"></script>
 <script src="js/listings.js?v=20261224b"></script>
 <script src="js/analytics.js?v=20261125a"></script>
 <script src="js/view-counter.js?v=20261126b"></script>
@@ -1938,7 +1941,7 @@ body.theme-sage-dark .safety-tip{--tip-bg:#2A2110;--tip-bd:#5A4520;--tip-tx:#F0C
 <script src="js/account-checks.js?v=20261211a"></script>
 <script src="js/home-base.js?v=20261212a"></script>
 <script src="js/report-block.js?v=20261224w"></script>
-<script src="js/other-profile.js?v=20261224b"></script>
+<script src="js/other-profile.js?v=20261225z"></script>
 <script src="js/navigation.js?v=20261206a"></script>
 <script src="js/landing.js?v=20261212b"></script>
 <script src="js/guest-map.js?v=20261212a"></script>
@@ -1964,7 +1967,7 @@ body.theme-sage-dark .safety-tip{--tip-bg:#2A2110;--tip-bd:#5A4520;--tip-tx:#F0C
 <script src="js/chat-photos.js?v=20261225v"></script>
 <script src="js/people-picker.js?v=20261225y"></script>
 <script src="js/groups.js?v=20261225y"></script>
-<script src="js/teams.js?v=20261225y"></script>
+<script src="js/teams.js?v=20261225z"></script>
 <script src="js/group-jobs.js?v=20261224z"></script>
 <script src="js/reactions.js?v=20261125a"></script>
 <script src="js/id-verification.js?v=20261223x"></script>
