@@ -1,0 +1,14 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "ca.yoodle.app",
+      "sha256_cert_fingerprints": [
+        "7F:94:DA:4D:A9:32:68:75:51:B5:2C:AD:10:9D:D4:D4:92:D5:EC:E2:6E:19:E8:9B:4A:2B:1A:5D:44:7E:9C:DB",
+        "13:4E:B6:7B:20:93:97:A4:B4:2C:72:7B:63:8D:10:3E:2B:EE:D7:30:D4:9F:3C:A1:1A:04:5C:32:88:55:C6:F0",
+        "3E:AB:55:8F:3C:CD:FB:4B:EF:AD:98:EE:40:C1:4C:EA:28:3C:23:D0:F4:0A:B8:B3:61:4D:D9:D3:D2:4D:6E:EB"
+      ]
+    }
+  }
+]
