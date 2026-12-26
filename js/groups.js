@@ -108,7 +108,7 @@ function grNewBtn(){return `<button type="button" class="ct-act" onclick="grNew(
 // Contacts: my groups, above the people. A tap opens the group's chat.
 function grContacts(){
   const g=window.NC&&NC.on?NC.rows.filter(c=>c.kind==='group'&&!(window.tmIs&&tmIs(c.chat_id))).sort((a,b)=>String(a.name).localeCompare(String(b.name))):[];
-  return g.length?`<div class="ct-sec"><h2 class="ct-h">${window._tmOn&&_tmOn()?'Your groups, private':'Your groups'}</h2>`+g.map(c=>`<div class="ct-row"><button type="button" class="ct-who" onclick="ncOpen('${escJs(c.chat_id)}')">${grIcon('40px')}<span><span class="ct-nm">${esc(c.name)}</span><span class="ct-sub">${_grCount(c.members)}</span></span></button></div>`).join('')+'</div>':'';
+  return g.length?`<div class="ct-sec"><h2 class="ct-h">${window._tmOn&&_tmOn()?'Your groups, private':'Your groups'}</h2>`+g.map(c=>`<div class="ct-row"><button type="button" class="ct-who" onclick="ncOpen('${escJs(c.chat_id)}')">${grIcon('40px')}<span><span class="ct-nm">${esc(c.name)}</span><span class="ct-sub">${_grCount(c.members)}</span></span><span class="tm-go" aria-hidden="true">›</span></button></div>`).join('')+'</div>':'';
 }
 function grNew(){ // js/people-picker.js: who, then the name
   const rows=CT.rows.filter(r=>r.state==='contact');
