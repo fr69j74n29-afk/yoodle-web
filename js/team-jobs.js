@@ -1,4 +1,4 @@
-// Share a job from a job chat with a team (Yoodle Connect, Milestone 5; 25 Dec 2026).
+// Share a job from a job chat with a team, and Plan in the team's chat (Yoodle Connect, Milestone 5; 25 and 26 Dec 2026).
 //
 // How it fits in:
 //  * The job stays between the neighbour and the helper. The team sees only what the helper types in this form: what, when, and if they
@@ -43,32 +43,58 @@ function _tjDraw(){
 function tjOpen(chat){ncOpen(chat,{chat_id:chat,kind:'group',name:TJ.job?TJ.job.name:'Team'});}
 
 // ---------- the form ----------
+function _tjFields(what){ // what, when, where and price: the same for a shared job and a plan
+  const d=new Date();d.setDate(d.getDate()+1);
+  const last=new Date();last.setDate(last.getDate()+364);
+  const f=(l,i,a)=>`<div><label class="l" for="${i}">${l}</label><input id="${i}" ${a}></div>`;
+  return f('What','tj-title',`maxlength="120" autocomplete="off" placeholder="${what}"`)
+    +`<div class="pn-grid">${f('Date','tj-date',`type="date" min="${_pnDay(new Date())}" max="${_pnDay(last)}" value="${_pnDay(d)}"`)}${f('Time','tj-time','type="time" value="10:00"')}</div>`
+    +f('Address (optional)','tj-address','maxlength="300" autocomplete="off"')
+    +f('Price in $ (optional)','tj-price','inputmode="decimal" autocomplete="off" placeholder="80"');
+}
+// What was typed, or null after saying what's missing
+function _tjRead(what){
+  const v=i=>document.getElementById(i).value.trim();
+  if(!v('tj-title')){document.getElementById('tj-title').focus();toast(`Say what the ${what} is`);return null;}
+  if(!v('tj-date')||!v('tj-time')){toast('Pick a date and time');return null;}
+  return{title:v('tj-title'),date:v('tj-date'),time:v('tj-time'),tz:_pnTz(),address:v('tj-address'),price:v('tj-price').replace(/^\$\s*/,'').replace(',','.')};
+}
 function tjForm(){
   const t=TJ.task;if(!t)return;
   const teams=TM.rows.filter(x=>x.people>1),title=document.getElementById('chat-title').textContent,asked=/^Team request to (.*)$/.exec(title); // js/contact.js
-  const at=Math.max(0,teams.findIndex(x=>asked&&x.name===asked[1])),d=new Date();d.setDate(d.getDate()+1);
-  const last=new Date();last.setDate(last.getDate()+364);
-  const f=(l,i,a)=>`<div><label class="l" for="${i}">${l}</label><input id="${i}" ${a}></div>`;
+  const at=Math.max(0,teams.findIndex(x=>asked&&x.name===asked[1]));
   cnSheet('Share this job with a team',`<div class="modal-title" style="margin-bottom:0">Share this job with a team</div>
     <form class="pn-f" id="tj-form" onsubmit="event.preventDefault();tjShare()">
-    <div role="radiogroup" aria-label="Team">${teams.map((x,i)=>`<label class="gj-pick">${grIcon('36px')}<span><span class="ct-nm">${esc(x.name)}</span><span class="ct-sub">${_grCount(x.people)}</span></span><input type="radio" name="tj-g" value="${esc(x.chat_id)}"${i===at?' checked':''}></label>`).join('')}</div>
-    ${f('What','tj-title',`maxlength="120" autocomplete="off" placeholder="Clear driveway and walkway"`)}
-    <div class="pn-grid">${f('Date','tj-date',`type="date" min="${_pnDay(new Date())}" max="${_pnDay(last)}" value="${_pnDay(d)}"`)}${f('Time','tj-time','type="time" value="10:00"')}</div>
-    ${f('Address (optional)','tj-address','maxlength="300" autocomplete="off"')}
-    ${f('Price in $ (optional)','tj-price','inputmode="decimal" autocomplete="off" placeholder="80"')}
+    <div role="radiogroup" aria-label="Team">${teams.map((x,i)=>`<label class="gj-pick">${grIcon('36px',true)}<span><span class="ct-nm">${esc(x.name)}</span><span class="ct-sub">${_grCount(x.people)}</span></span><input type="radio" name="tj-g" value="${esc(x.chat_id)}"${i===at?' checked':''}></label>`).join('')}</div>
+    ${_tjFields('Clear driveway and walkway')}
     <p class="pn-hint" style="margin:0">The team sees only what you write here, never this chat. ${esc(activeChatOtherName)} sees the names of the people who are coming. It closes by itself after the day.</p>
     <button class="btn-primary" id="tj-go">Share with the team</button></form>`);
 }
 async function tjShare(){
-  const v=i=>document.getElementById(i).value.trim(),t=TJ.task,g=document.querySelector('#tj-form input[name=tj-g]:checked');
-  if(!t||!g)return;
-  if(!v('tj-title')){document.getElementById('tj-title').focus();return toast('Say what the job is');}
-  if(!v('tj-date')||!v('tj-time'))return toast('Pick a date and time');
-  const price=v('tj-price').replace(/^\$\s*/,'').replace(',','.');
-  const r=await _grCall('team_job_share',{p_task:t.id,p_chat:g.value,p:{title:v('tj-title'),date:v('tj-date'),time:v('tj-time'),tz:_pnTz(),address:v('tj-address'),price}},document.getElementById('tj-go'));
+  const t=TJ.task,g=document.querySelector('#tj-form input[name=tj-g]:checked'),p=t&&g&&_tjRead('job');
+  if(!p)return;
+  const r=await _grCall('team_job_share',{p_task:t.id,p_chat:g.value,p},document.getElementById('tj-go'));
   if(!r)return;
   closeOv('ct-sheet');
   const x=_tmRow(g.value);toast('Shared with '+(x?x.name:'the team'));
   tabDirty('messages');
   if(TJ.task===t)tjChat(t);
+}
+
+// ---------- Plan in the team's chat (Roman, 26 Dec 2026) ----------
+// + menu (js/plans.js pnForm). Anyone in the team can make one. Same card and answers as a shared job, but no job behind it (job.plan).
+function tjPlan(){
+  const t=grActive()&&_tmRow(ncChatId());if(!t)return;
+  cnSheet('Plan something',`<div class="modal-title" style="margin-bottom:0">Plan something</div><div class="ct-sub">With ${esc(t.name)}</div>
+    <form class="pn-f" id="tj-form" onsubmit="event.preventDefault();tjPlanGo('${escJs(t.chat_id)}')">
+    ${_tjFields('Clear three driveways')}
+    <p class="pn-hint" style="margin:0">Only the team sees it, and everyone can say if they’re in. It closes by itself after the day.</p>
+    <button class="btn-primary" id="tj-go">Send to the team</button></form>`);
+}
+async function tjPlanGo(chat){
+  const p=_tjRead('plan');if(!p)return;
+  if(!await _grCall('team_job_share',{p_task:null,p_chat:chat,p},document.getElementById('tj-go')))return;
+  closeOv('ct-sheet');toast('🤝 Sent to the team');
+  tabDirty('messages');
+  if(ncChatId()===chat)ncLoad(true);
 }

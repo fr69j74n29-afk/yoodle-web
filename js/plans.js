@@ -180,6 +180,7 @@ function _pnAnswer(p,w,no){
 // ---------- the form ----------
 // no id: a new plan. With id: "Change" (mine, not answered yet), "Suggest a change" or "Change the plan".
 function pnForm(id){
+  if(window.tjPlan&&window.grActive&&grActive())return tjPlan(); // a team's chat (js/team-jobs.js)
   if(!ncActive())return;
   const p=id?_pnPlan(id):null,v=p?(p.waiting||p.agreed):null;
   if(id&&!v)return;
