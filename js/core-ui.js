@@ -12,6 +12,19 @@ function openOv(id){document.getElementById(id)?.classList.add('open');}
 function closeOv(id){document.getElementById(id)?.classList.remove('open');}
 function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2800);}
 function spin(){return'<div class="loading"><div class="spinner"></div></div>';}
+// Long text (26 Dec 2026, Roman): n lines, then "More". The button is only there when something is cut off. The text goes in with textContent
+// before this is called; in a card that isn't open yet, the observer looks again as soon as it is. Styles: .clip in index.html.
+function clipText(el,n){
+  let b=el.nextElementSibling;
+  if(!b||!b.classList.contains('clip-b')){
+    b=document.createElement('button');b.type='button';b.className='clip-b';el.after(b);
+    b.onclick=()=>{const o=el.classList.toggle('open');b.textContent=o?'Less':'More';b.setAttribute('aria-expanded',String(o));if(!o)el.scrollIntoView({block:'nearest'});};
+    el._fit=()=>{if(!el.classList.contains('open'))b.hidden=el.scrollHeight<=el.clientHeight+1;};
+    if(window.ResizeObserver)new ResizeObserver(el._fit).observe(el);
+  }
+  el.classList.add('clip');el.classList.remove('open');el.style.setProperty('--n',n);
+  b.textContent='More';b.setAttribute('aria-expanded','false');el._fit();
+}
 function emptyState(ico,t,d){return`<div class="empty"><div class="empty-ico">${ico}</div><div class="empty-t">${t}</div><div class="empty-d">${d}</div></div>`;}
 function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
 // For a value inside a quoted JS string in an inline handler: onclick="f('${escJs(name)}')". esc() alone isn't enough there (O'Brien ends the string).
