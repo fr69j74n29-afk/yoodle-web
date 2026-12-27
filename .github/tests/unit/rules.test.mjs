@@ -46,9 +46,9 @@ test('community and agency jobs are recognised; pay and company text', () => {
   assert.equal(yd.isAgencyJob({ url: 'https://x' }), true);
   assert.equal(yd.isAgencyJob({ type: 'task' }), false);
   assert.equal(yd.agencyPay({ price: 22 }), '$22/hr');
-  assert.equal(yd.agencyPay({ price: null }), 'Ask');
+  assert.equal(yd.agencyPay({ price: null }), 'See details');
   assert.equal(yd.jobPay({ price: 40 }), '$40');
-  for (const price of [null, undefined, 0, '0']) assert.equal(yd.jobPay({ price, type: 'partner_role' }), 'Ask');
+  for (const price of [null, undefined, 0, '0']) assert.equal(yd.jobPay({ price, type: 'partner_role' }), 'See details');
   assert.equal(yd.communityCompany({ description: 'Acme Movers · Etobicoke\nWe need help' }), 'Acme Movers');
   assert.equal(yd.communityCompany({ description: '' }), 'the employer');
   assert.equal(yd.communityCompany({ description: 'x'.repeat(101) }), 'the employer', 'a long first line isn\'t a company name');

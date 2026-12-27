@@ -68,7 +68,7 @@ function guestDrawPins(targetMap,rows){
 // Guest tiles: same markup and classes as the member tiles (list-card for jobs, list-tile for helpers), without names or links.
 function _gmJobTile(r){
   const agency=r.kind==='job_listing', color=agency?GM_AGENCY:GM_JOB;
-  const pay=+r.price>0?`$${r.price}${agency?'/hr':''}`:'Ask';
+  const pay=+r.price>0?`$${r.price}${agency?'/hr':''}`:'See details';
   const poster=r.poster_label||'Neighbour';
   return `<div class="list-card" style="--jc:${color}" onclick="guestOpenActions()">
     <div class="lc-top"><span class="lc-title">${esc(r.title||'')}</span><div style="display:flex;align-items:center;gap:4px;flex-shrink:0"><span class="lc-budget">${esc(pay)}</span></div></div>
