@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Yoodle</string>
+    <string name="title_activity_main">Yoodle</string>
+    <string name="package_name">ca.yoodle.app</string>
+    <string name="custom_url_scheme">ca.yoodle.app</string>
+</resources>

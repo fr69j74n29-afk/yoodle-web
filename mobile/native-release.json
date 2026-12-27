@@ -1,5 +1,5 @@
 {
-  "native": "1.1",
+  "native": "1.2",
   "plugins": {
     "@capacitor/android": "8.6.2",
     "@capacitor/app": "8.1.2",
