@@ -60,6 +60,7 @@ async function openChat(taskId,title,otherName,posterId,otherId,otherRating,conv
   if(!task||!cur())return;
   // "Yoodle team" thread: no job buttons; the member can hide it
   if(task.type==='admin_note'){
+    if(task.poster_id===pid&&window.cpTeam)cpTeam(); // a message from the Yoodle team: we can send photos before they answer (js/chat-photos.js)
     if(task.doer_id===pid&&task.status==='claimed'){
       actionsEl.innerHTML=`<button onclick="hideTeamThread()" style="flex:1;padding:10px;border-radius:var(--radius-sm);background:transparent;border:1.5px solid var(--border);color:var(--muted);font-family:'Nunito',sans-serif;font-size:14px;font-weight:800;cursor:pointer">Hide this chat</button>`;
       actionsEl.style.display='flex';
