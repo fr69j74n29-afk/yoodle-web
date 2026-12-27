@@ -8,6 +8,7 @@ function isHelperContact(task){
 
 let contactHelperId=null;
 let contactHelperName='';
+let contactTeam=null; // {id,name}: asking a team (js/teams.js); the request itself is with its leader
 let contactIsPro=false; // contacting a Yoodle Pro → anchor the request at the pro listing
 
 // Contact limits (28 Nov 2026): one open help request per helper. If I already have one with this
@@ -38,7 +39,7 @@ function contactLimitText(err){
   return `Daily limit reached (${cap} helpers). Try again after ${when}`+(when.endsWith('.')?'':'.'); // en-CA times already end in "p.m."
 }
 
-async function openContactModal(helperId, helperName, isPro){
+async function openContactModal(helperId, helperName, isPro, team){
   if(!sb||!me)return toast('Sign in to contact helpers');
   if(helperId===me.id||helperId===myProfileId)return toast("That's you!");
   const openId=await contactFindOpenRequest(helperId);
@@ -46,7 +47,9 @@ async function openContactModal(helperId, helperName, isPro){
   contactIsPro=!!isPro;
   contactHelperId=helperId;
   contactHelperName=helperName;
-  document.getElementById('contact-helper-name').textContent=helperName;
+  contactTeam=team||null;
+  document.getElementById('contact-helper-name').textContent=team?team.name:helperName;
+  const foot=document.getElementById('contact-team-note');foot.textContent=team?`${helperName} leads this team and replies to you.`:'';foot.style.display=team?'':'none';
   document.getElementById('contact-msg').value='';
   openOv('contact-modal');
   closeOv('op-modal');
@@ -60,7 +63,7 @@ async function submitContactHelper(){
   // Outside links are refused when the message is sent (guard_message, 6 Dec 2026): check first, so no request is created without its message
   if(hasOutsideLink(msg))return toast('❌ Messages can only include links to yoodle.ca.');
   btn.disabled=true;btn.textContent='Sending…';
-  const pid=myProfileId||me.id;
+  const pid=myProfileId||me.id,team=contactTeam;
 
   // get my name + helper's location for the task anchor
   const [{data:myProf},{data:helperProf0}]=await Promise.all([
@@ -76,7 +79,7 @@ async function submitContactHelper(){
   const{data:task,error:taskErr}=await sb.from('tasks').insert({
     poster_id:pid,
     doer_id:contactHelperId,
-    title:(contactIsPro?'Job request to ':'Help request to ')+contactHelperName,
+    title:team?'Team request to '+team.name:(contactIsPro?'Job request to ':'Help request to ')+contactHelperName,
     description:msg,
     price:0,
     category:'Other',
@@ -115,6 +118,7 @@ async function submitContactHelper(){
   closeOv('contact-modal');
   btn.disabled=false;btn.textContent='Send Message';
   if(msgErr){toast('❌ '+msgErr.message);loadMessages();loadMyJobs();return;} // the chat exists but the message wasn't sent: don't say it was
-  toast('✅ Message sent to '+contactHelperName+'!');
+  if(team&&window.tmAsked)tmAsked(team.id,task.id); // the small line in the team's chat
+  toast('✅ Message sent to '+(team?team.name:contactHelperName)+'!');
   loadMessages();loadMyJobs();
 }

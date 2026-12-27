@@ -9,6 +9,12 @@ function toggleBrowseMode(){
   nav('browse');
 }
 
+// Everything that lies over the page: cards, a profile, the invite card, "You're live". A tapped notification used to open
+// its chat or job underneath them (26 Dec 2026).
+function closeCards(){
+  document.querySelectorAll('.modal-ov.open,.op-ov.open,.ref-modal.open,.live-ov.open,.del-ov.open').forEach(m=>m.classList.remove('open'));
+  try{_opParentModal=null;}catch(e){} // closing the profile no longer brings back the card it was opened from
+}
 function nav(view) {
   // App guest mode (Step 6): only the map; the + opens Post a job · Find me work · Sign in (js/guest-map.js)
   if(window._appGuest){if(view==='post'&&window.guestOpenActions)guestOpenActions();return;}
@@ -40,7 +46,7 @@ function nav(view) {
   if(typeof closeViewPanel==='function')closeViewPanel();
 
   // close any open modals when navigating
-  document.querySelectorAll('.modal-ov.open').forEach(m=>m.classList.remove('open'));
+  closeCards();
   if(view==='map'||(view==='browse'&&browseMode==='map')){setTimeout(()=>{
     if(!map)return; // no WebGL → no map
     // Snapshot position before invalidateSize (which can fire moveend and corrupt coords)

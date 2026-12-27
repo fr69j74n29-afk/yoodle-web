@@ -81,7 +81,7 @@ function _gmJobTile(r){
 }
 function _gmHelperTile(r){
   const cats=(r.categories||[]).slice(0,4).map(c=>`<span style="font-size:11.5px;font-weight:800;color:var(--purple);background:rgba(92,138,106,.08);border:1px solid rgba(92,138,106,.18);border-radius:100px;padding:2px 8px;white-space:nowrap">${esc(c)}</span>`).join('');
-  const rate=r.rate_type==='free'||!r.price?'Free':`$${r.price}${r.rate_type==='hourly'?'/hr':r.rate_type==='daily'?'/day':' flat'}`;
+  const rate=rateText(r.rate_type,r.price,true); // js/core-ui.js
   const name=r.title||'Helper';
   return `<div class="list-tile" onclick="guestOpenActions()" style="background:var(--surface);border-radius:var(--radius-sm);padding:14px 16px;border:1.5px solid var(--border);display:flex;flex-direction:column;gap:8px;cursor:pointer">
     <div style="display:flex;align-items:center;gap:12px">

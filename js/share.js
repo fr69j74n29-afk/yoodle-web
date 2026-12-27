@@ -24,7 +24,7 @@ function openLiveScreen(d){
   logShare('shown');
   liveShareData=d;
   document.getElementById('live-area').textContent=helperShareArea(d.address);
-  document.getElementById('live-rate').textContent=d.rateType==='free'||!d.rate?'🤝 Free':`💰 $${d.rate}${d.rateType==='hourly'?' / hour':d.rateType==='daily'?' / day':' flat'}`;
+  document.getElementById('live-rate').textContent=(d.rateType==='volunteer'?'🤝 ':'💰 ')+rateText(d.rateType,d.rate,true);
   document.getElementById('live-chips').innerHTML=(d.categories||[]).map(c=>`<span class="live-chip">${esc(c)}</span>`).join('');
   document.getElementById('live-share-label').textContent=navigator.share?"Tell friends you're on Yoodle":'Copy your page link';
   openOv('live-ov');
@@ -55,7 +55,12 @@ async function shareMyHelperPage(d){
 }
 
 // ── SHARE ANOTHER HELPER'S PAGE (profile sheet header) ──
-async function shareOtherHelperPage(){
+function shareOtherHelperPage(){
+  const d=window._opShare;if(!d)return;
+  const sub=d.pro?d.pro.business||(d.pro.trades||[]).map(k=>proTrade(k).label).join(', '):[(d.categories||[]).slice(0,3).join(', '),helperShareArea(d.address||'').replace(/^my area$/,'')].filter(Boolean).join(', ');
+  if(!(window.svShare&&svShare('helper',{id:d.id,name:window._opName,sub,pro:!!d.pro},shareOtherHelperOut)))shareOtherHelperOut(); // the Share card (js/saved.js)
+}
+async function shareOtherHelperOut(){
   const d=window._opShare;
   if(!d)return;
   let url,text;

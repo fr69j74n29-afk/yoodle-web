@@ -12,6 +12,32 @@ function openOv(id){document.getElementById(id)?.classList.add('open');}
 function closeOv(id){document.getElementById(id)?.classList.remove('open');}
 function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2800);}
 function spin(){return'<div class="loading"><div class="spinner"></div></div>';}
+// A helper's rate, the same everywhere (26 Dec 2026, Roman). Volunteer only when they chose it. 'free' was the old form's starting point, so it
+// reads "Ask for price", like a missing price; older apps can still save it.
+function rateText(type,rate,short){
+  if(type==='volunteer')return'Volunteer';
+  if(type==='ask'||type==='free'||!(+rate>0))return'Ask for price';
+  return `$${rate}`+(type==='hourly'?(short?'/hr':' / hour'):type==='daily'?(short?'/day':' / day'):short?' flat':' flat rate');
+}
+// A help request is saved as "Help request to Dana" (js/contact.js). Dana herself reads "Help request from Mike" (Roman, 26 Dec 2026).
+// Team requests keep the team's name for everyone. poster: who sent it, other: the name of the person I'm talking to.
+function askTitle(title,poster,other){
+  const m=/^(Help|Job) request to ./.exec(title||'');
+  return m&&other&&me&&poster!==me.id&&poster!==myProfileId?`${m[1]} request from ${other}`:title;
+}
+// Long text (26 Dec 2026, Roman): n lines, then "More". The button is only there when something is cut off. The text goes in with textContent
+// before this is called; in a card that isn't open yet, the observer looks again as soon as it is. Styles: .clip in index.html.
+function clipText(el,n){
+  let b=el.nextElementSibling;
+  if(!b||!b.classList.contains('clip-b')){
+    b=document.createElement('button');b.type='button';b.className='clip-b';el.after(b);
+    b.onclick=()=>{const o=el.classList.toggle('open');b.textContent=o?'Less':'More';b.setAttribute('aria-expanded',String(o));if(!o)el.scrollIntoView({block:'nearest'});};
+    el._fit=()=>{if(!el.classList.contains('open'))b.hidden=el.scrollHeight<=el.clientHeight+1;};
+    if(window.ResizeObserver)new ResizeObserver(el._fit).observe(el);
+  }
+  el.classList.add('clip');el.classList.remove('open');el.style.setProperty('--n',n);
+  b.textContent='More';b.setAttribute('aria-expanded','false');el._fit();
+}
 function emptyState(ico,t,d){return`<div class="empty"><div class="empty-ico">${ico}</div><div class="empty-t">${t}</div><div class="empty-d">${d}</div></div>`;}
 function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
 // For a value inside a quoted JS string in an inline handler: onclick="f('${escJs(name)}')". esc() alone isn't enough there (O'Brien ends the string).

@@ -1258,6 +1258,7 @@ body::before {
     <div id="lazy-reports" style="display:none">
     <div class="activity-tabs">
       <button class="activity-tab active" onclick="switchReportTab(this,'open')">🚩 Open <span id="rep-open-count" style="opacity:.8"></span></button>
+      <button class="activity-tab" onclick="switchReportTab(this,'photos')">📷 Photos <span id="rep-photo-count" style="opacity:.8"></span></button>
       <button class="activity-tab" onclick="switchReportTab(this,'all')">📋 All</button>
     </div>
     <div id="reports-list" class="activity-panel" style="margin-bottom:28px"></div>
@@ -1906,19 +1907,32 @@ function switchReportTab(btn, tab) {
   reportTab = tab;
   loadReports();
 }
+// Reported photos (26 Dec 2026): supabase/migrations/20261226_001_photo_reports.sql. {report id: {path, sent_at, removed, has_file}}
+let _repPhotos = {}, _repUrls = [];
 async function loadReports() {
   const el = document.getElementById('reports-list');
   if (!el) return;
   el.innerHTML = '<div style="text-align:center;padding:16px;color:var(--muted)"><div class="loader-ring" style="margin:0 auto"></div></div>';
-  const [{ data, error }, { data: openRows }] = await Promise.all([
-    sb.rpc('admin_list_reports', { p_status: reportTab }),
+  const photosTab = reportTab === 'photos', forTab = reportTab;
+  let [{ data, error }, { data: openRows }] = await Promise.all([
+    sb.rpc('admin_list_reports', { p_status: reportTab }),   // 'photos': reports about a photo, open ones first
     sb.rpc('admin_list_reports', { p_status: 'open' })
   ]);
   const cnt = document.getElementById('rep-open-count');
   if (cnt) cnt.textContent = openRows ? openRows.length : '';
+  const ids = [...new Set([...(data || []), ...(openRows || [])].map(r => r.id))];
+  const ph = ids.length ? await sb.rpc('admin_reported_photos', { p_reports: ids }) : { data: [] };
+  if (forTab !== reportTab) return;   // another tab was tapped meanwhile
+  _repUrls.forEach(u => URL.revokeObjectURL(u)); _repUrls = [];
+  _repPhotos = Object.fromEntries((ph.data || []).map(p => [p.report_id, p]));
+  const pcnt = document.getElementById('rep-photo-count');
+  if (pcnt) pcnt.textContent = (openRows || []).filter(r => _repPhotos[r.id]).length || '';
+  if (photosTab && ph.error) error = error || ph.error;
   if (error) { el.innerHTML = `<div style="padding:14px 0;color:var(--muted);font-size:13px">Could not load reports: ${esc(error.message)}</div>`; return; }
-  if (!data || !data.length) { el.innerHTML = `<div style="padding:14px 0;color:var(--muted);font-size:13px">${reportTab === 'open' ? 'No open reports. 🎉' : 'No reports yet.'}</div>`; return; }
-  el.innerHTML = data.map(r => {
+  if (!data || !data.length) { el.innerHTML = `<div style="padding:14px 0;color:var(--muted);font-size:13px">${reportTab === 'open' ? 'No open reports. 🎉' : photosTab ? 'No reported photos.' : 'No reports yet.'}</div>`; return; }
+  // Without this, a photo report would look like an ordinary one and could be closed unseen
+  const warn = ph.error ? `<div style="margin-bottom:10px;padding:10px 12px;border-radius:8px;background:rgba(236,72,153,.12);color:var(--pink);font-size:13px;font-weight:700">⚠️ Could not load reported photos (${esc(ph.error.message)}). A report below may be about a photo: reload before you close it.</div>` : '';
+  el.innerHTML = warn + data.map(r => {
     const ageH = (Date.now() - new Date(r.created_at).getTime()) / 3600000;
     const overdue = r.status === 'open' && ageH >= 20;
     const msgs = (r.recent_messages || []).map(m => `<div style="font-size:12.5px;line-height:1.5;padding:4px 0;${m.from_reported ? 'color:var(--text)' : 'color:var(--muted)'}"><b>${esc(m.sender_name || '?')}:</b> ${esc(m.body || '')} <span style="font-family:var(--mono);font-size:10px;opacity:.6">${esc(timeAgo(m.created_at))}</span></div>`).join('');
@@ -1938,19 +1952,55 @@ async function loadReports() {
         ${r.details ? `<div style="margin-top:6px;color:var(--text)">“${esc(r.details)}”</div>` : ''}
         ${r.admin_note ? `<div style="margin-top:6px"><b style="color:var(--text)">Note:</b> ${esc(r.admin_note)}</div>` : ''}
       </div>
+      ${reportedPhotoHtml(r)}
+      ${r.reported_id && r.reporter_id ? '' : `<div style="margin-top:8px;font-size:12.5px;line-height:1.5;color:var(--yellow)">${!r.reported_id && !r.reporter_id ? 'Both people have' : !r.reported_id ? 'The reported person has' : 'The person who reported this has'} deleted their account. Closing this report deletes it and the photo for good.</div>`}
       ${msgs ? `<details style="margin-top:8px"><summary style="cursor:pointer;font-size:12px;color:var(--teal);font-weight:700">Recent messages (${r.recent_messages.length})</summary><div style="margin-top:6px;padding:8px 10px;background:var(--surface2);border-radius:8px">${msgs}</div></details>` : ''}
       <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px">
         ${r.status === 'open'
           ? `<button class="btn-out" style="margin:0" onclick="resolveReport('${r.id}','resolved')">✓ Resolve</button>
              <button class="btn-out" style="margin:0" onclick="resolveReport('${r.id}','dismissed')">Dismiss</button>`
           : `<button class="btn-out" style="margin:0" onclick="resolveReport('${r.id}','open')">Reopen</button>`}
+        ${_repPhotos[r.id] && !_repPhotos[r.id].removed ? `<button class="btn-out" style="margin:0;color:var(--pink);border-color:rgba(236,72,153,.4)" onclick="removeReportedPhoto('${r.id}')">Remove photo</button>` : ''}
         ${taskLive ? `<button class="btn-out" style="margin:0" onclick="removeReportedTask('${r.task_id}')">Remove job</button>` : ''}
-        ${protectedIds.has(r.reported_id) ? '' : r.reported_suspended
+        ${!r.reported_id || protectedIds.has(r.reported_id) ? '' : r.reported_suspended
           ? `<button class="btn-out" style="margin:0" onclick="suspendUser('${r.reported_id}',false)">Unsuspend user</button>`
           : `<button class="btn-out" style="margin:0;color:var(--pink);border-color:rgba(236,72,153,.4)" onclick="suspendUser('${r.reported_id}',true)">Suspend user</button>`}
       </div>
     </div>`;
   }).join('');
+}
+// The reported photo on its card. Not shown until asked: it may be upsetting.
+function reportedPhotoHtml(r) {
+  const p = _repPhotos[r.id]; if (!p) return '';
+  const when = p.sent_at ? ' · sent ' + esc(timeAgo(p.sent_at)) : '';
+  return `<div style="margin-top:10px;padding:10px 12px;background:var(--surface2);border-radius:8px;font-size:12.5px;line-height:1.5;color:var(--muted)">
+    <b style="color:var(--text)">📷 Reported photo</b>${when}${p.removed ? ' · <span style="color:var(--lime);font-weight:800">NO LONGER IN THE CHAT</span>' : ''}
+    ${p.has_file ? `<div style="margin-top:8px"><button class="btn-out" style="margin:0" onclick="showReportedPhoto(this,'${r.id}')">Show photo</button></div>
+    <div style="margin-top:8px">${r.status === 'open' ? 'Kept until this report is closed.' : 'This report is closed, so the file goes with the next cleanup.'} If it may show a child being abused, don’t copy or share it, and keep the report open until the police or Cybertip.ca have been told.</div>` : '<div style="margin-top:4px">The file has been deleted.</div>'}
+  </div>`;
+}
+async function showReportedPhoto(btn, id) {
+  const p = _repPhotos[id]; if (!p) return;
+  btn.disabled = true; btn.textContent = 'Loading…';
+  let r; try { r = await sb.storage.from('chat-photos').download(p.path); } catch (e) { r = { error: e }; }
+  if (!btn.isConnected) return;
+  if (r.error || !r.data) { btn.disabled = false; btn.textContent = 'Could not load. Try again'; return; }
+  const img = new Image(), url = URL.createObjectURL(new Blob([r.data], { type: 'image/jpeg' }));   // always as a picture
+  _repUrls.push(url);
+  img.src = url; img.alt = 'Reported photo'; img.style.cssText = 'display:block;max-width:100%;max-height:420px;border-radius:8px';
+  btn.replaceWith(img);
+}
+async function removeReportedPhoto(id) {
+  const ok = await adminConfirm({
+    title: 'Remove this photo?',
+    body: 'It disappears from the chat <b>for everyone</b>; the chat says “Photo deleted”. This can’t be undone.<br>You can still see it here until every report about it is closed. Then the file is deleted.',
+    word: 'REMOVE', button: 'Remove photo'
+  });
+  if (!ok) return;
+  const { error } = await sb.rpc('admin_remove_photo', { p_report: id });
+  if (error) return alert('Error: ' + error.message);
+  adminToast('Photo removed from the chat');
+  loadReports();
 }
 // ── SAFETY STEP: type-to-confirm sheet. Resolves {reason} on confirm, null on Go back / ✕ / outside tap / Esc ──
 var _acResolve = null, _acOpts = null;
@@ -3305,6 +3355,8 @@ const KS_INFO = {
   ready_to_work: { name: 'Ready to work', on: 'On.', off: 'Off.' },
   new_chats: { name: 'New chats', on: 'On: contacts can message each other without a job.', off: 'Off: only test accounts can use the new chats. Nothing is deleted.',
                warn: 'Turn this on only when the new chats are on yoodle.ca and in the app.' },
+  teams: { name: 'Teams', on: 'On: members can create teams, and neighbours can find and contact them.', off: 'Off: only test accounts and admins see teams. Nothing is deleted.',
+           warn: 'Turn this on only after the lawyer check, when teams are on yoodle.ca and in the app.' },
   chat_photos: { name: 'Photos in chats', on: 'On: members can send and open photos in chats.', off: 'Off: only admins can send or open photos.',
                  warn: 'Turn this on only when most phones have app update 1.1.10. Older ones show a photo only as "📷 Photo".' }
 };

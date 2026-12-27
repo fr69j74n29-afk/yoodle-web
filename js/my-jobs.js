@@ -7,6 +7,7 @@ async function loadMyJobs(){
   const g=document.getElementById('my-grid');
   if(!sb||!me){g._tabHtml=null;g.innerHTML=emptyState('🔌','Connect Supabase','Add credentials to see your jobs');return;}
   const pid=myProfileId||me.id;
+  if(window.svLoad)svLoad(); // the Saved list above (js/saved.js)
   tabBegin('myjobs',g); // last list stays on screen while this reloads (js/core-state.js)
   const lid=tabCache.myjobs.seq;
   const expSince=new Date(Date.now()-30*24*60*60*1000).toISOString();
@@ -32,7 +33,7 @@ async function loadMyJobs(){
   await addTaskLocation({data:apps.map(a=>a.tasks).filter(Boolean)}); // jobs I applied to: exact once assigned, else the map's spot and area
   if(!tabCurrent('myjobs',lid))return;
 
-  if(!posted.length&&!apps.length&&!helpOfferTasks.length){tabShow('myjobs',g,emptyState('📋','Nothing here yet','Post a job, or browse the map to find one to help with.'));return;}
+  if(!posted.length&&!apps.length&&!helpOfferTasks.length){tabShow('myjobs',g,`<div class="mj-none">${emptyState('📋','Nothing here yet','Post a job, or browse the map to find one to help with.')}</div>`);return;}
 
   // posted jobs: doer names and applicant counts
   let doerNames={};
@@ -88,7 +89,7 @@ async function loadMyJobs(){
   // render help_offer tasks (direct contacts where I'm the helper)
   const hoCards=helpOfferTasks.map(j=>{
     const color=CAT_COLOR['other']||'#3D6B50';
-    const posterName=j.profiles?.name||'Neighbour';
+    const posterName=j.profiles?.name||'Neighbour',title=askTitle(j.title,j.poster_id,posterName);
     return `<div class="job-card" style="--jc:${color};cursor:default;overflow:visible">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
         <span style="color:var(--teal);font-size:13.5px;font-weight:800">Help Request</span>
@@ -99,10 +100,10 @@ async function loadMyJobs(){
           </div>
         </div>
       </div>
-      <div class="jc-top"><div class="jc-title">${esc(j.title)}</div></div>
+      <div class="jc-top"><div class="jc-title">${esc(title)}</div></div>
       <div class="jc-desc">${esc(j.description||'')}</div>
       <div style="display:flex;gap:8px;margin-top:10px">
-        <button onclick="event.stopPropagation();openChat('${j.id}','${escJs(j.title)}','${escJs(posterName)}','${j.poster_id}','${j.poster_id}','${j.profiles?.rating||''}')" style="flex:1;padding:11px;border-radius:var(--radius-sm);background:var(--surface2);border:1.5px solid var(--border);color:var(--text);font-family:'Nunito',sans-serif;font-size:14px;font-weight:800;cursor:pointer">Chat</button>
+        <button onclick="event.stopPropagation();openChat('${j.id}','${escJs(title)}','${escJs(posterName)}','${j.poster_id}','${j.poster_id}','${j.profiles?.rating||''}')" style="flex:1;padding:11px;border-radius:var(--radius-sm);background:var(--surface2);border:1.5px solid var(--border);color:var(--text);font-family:'Nunito',sans-serif;font-size:14px;font-weight:800;cursor:pointer">Chat</button>
       </div>
     </div>`;
   }).join('');
@@ -130,8 +131,8 @@ async function loadMyJobs(){
       const appBadge=appCount>0?`<div style="margin-top:8px;padding:8px 12px;background:rgba(92,138,106,.08);border:1.5px solid rgba(92,138,106,.20);border-radius:var(--radius-sm);display:flex;align-items:center;justify-content:space-between">
         <span style="font-size:14px;font-weight:800;color:var(--purple)">${appCount} interested</span>
         <span style="display:flex;gap:6px">
-          <button data-act="pause" data-id="${esc(j.id)}" style="padding:6px 12px;border-radius:100px;background:transparent;border:1.5px solid var(--border);color:var(--text);font-family:'Nunito',sans-serif;font-size:13.5px;font-weight:800;cursor:pointer">⏸ Pause</button>
-          <button onclick="event.stopPropagation();openApplicants('${j.id}','${escJs(j.title)}')" style="padding:6px 14px;border-radius:100px;background:var(--btn-a);border:none;color:#fff;font-family:'Nunito',sans-serif;font-size:13.5px;font-weight:800;cursor:pointer">Review →</button>
+          <button data-act="pause" data-id="${esc(j.id)}" style="padding:6px 12px;border-radius:100px;background:transparent;border:1.5px solid var(--border);color:var(--text);font-family:'Nunito',sans-serif;font-size:13.5px;font-weight:800;cursor:pointer">Pause</button>
+          <button onclick="event.stopPropagation();openApplicants('${j.id}','${escJs(j.title)}')" style="padding:6px 14px;border-radius:100px;background:var(--btn-a);border:none;color:#fff;font-family:'Nunito',sans-serif;font-size:13.5px;font-weight:800;cursor:pointer">Review</button>
         </span>
       </div>`:'';
       cardMenu=`<div class="card-menu-wrap">
@@ -160,8 +161,8 @@ async function loadMyJobs(){
       </div>`;
       actionBtn=`<div style="margin-top:8px;font-size:13.5px;color:var(--text2)">${paused?'Paused. Not on the map. Chats stay open.':'Not on the map any more.'}${appCount>0?` <strong style="color:var(--purple)">${appCount} interested</strong>${paused?'':'. Renew to chat with them.'}`:''}</div>
       <div style="display:flex;gap:8px;margin-top:10px">
-        <button data-act="renew" data-id="${esc(j.id)}" data-chosen="${j.end_date_chosen?1:0}" style="flex:1;padding:11px;border-radius:var(--radius-sm);font-family:'Nunito',sans-serif;font-size:14px;font-weight:800;cursor:pointer;background:linear-gradient(135deg,var(--btn-a),var(--btn-b));border:none;color:#fff">🔄 Renew</button>
-        ${appCount>0?`<button data-act="review" data-id="${esc(j.id)}" data-title="${esc(j.title||'')}" style="flex:1;padding:11px;border-radius:var(--radius-sm);font-family:'Nunito',sans-serif;font-size:14px;font-weight:800;cursor:pointer;background:var(--surface2);border:1.5px solid var(--border);color:var(--text)">Review →</button>`:''}
+        <button data-act="renew" data-id="${esc(j.id)}" data-chosen="${j.end_date_chosen?1:0}" style="flex:1;padding:11px;border-radius:var(--radius-sm);font-family:'Nunito',sans-serif;font-size:14px;font-weight:800;cursor:pointer;background:linear-gradient(135deg,var(--btn-a),var(--btn-b));border:none;color:#fff">Renew</button>
+        ${appCount>0?`<button data-act="review" data-id="${esc(j.id)}" data-title="${esc(j.title||'')}" style="flex:1;padding:11px;border-radius:var(--radius-sm);font-family:'Nunito',sans-serif;font-size:14px;font-weight:800;cursor:pointer;background:var(--surface2);border:1.5px solid var(--border);color:var(--text)">Review</button>`:''}
         <button data-act="archive" data-id="${esc(j.id)}" style="flex:1;padding:11px;border-radius:var(--radius-sm);font-family:'Nunito',sans-serif;font-size:14px;font-weight:800;cursor:pointer;background:transparent;border:1.5px solid rgba(220,80,70,.25);color:#DC5046">Archive</button>
       </div>`;
     } else if(j.status==='offered'){
@@ -194,7 +195,8 @@ async function loadMyJobs(){
           </div>
         </div>`;
         actionBtn=`<div style="display:flex;gap:8px;margin-top:10px">
-          <button onclick="event.stopPropagation();tapConfirm(this,'Tap again to complete',()=>chatComplete('${j.id}','${j.doer_id}'))" style="flex:1;padding:11px;border-radius:var(--radius-sm);background:linear-gradient(135deg,var(--btn-a),var(--btn-b));border:none;color:#fff;font-family:'Nunito',sans-serif;font-size:14px;font-weight:800;cursor:pointer">✅ Complete</button>
+          <button onclick="event.stopPropagation();openChat('${j.id}','${escJs(j.title)}','${escJs(doerName)}','${j.poster_id}','${j.doer_id}')" style="flex:1;padding:11px;border-radius:var(--radius-sm);background:var(--surface2);border:1.5px solid var(--border);color:var(--text);font-family:'Nunito',sans-serif;font-size:14px;font-weight:800;cursor:pointer">Chat</button>
+          <button onclick="event.stopPropagation();tapConfirm(this,'Tap again to complete',()=>chatComplete('${j.id}','${j.doer_id}'))" style="flex:1;padding:11px;border-radius:var(--radius-sm);background:linear-gradient(135deg,var(--btn-a),var(--btn-b));border:none;color:#fff;font-family:'Nunito',sans-serif;font-size:14px;font-weight:800;cursor:pointer">Complete</button>
           <button onclick="event.stopPropagation();tapConfirm(this,'Tap again to cancel',()=>cancelHelpOffer('${j.id}'))" style="flex:1;padding:11px;border-radius:var(--radius-sm);font-family:'Nunito',sans-serif;font-size:14px;font-weight:800;cursor:pointer;background:transparent;border:1.5px solid rgba(220,80,70,.25);color:#DC5046">Cancel</button>
         </div>`;
       } else {
@@ -206,7 +208,7 @@ async function loadMyJobs(){
         </div>`;
         actionBtn=`<div style="display:flex;gap:8px;margin-top:10px">
           <button onclick="event.stopPropagation();openChat('${j.id}','${escJs(j.title)}','${escJs(doerName)}','${j.poster_id}','${j.doer_id}')" style="flex:1;padding:11px;border-radius:var(--radius-sm);background:var(--surface2);border:1.5px solid var(--border);color:var(--text);font-family:'Nunito',sans-serif;font-size:14px;font-weight:800;cursor:pointer">Chat</button>
-          <button onclick="event.stopPropagation();tapConfirm(this,'Tap again to complete',()=>chatComplete('${j.id}','${j.doer_id}'))" style="flex:1;padding:11px;border-radius:var(--radius-sm);background:linear-gradient(135deg,var(--btn-a),var(--btn-b));border:none;color:#fff;font-family:'Nunito',sans-serif;font-size:14px;font-weight:800;cursor:pointer">✅ Complete</button>
+          <button onclick="event.stopPropagation();tapConfirm(this,'Tap again to complete',()=>chatComplete('${j.id}','${j.doer_id}'))" style="flex:1;padding:11px;border-radius:var(--radius-sm);background:linear-gradient(135deg,var(--btn-a),var(--btn-b));border:none;color:#fff;font-family:'Nunito',sans-serif;font-size:14px;font-weight:800;cursor:pointer">Complete</button>
         </div>`;
       }
     }
@@ -216,7 +218,7 @@ async function loadMyJobs(){
         ${statusBadge}
         ${cardMenu}
       </div>
-      <div class="jc-top"><div class="jc-title">${esc(j.title)}</div><div class="jc-budget">$${j.price??'?'}</div></div>
+      <div class="jc-top"><div class="jc-title">${esc(j.title)}</div>${j.type==='help_offer'&&!+j.price?'':`<div class="jc-budget">$${j.price??'?'}</div>`}</div>
       <div class="jc-desc">${esc(j.description||'')}</div>
       ${(j.status==='open'||j.status==='paused'||j.status==='expired')&&jobViews[j.id]!=null?`<div class="jc-views">${EYE_SVG}${jobViews[j.id]} ${jobViews[j.id]===1?'view':'views'}</div>`:''}
       ${actionBtn}
