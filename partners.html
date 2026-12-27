@@ -165,17 +165,28 @@ input{width:100%;min-height:50px;font:400 17px 'Nunito',sans-serif;color:var(--t
   let steps = null;
   const payErr = t => { payNote = t || ''; const m = $('pay-err'); if (m) { m.textContent = payNote; m.hidden = !payNote; } };
   async function payStart(b) {
-    const was = b.textContent; b.disabled = true; b.textContent = 'Opening Stripe, please wait…'; payErr();
+    const was = b.textContent; opening = true; b.disabled = true; b.textContent = 'Opening Stripe, please wait…'; payErr();
     const { data, error } = await sb.functions.invoke('partner-payouts', { body: { action: 'start', path: location.pathname } });
     if (!error && data && data.url) { location.href = data.url; return; }
-    b.disabled = false; b.textContent = was; payErr("Stripe's page didn't open. Please try again.");
+    opening = false; b.disabled = false; b.textContent = was; payErr("Stripe's page didn't open. Please try again.");
+  }
+  // While Stripe is checking, look again every 10 seconds, then every 30, for up to 15 minutes, only while the page is on screen.
+  let payTimer = 0, payFrom = 0, opening = false;
+  function payWatch() {
+    clearTimeout(payTimer);
+    if (!steps || !steps.payouts_open || !steps.payout_status || steps.payout_status === 'ready') { payFrom = 0; return; }
+    if (steps.payout_status !== 'checking' && back !== 'back') return; // unfinished: nothing changes until they continue
+    payFrom = payFrom || Date.now();
+    const gone = Date.now() - payFrom;
+    if (gone > 900000) return;
+    payTimer = setTimeout(async () => { if (!document.hidden && !opening) await payStatus(); payWatch(); }, gone < 120000 ? 10000 : 30000);
   }
   async function payStatus(tapped) {
     const mine = turn, { data, error } = await sb.functions.invoke('partner-payouts', { body: { action: 'status' } });
     if (mine !== turn || !steps) return;
     if (error || !data) { if (tapped) payErr("We couldn't check. Please try again."); return; }
-    if (data.status !== steps.payout_status) payNote = '';
-    steps.payout_status = data.status; progress(steps);
+    if (data.status === steps.payout_status) { if (tapped) payErr('Stripe is still checking. This page updates by itself.'); return; }
+    payNote = ''; steps.payout_status = data.status; progress(steps); payWatch();
   }
   // The first step that isn't done is the next one. Later steps open as each part is built.
   function progress(st) {
@@ -183,8 +194,8 @@ input{width:100%;min-height:50px;font:400 17px 'Nunito',sans-serif;color:var(--t
     const tried = st.attempts > 0, passed = !!st.passed_at, agreed = passed && !!st.agreed_at, paid = agreed && st.payout_status === 'ready';
     const payStep = paid ? ['Ready. Stripe can pay you.']
       : agreed && !st.payouts_open ? ['Coming soon. We\'ll message you when it\'s ready.']
-      : agreed && st.payout_status === 'checking' ? ['Stripe is checking your details. This page updates when it\'s done.', 'Check again', () => payStatus(true)]
-      : agreed && st.payout_status ? ['Stripe needs more information from you. Its page can take up to a minute to open.', 'Continue with Stripe', payStart]
+      : agreed && st.payout_status === 'checking' ? ['Stripe is checking your details. This page updates by itself when it\'s done, often within a few minutes.', 'Check again', () => payStatus(true)]
+      : agreed && st.payout_status ? ['Almost there. Stripe needs one more thing from you, often a photo of your ID. This is normal. Its page can take up to a minute to open.', 'Continue with Stripe', payStart]
       : ['Stripe checks your identity, so we can pay you. Have your ID and bank details ready, and enter them only on Stripe\'s page, which can take up to a minute to open.', 'Set up payouts', payStart];
     const list = [
       ['Partner page', true, 'Read on ' + day(st.reviewed_at)],
@@ -235,7 +246,7 @@ input{width:100%;min-height:50px;font:400 17px 'Nunito',sans-serif;color:var(--t
     $('page').innerHTML = data.html;
     $('page').querySelectorAll('.grow').forEach(grow);
     $('progress').hidden = !ready; if (ready) progress(data.steps);
-    if (ready && data.steps.payouts_open && data.steps.payout_status && data.steps.payout_status !== 'ready') payStatus();
+    if (ready && data.steps.payouts_open && data.steps.payout_status && data.steps.payout_status !== 'ready') payStatus().then(payWatch);
     $('f-review').hidden = ready; $('agree').checked = false; rerr();
     $('until').hidden = ready || !data.until;
     if (data.until) $('until').textContent = 'You can read this page until ' + new Date(data.until).toLocaleString('en-CA', { month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + '. Submit at the bottom before then to keep access.';
