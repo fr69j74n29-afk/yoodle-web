@@ -68,6 +68,15 @@ textarea{width:100%;height:132px;resize:vertical;max-height:34dvh;font:400 16px/
 #c-send{background:var(--lime);border-color:var(--lime);color:#14210A;min-width:110px}
 #c-form .err{margin:0}
 @media (max-width:480px){textarea{height:104px}}
+#biz{height:fit-content;max-height:calc(100dvh - 24px)}
+.b-in{padding:16px 18px 20px;overflow-y:auto}
+.b-in h3{font-size:15.5px;font-weight:800;margin:20px 0 8px}
+.b-in h3:first-child{margin-top:0}
+.b-row{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:10px 0;border-top:1px solid var(--border);overflow-wrap:anywhere}
+.b-row .small{display:block;color:var(--muted)}
+#b-form{display:flex;flex-wrap:wrap;gap:8px}
+#b-pick{flex:1 1 240px;min-width:0;min-height:44px;font:400 16px 'Nunito',sans-serif;color:var(--text);background:var(--bg);border:1px solid #6B6B7B;border-radius:10px;padding:8px 10px}
+#b-add{background:var(--lime);border-color:var(--lime);color:#14210A;min-width:90px}
 .err{color:var(--red);font-weight:700;margin-top:14px}
 [hidden]{display:none!important}
 :focus-visible{outline:3px solid var(--blue);outline-offset:2px}
@@ -109,6 +118,14 @@ textarea{width:100%;height:132px;resize:vertical;max-height:34dvh;font:400 16px/
     <div class="c-act"><button id="c-thanks" type="button">Use thank-you text</button><button id="c-send" type="submit">Send</button></div>
   </form>
   <p class="empty" id="c-closed" hidden>This chat is closed, so you can't reply.</p>
+</dialog>
+<dialog id="biz" aria-labelledby="b-name">
+  <div class="c-head"><div><h2 id="b-name" tabindex="-1"></h2><p class="muted small" id="b-sub"></p></div><button id="b-close" type="button">Close</button></div>
+  <div class="b-in"><p id="b-load" class="muted" role="status">Loading…</p>
+    <div id="b-body" hidden><h3>Their businesses</h3><div id="b-list"></div>
+      <h3 id="b-h">Add a business by hand</h3><p class="muted small" id="b-help" style="margin-bottom:10px"></p>
+      <form id="b-form"><select id="b-pick" aria-labelledby="b-h"></select><button id="b-add" type="submit">Add</button></form></div>
+    <p class="t ok" id="b-ok" role="status" style="margin-top:12px"></p><p class="err" id="b-err" role="alert" hidden></p></div>
 </dialog>
 <script>
 // yoodle.ca/admin-partners.html (26 Dec 2026): sales partner numbers. Everything comes from admin_partner_stats(),
@@ -226,6 +243,39 @@ textarea{width:100%;height:132px;resize:vertical;max-height:34dvh;font:400 16px/
   setInterval(() => { if (user && D && !document.hidden && !$('refresh').disabled) load(true); }, 60000);
   setInterval(() => { if (C && !document.hidden && !busy) thread(); }, 15000);
   document.addEventListener('visibilitychange', () => { if (user && D && !document.hidden) load(true); });
+  // Businesses: who this partner brought in, and adding one by hand when a business forgot the code. The database checks the rules.
+  let B = null, bizBusy = false;
+  const bizName = x => x.business && x.name && x.business !== x.name ? x.business + ' (' + x.name + ')' : x.business || x.name || 'No name';
+  const bizErr = t => { $('b-err').textContent = t || ''; $('b-err').hidden = !t; };
+  function openBiz(p) {
+    B = p; bizErr(); $('b-ok').textContent = ''; $('b-name').textContent = p.name || 'No name'; $('b-sub').textContent = 'Code ' + p.code;
+    $('b-body').hidden = true; $('b-load').hidden = false; $('biz').showModal(); $('b-name').focus(); loadBiz();
+  }
+  async function loadBiz() {
+    const p = B, { data, error } = await sb.rpc('admin_partner_businesses', { p_partner: p.id }); if (B !== p) return;
+    $('b-load').hidden = true; if (error || !data) return bizErr("The businesses didn't load. Close this and try again.");
+    $('b-body').hidden = false;
+    $('b-list').replaceChildren(...data.businesses.map(x => {
+      const d = el('div', 'b-row'), t = el('div'); t.append(el('span', 't', bizName(x)), el('span', 'small', [{ link: 'Used the link', code: 'Typed the code', admin: 'Added by ' + (x.by || 'an admin') }[x.via] + ' on ' + full(x.at), x.paid ? 'paid plan' : 'no paid plan', !x.live && '3 months passed, open to any partner'].filter(Boolean).join(' · '))); d.append(t);
+      if (x.via === 'admin') { const b = el('button', '', 'Undo'); b.type = 'button'; b.setAttribute('aria-label', 'Undo adding ' + bizName(x)); b.onclick = () => bizDo('admin_remove_partner_business', x, 'Removed ' + bizName(x) + '.'); d.append(b); }
+      return d; }));
+    if (!data.businesses.length) $('b-list').append(el('p', 'muted', 'None yet.'));
+    $('b-form').hidden = !data.can_add.length;
+    $('b-help').textContent = data.can_add.length ? 'Shows businesses that joined Yoodle Pro in the last 30 days and have no partner. If a business already pays, the partner earns on its next payments only.' : 'Nobody to add: no business without a partner joined in the last 30 days.';
+    const first = el('option', '', 'Choose a business'); first.value = '';
+    $('b-pick').replaceChildren(first, ...data.can_add.map(x => { const o = el('option', '', bizName(x) + ' · joined ' + day(x.joined) + (x.paid ? ' · paid plan' : '')); o.value = x.id; o.x = x; return o; }));
+  }
+  async function bizDo(fn, x, done) {
+    if (bizBusy) return; bizBusy = true; const p = B; bizErr(); $('b-ok').textContent = ''; $('b-add').disabled = true;
+    let res; try { res = await sb.rpc(fn, { p_partner: p.id, p_business: x.id }); } catch (e) { res = { error: e }; }
+    bizBusy = false; $('b-add').disabled = false; if (B !== p) return;
+    const { data, error } = res, why = { own: "a partner can't be credited for their own business.", partner: "this partner isn't in good standing right now.", too_late: 'it joined more than 30 days ago.', has_partner: 'it already has a partner.', no_pro: 'it has no Pro profile any more.' };
+    if (error || !data || !data.ok) bizErr("That didn't work: " + ((data && why[data.reason]) || (error && error.message) || 'please try again.')); else $('b-ok').textContent = done;
+    await loadBiz(); load(true);
+  }
+  $('b-form').onsubmit = e => { e.preventDefault(); const o = $('b-pick').selectedOptions[0]; if (!o || !o.x) return bizErr('Choose a business first.'); bizDo('admin_add_partner_business', o.x, 'Added ' + bizName(o.x) + '.'); };
+  $('b-close').onclick = () => $('biz').close();
+  $('biz').onclose = () => { const id = B && B.id; B = null; const b = id && document.querySelector('[data-biz="' + id + '"]'); if (b) b.focus(); };
   function draw() {
     const all = D.people.filter(p => $('team').checked || !p.team), n = f => all.filter(f).length;
     const applied = n(p => p.applied_at), tested = all.filter(p => p.attempts), passed = n(p => p.passed_at);
@@ -234,7 +284,7 @@ textarea{width:100%;height:132px;resize:vertical;max-height:34dvh;font:400 16px/
     document.title = (unread ? '(' + unread + ') ' : '') + 'Yoodle admin | Partners';
     $('inbox').hidden = !waiting; $('inbox').textContent = waiting + (waiting === 1 ? ' person needs' : ' people need') + ' a reply' + (unread ? ' · ' + unread + ' unread' : '');
     if (C) { const now = D.people.find(p => p.id === C.id); if (now) { Object.assign(C, now); chatHead(); } }
-    const focused = document.activeElement && document.activeElement.dataset.chat;
+    const at = document.activeElement ? document.activeElement.dataset : {}, focused = at.chat ? '[data-chat="' + at.chat + '"]' : at.biz ? '[data-biz="' + at.biz + '"]' : '';
     const visits = k => all.reduce((s, p) => s + (p[k] || 0), 0);
     const of = (a, b, w) => b ? Math.round(a / b * 100) + '% of ' + w : '';
     $('cards').replaceChildren(...[
@@ -266,9 +316,10 @@ textarea{width:100%;height:132px;resize:vertical;max-height:34dvh;font:400 16px/
         p.agreed_at ? cell('Accepted', p.agreed_name + ' · ' + day(p.agreed_at), 't ok') : cell(p.passed_at ? 'Not yet' : '–'),
         p.payout_status ? cell({ ready: 'Ready', checking: 'Stripe is checking', needs_info: 'Needs information' }[p.payout_status], day(p.payout_at) + (p.payout_test ? ' · test' : ''), p.payout_status === 'ready' ? 't ok' : 't no') : cell(p.agreed_at ? 'Not started' : '–'),
         p.code ? cell(p.code, !p.code_active ? 'paused' : p.code_told_at ? 'sent ' + day(p.code_told_at) : 'not shown to them yet', 't') : cell('–'));
+      if (p.code) { const b = el('button', '', 'Businesses (' + (p.businesses || 0) + ')'); b.type = 'button'; b.dataset.biz = p.id; b.style.cssText = 'display:block;margin-top:8px'; b.setAttribute('aria-label', b.textContent + ': ' + (p.name || 'No name')); b.onclick = () => openBiz(p); tr.lastChild.append(b); }
       return tr;
     }));
-    if (focused) { const b = document.querySelector('[data-chat="' + focused + '"]'); if (b) b.focus({ preventScroll: true }); }
+    if (focused) { const b = document.querySelector(focused); if (b) b.focus({ preventScroll: true }); }
     $('none').hidden = rows.length > 0; $('none').textContent = all.length ? 'Nobody in this group.' : 'Nobody has opened a partner pin or page yet.';
     const missed = D.questions.map(q => ({ ...q, n: tested.filter(p => (p.last_missed || []).includes(q.id)).length })).filter(q => q.n).sort((a, b) => b.n - a.n);
     $('qs').replaceChildren(...missed.map(q => { const tr = el('tr'); tr.append(el('td', 'q', q.prompt), el('td', '', q.lesson), el('td', '', q.n + ' of ' + tested.length)); return tr; }));
@@ -279,7 +330,7 @@ textarea{width:100%;height:132px;resize:vertical;max-height:34dvh;font:400 16px/
   $('switch').onclick = () => sb.auth.signOut({ scope: 'local' });
   let who;
   sb.auth.onAuthStateChange((ev, session) => {
-    const id = session ? session.user.id : null; if (id === who) return; who = id; user = session && session.user; turn++; D = null; $('done').textContent = ''; if ($('chat').open) $('chat').close(); C = null; Object.keys(drafts).forEach(k => delete drafts[k]); $('inbox').hidden = true; document.title = 'Yoodle admin | Partners';
+    const id = session ? session.user.id : null; if (id === who) return; who = id; user = session && session.user; turn++; D = null; $('done').textContent = ''; if ($('chat').open) $('chat').close(); if ($('biz').open) $('biz').close(); C = null; Object.keys(drafts).forEach(k => delete drafts[k]); $('inbox').hidden = true; document.title = 'Yoodle admin | Partners';
     ['cards', 'rows', 'qs', 'filters'].forEach(x => $(x).replaceChildren());
     if (!session) { $('refresh').hidden = true; return show('out'); }
     show('loading'); setTimeout(load, 0); // outside the auth lock
