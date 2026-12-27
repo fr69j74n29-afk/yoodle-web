@@ -122,6 +122,7 @@ async function renderIdvBlock(){
   const badgeEl=document.getElementById('p-idv');
   if(!el)return;
   const row=await loadIdvRow();
+  if(row===undefined)return; // couldn't be loaded: keep what's on screen, no offer
   const st=idvState(row);
   if(badgeEl){
     badgeEl.innerHTML=st==='verified'?'<span class="idv-chip" title="ID checked by Stripe">✓ ID verified</span>':'';
@@ -156,6 +157,7 @@ async function updateForkIdvCard(){
   if(!el)return;
   if(!sb||!me){el.innerHTML='';return;}
   const row=await loadIdvRow();
+  if(row===undefined)return; // couldn't be loaded: keep what's on screen, no offer
   const st=idvState(row);
   // App 1.1+: Apple's price, and no purchase offer where the product isn't sold; 1.0 shows only "Checking your ID…" (below)
   let price='$2.99 + tax';
