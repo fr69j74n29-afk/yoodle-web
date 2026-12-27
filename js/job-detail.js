@@ -9,7 +9,7 @@ function jobCard(j,profile){
   const locBadge=j.location_verified?`<span style="color:var(--lime);font-size:11.5px">✅</span>`:`<span style="color:var(--yellow);font-size:11.5px">⚠️</span>`;
   return `<div class="job-card" style="--jc:${color}" onclick='openJob(${jsonAttr(j)})'>
     <div class="jc-badge">${j.category||'other'}</div>
-    <div class="jc-top"><div class="jc-title">${esc(j.title)}</div><div class="jc-budget">$${j.price??'?'}</div></div>
+    <div class="jc-top"><div class="jc-title">${esc(j.title)}</div><div class="jc-budget">${jobPay(j)}</div></div>
     <div class="jc-desc">${esc(j.description||'')}</div>
     <div class="jc-foot">
       <div class="jc-poster"><div class="poster-av">${avatarCircle(name,profile?.avatar_color,'26px','11px')}</div><span class="poster-nm">${esc(name)}</span>${rating}</div>
@@ -33,7 +33,7 @@ function listCard(j,profile){
   return `<div class="list-card" style="--jc:${color}" onclick='logTap("job","${j.id}","card");openJob(${jsonAttr(j)})'>
     <div class="lc-top">
       <span class="lc-title">${esc(j.title)}${window.svIn?svIn(j.id):''}</span>
-      <div style="display:flex;flex-direction:row;align-items:center;gap:4px;flex-shrink:0">${myAppliedTaskIds.has(j.id)?'<span style="font-size:11.5px;font-weight:800;color:var(--lime);letter-spacing:.5px">Applied-</span>':''}<span class="lc-budget">${isAgencyJob(j)?agencyPay(j):`$${j.price??'?'}`}</span></div>
+      <div style="display:flex;flex-direction:row;align-items:center;gap:4px;flex-shrink:0">${myAppliedTaskIds.has(j.id)?'<span style="font-size:11.5px;font-weight:800;color:var(--lime);letter-spacing:.5px">Applied-</span>':''}<span class="lc-budget">${jobPay(j)}</span></div>
     </div>
     <div class="lc-desc">${esc(j.description||'')}</div>
     <div class="lc-foot">
@@ -60,7 +60,7 @@ async function openJob(j){
   document.getElementById('m-meta').innerHTML=`${modalLocLabel?`${ICO.pin}${esc(modalLocLabel)} `:''}${locTag} &nbsp;·&nbsp; ${timeAgo(j.created_at)}`;
   const _d=document.getElementById('m-desc');_d.textContent=(j.description||'').trim();clipText(_d,4); // pay and the button stay in view (js/core-ui.js)
   const _agency=isAgencyJob(j);
-  document.getElementById('m-budget').textContent=_agency?agencyPay(j):`$${j.price??'?'}`;
+  document.getElementById('m-budget').textContent=jobPay(j);
   document.getElementById('m-budget-l').textContent=_agency?'Pay':'Budget';
   const _an=document.getElementById('m-agency-note');_an.style.display='none';_an.textContent='';
   if(_agency)logAgency(j.id,'open'); // agency + imported (community) jobs → agency_events (Nov 2026: imported jobs tracked too)
