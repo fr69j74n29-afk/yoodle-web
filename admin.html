@@ -1109,7 +1109,7 @@ body::before {
       <div class="stat-card jobs">
         <div class="stat-label"><span class="stat-icon">📋</span> Open Jobs</div>
         <div class="stat-num loading-val" id="stat-open-jobs">-</div>
-        <div class="stat-sub" id="stat-open-jobs-detail">Direct · agency · imported</div>
+        <div class="stat-sub" id="stat-open-jobs-detail">Direct · partner · agency · imported</div>
       </div>
       <div class="stat-card convs">
         <div class="stat-label"><span class="stat-icon">💬</span> Conversations</div>
@@ -1525,16 +1525,16 @@ async function loadStats() {
 
     const [
       { count: userCount },
-      { data: helpers },
-      { data: taskStatuses },
+      { data: helpers, count: helperCount },
+      { data: openTasks },
       { data: recentProfiles },
       { data: suspRows, error: suspErr },
       { data: idvRows, error: idvErr },
       { data: iosCount, error: iosErr }
     ] = await Promise.all([
       sb.from('profiles').select('id', { count: 'exact', head: true }),
-      sb.from('profiles').select('id, visible_on_map, show_on_map').eq('visible_on_map', true),
-      sb.from('tasks').select('status, poster_id, type').neq('poster_id', EXCLUDED_POSTER).not('type', 'in', '(admin_note,yoodi_chat,support_chat,direct)'),   // chat threads aren't jobs (26 Nov 2026)
+      sb.from('profiles').select('id, visible_on_map, show_on_map', { count: 'exact' }).eq('visible_on_map', true),
+      sb.from('tasks').select('type').eq('status', 'open').neq('poster_id', EXCLUDED_POSTER).not('type', 'in', '(admin_note,yoodi_chat,support_chat,direct)'),   // chat threads aren't jobs (26 Nov 2026); open jobs only, since Supabase sends at most 1000 rows (26 Dec 2026)
       sb.from('profiles')
         .select('created_at')
         .gte('created_at', new Date(Date.now() - 15 * 24 * 60 * 60 * 1000).toISOString())   // 15: first Toronto day complete
@@ -1559,7 +1559,7 @@ async function loadStats() {
 
     // Active helpers breakdown
     const allHelpers = helpers || [];
-    animateNumber('stat-helpers', allHelpers.length);
+    animateNumber('stat-helpers', helperCount ?? allHelpers.length);
     // "List only" was removed from the app (8 Oct 2026) → show Ready to work (⚡ today) instead (25 Oct 2026)
     const _hd = document.getElementById('stat-helpers-detail');
     _hd.textContent = '⚡ … ready now';
@@ -1574,11 +1574,12 @@ async function loadStats() {
     // Open jobs (same rule as the old "Open" bar: status open, admin auto-reply poster excluded)
     // Split (Oct 2026): direct = posted by members; agency = synced partner listings (type 'agency_job')
     // + imported (Nov 2026) = employer jobs imported by Muse via jobs-ingest (type 'community_job', poster "Yoodle Community")
-    const openRows = (taskStatuses || []).filter(t => t.status?.toLowerCase() === 'open');
+    const openRows = openTasks || [];
     const agencyOpen = openRows.filter(t => t.type === 'agency_job').length;
     const importedOpen = openRows.filter(t => t.type === 'community_job').length;
+    const partnerOpen = openRows.filter(t => t.type === 'partner_role').length;   // sales partner pins
     animateNumber('stat-open-jobs', openRows.length);
-    document.getElementById('stat-open-jobs-detail').textContent = `${openRows.length - agencyOpen - importedOpen} direct · ${agencyOpen} agency · ${importedOpen} imported`;
+    document.getElementById('stat-open-jobs-detail').textContent = `${openRows.length - agencyOpen - importedOpen - partnerOpen} direct · ${partnerOpen} partner · ${agencyOpen} agency · ${importedOpen} imported`;
 
     loadConvOverview();
     loadProStats();
