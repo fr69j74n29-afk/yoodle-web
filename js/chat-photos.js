@@ -10,7 +10,7 @@
 //    chat-photos → chat_photo_send() writes the message. The database checks who may send; Photo in the + menu
 //    (index.html, shown with class cp-ok on the chat) only follows it.
 //  * Job chats: the button comes once both have written, and photos from the other person stay hidden (not even
-//    downloaded) until "Show photos in this chat". Private chats: right away. Yoodi: no photos.
+//    downloaded) until "Show photos in this chat". Private chats, and messages from the Yoodle team: right away. Yoodi: no photos.
 //  * Groups and teams: right away from my contacts, from anyone else after "Show photos from …" (Rhea, 26 Dec 2026).
 //  * "Report photo" is on every photo someone else sent. It reports exactly that one (chat_photo_report()) and hides it for me.
 //    Admins see it in admin.html → REPORTS → Photos. Migration 20261226_001_photo_reports.
@@ -20,7 +20,7 @@
 //  * Files are deleted after 3 to 4 weeks, a reported one once its report is closed; chat_photos.deleted_at is set and the chat says "Photo deleted".
 // Classic script, same global scope as the other js/ files. Others call it through guarded hooks (if(window.cpX)…). Prefix cp.
 
-var CP={on:false,owner:null,canSend:true,rows:{},shown:{},from:{},hid:null,urls:{},draft:null,seq:0,busy:false}; // from: per group, whose photos I see. hid: photos I reported (null: not asked yet)
+var CP={on:false,owner:null,canSend:true,rows:{},shown:{},from:{},hid:null,urls:{},draft:null,seq:0,busy:false,team:null}; // from: per group, whose photos I see. hid: photos I reported (null: not asked yet)
 var CP_BUCKET='chat-photos';
 var CP_SIDE=1600;          // longest side in pixels
 var CP_BYTES=900*1024;     // the bucket takes at most 1 MB
@@ -81,7 +81,7 @@ async function cpInit(){
 function cpReset(){
   cpLeave();
   Object.values(CP.urls).forEach(u=>URL.revokeObjectURL(u));
-  CP.on=false;CP.owner=null;CP.rows={};CP.shown={};CP.from={};CP.hid=null;CP.urls={};
+  CP.on=false;CP.owner=null;CP.rows={};CP.shown={};CP.from={};CP.hid=null;CP.urls={};CP.team=null;
 }
 // The iPhone app has the camera text from version 1.2 on. Website and Android app: always.
 async function _cpCanSend(){
@@ -150,11 +150,16 @@ function cpMsgHtml(m,isMe,from,mid){
   }
   return `<div${mid?` data-mid="${esc(m.id)}" data-me="${isMe?1:0}"`:''} style="display:flex;justify-content:${isMe?'flex-end':'flex-start'};margin-bottom:10px"><div class="cp-b${bare?' cp-bare':''}" style="max-width:75%;${bare?'color:var(--text)':`border-radius:${isMe?'18px 18px 4px 18px':'18px 18px 18px 4px'};background:${isMe?'var(--btn-a)':'var(--surface2)'};color:${isMe?'#fff':'var(--text)'}`};font-size:14px;font-weight:600;line-height:1.4">${from||''}${h}${cap}${bare&&!isMe&&!_cpYoodle()?`<div class="cp-foot"><button type="button" data-cp="${esc(m.id)}" onclick="cpReport(this)">Report photo</button><span style="font-size:11.5px;opacity:.6;padding-right:2px">${timeAgo(m.created_at)}</span></div>`:`<div style="font-size:11.5px;opacity:.6;margin-top:4px;padding-right:${bare?2:9}px;text-align:right">${timeAgo(m.created_at)}</div>`}</div></div>`;
 }
+// js/chat.js: the chat on screen is one we started as the Yoodle team. Photos right away, as the database allows (Roman, 27 Dec 2026)
+function cpTeam(){
+  CP.team=activeChatConvId;
+  if(CP.on&&CP.canSend&&CP.team)document.getElementById('chat-modal').classList.add('cp-ok');
+}
 // After the messages are drawn: the button, and the photos that are in view
 function cpAfter(msgs){
   const modal=document.getElementById('chat-modal'),t=_cpThread();if(!modal)return;
   const mine=m=>m.sender_id===CP.owner,yoodle=_cpYoodle();
-  modal.classList.toggle('cp-ok',!!(CP.on&&CP.canSend&&t&&(t.kind==='chat'||yoodle||(msgs.some(mine)&&msgs.some(m=>!mine(m))))));
+  modal.classList.toggle('cp-ok',!!(CP.on&&CP.canSend&&t&&(t.kind==='chat'||yoodle||CP.team===t.id||(msgs.some(mine)&&msgs.some(m=>!mine(m))))));
   if(!CP.on)return;
   const el=document.getElementById('chat-messages'),todo=[...el.querySelectorAll('.cp-ph[data-cp]')].filter(b=>!b.querySelector('img'));
   if(!todo.length)return;
