@@ -100,7 +100,7 @@ textarea{width:100%;height:132px;resize:vertical;max-height:34dvh;font:400 16px/
     <div class="cards" id="cards"></div>
     <h2>People</h2>
     <div class="bar"><div class="bar" id="filters" role="group" aria-label="Show" style="margin:0"></div><label><input type="checkbox" id="team"> Show Yoodle team accounts</label></div>
-    <div class="tbl" tabindex="0" role="region" aria-label="People"><table><thead><tr><th>Name</th><th>Messages</th><th>Applied</th><th>Link</th><th>Partner page</th><th>Training</th><th>Last mark</th><th>Best mark</th><th>Result</th><th>Agreement</th><th>Payouts</th><th>Code</th></tr></thead><tbody id="rows"></tbody></table><p class="empty" id="none" hidden></p></div>
+    <div class="tbl" tabindex="0" role="region" aria-label="People"><table><thead><tr><th>Name</th><th>Messages</th><th>Applied</th><th>Link</th><th>Partner page</th><th>Training</th><th>Last mark</th><th>Best mark</th><th>Result</th><th>Agreement</th><th>Payouts</th></tr></thead><tbody id="rows"></tbody></table><p class="empty" id="none" hidden></p></div>
     <h2>Questions people miss</h2>
     <p class="muted small" style="margin-bottom:12px">From each person's latest try. If many people miss the same one, that lesson may need clearer wording.</p>
     <div class="tbl" tabindex="0" role="region" aria-label="Questions people miss"><table><thead><tr><th>Question</th><th>Lesson</th><th>Missed by</th></tr></thead><tbody id="qs"></tbody></table><p class="empty" id="q-none" hidden>Nobody has missed a question yet.</p></div>
@@ -305,6 +305,9 @@ textarea{width:100%;height:132px;resize:vertical;max-height:34dvh;font:400 16px/
       const tr = el('tr');
       const name = cell(p.name || 'No name', [place(p), p.id_verified && '✓ ID verified', p.team && 'Yoodle team'].filter(Boolean).join(' · '), 't');
       if (p.suspended) name.append(el('span', 'small bad', 'Suspended'));
+      if (p.code) { // under the name, so it shows without scrolling the table sideways
+        name.append(el('span', 'small', 'Code ' + p.code + ' · ' + (!p.code_active ? 'paused' : p.code_told_at ? 'sent ' + day(p.code_told_at) : 'not shown to them yet')));
+        const b = el('button', '', 'Businesses (' + (p.businesses || 0) + ')'); b.type = 'button'; b.dataset.biz = p.id; b.style.cssText = 'display:block;margin-top:8px'; b.setAttribute('aria-label', b.textContent + ': ' + (p.name || 'No name')); b.onclick = () => openBiz(p); name.append(b); }
       tr.append(name, msgCell(p),
         p.applied_at ? cell(day(p.applied_at), p.pin + (p.pins > 1 ? ' + ' + (p.pins - 1) + ' more' : '') + (p.apply_status === 'withdrawn' ? ' · withdrawn' : '')) : cell('No'),
         linkCell(p),
@@ -314,9 +317,7 @@ textarea{width:100%;height:132px;resize:vertical;max-height:34dvh;font:400 16px/
         p.attempts ? cell(p.best_score + ' of ' + p.total, Math.round(p.best_score / p.total * 100) + '%') : cell('–'),
         p.passed_at ? cell('Passed', day(p.passed_at), 't ok') : p.attempts ? cell('Not passed yet', 'last try ' + day(p.last_attempt_at), 't no') : cell('No test yet'),
         p.agreed_at ? cell('Accepted', p.agreed_name + ' · ' + day(p.agreed_at), 't ok') : cell(p.passed_at ? 'Not yet' : '–'),
-        p.payout_status ? cell({ ready: 'Ready', checking: 'Stripe is checking', needs_info: 'Needs information' }[p.payout_status], day(p.payout_at) + (p.payout_test ? ' · test' : ''), p.payout_status === 'ready' ? 't ok' : 't no') : cell(p.agreed_at ? 'Not started' : '–'),
-        p.code ? cell(p.code, !p.code_active ? 'paused' : p.code_told_at ? 'sent ' + day(p.code_told_at) : 'not shown to them yet', 't') : cell('–'));
-      if (p.code) { const b = el('button', '', 'Businesses (' + (p.businesses || 0) + ')'); b.type = 'button'; b.dataset.biz = p.id; b.style.cssText = 'display:block;margin-top:8px'; b.setAttribute('aria-label', b.textContent + ': ' + (p.name || 'No name')); b.onclick = () => openBiz(p); tr.lastChild.append(b); }
+        p.payout_status ? cell({ ready: 'Ready', checking: 'Stripe is checking', needs_info: 'Needs information' }[p.payout_status], day(p.payout_at) + (p.payout_test ? ' · test' : ''), p.payout_status === 'ready' ? 't ok' : 't no') : cell(p.agreed_at ? 'Not started' : '–'));
       return tr;
     }));
     if (focused) { const b = document.querySelector(focused); if (b) b.focus({ preventScroll: true }); }
