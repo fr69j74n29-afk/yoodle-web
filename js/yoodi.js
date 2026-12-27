@@ -328,6 +328,7 @@ function yoodiAfterHelperLoad(){
   _ydSet(YOODI.BIO_KEY,null);
   if(!b.text||Date.now()-(b.ts||0)>60*60*1000)return;
   var ta=document.getElementById('hp-bio');if(!ta)return;
+  if(typeof hpBioLoaded!=='undefined')hpBioLoaded=false; // the draft replaces the helper text only; an About from the old Settings stays
   ta.value=b.text;ta.dispatchEvent(new Event('input',{bubbles:true}));
   setTimeout(function(){ta.scrollIntoView({behavior:'smooth',block:'center'});},300);
   toast('✨ Yoodi wrote this bio draft. Change anything you like, then save');

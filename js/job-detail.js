@@ -154,6 +154,8 @@ async function openJob(j){
       btn.textContent='Mark Complete';
       btn.onclick=()=>tapConfirm(btn,'Tap again to complete',jobAction);
       unclaimBtn.style.display='block';
+    } else if(j.doer_id&&j.doer_id!==(myProfileId||me?.id)){ // e.g. a saved job that someone else got
+      btn.textContent='No longer available';btn.disabled=true;btn.onclick=null;
     } else {
       btn.textContent='Message Poster';
       btn.onclick=()=>{closeOv('modal');nav('messages');};

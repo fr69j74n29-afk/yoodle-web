@@ -2,6 +2,7 @@
 // Part of the app's main code (split out of index.html, 25 Nov 2026). Classic script, same global scope as the
 // other js/ files: see js/README.md for the load order and how to add code.
 
+function opProOf(id){const p=_opParentModal;openOtherProfile(id,'pro');_opParentModal=p;} // the Pro card from a profile: X still goes back to where the profile was opened
 async function openOtherProfile(userId, mode){ // mode 'pro' = Pro card only (pro pin / pro share link)
   if(hiddenUserIds.has(userId)&&!iBlockedIds.has(userId)){toast('This profile is not available');return;}
   // Remember whichever modal is currently open so we can restore it on close
@@ -95,7 +96,7 @@ async function openOtherProfile(userId, mode){ // mode 'pro' = Pro card only (pr
     content.innerHTML=`${hero}
       ${text||cats.length||!helper?`<div>${text?'<div class="op-bio-text op-text"></div>':helper?'':'<div class="op-bio-empty">No bio yet.</div>'}
         ${cats.length?`<div class="op-sk">${cats.map((c,i)=>`<span${i>2&&cats.length>4?' class="x"':''}>${esc(c)}</span>`).join('')}${cats.length>4?`<button type="button" aria-label="Show all skills" onclick="this.parentNode.classList.add('all')">+${cats.length-3}</button>`:''}</div>`:''}</div>`:''}
-      <div>${helper&&window.hsvcProfileSlot?hsvcProfileSlot(userId):''}${window.tmProfileSlot?tmProfileSlot(userId):''}${_proLive?opRow(OP_IC.pro,'Yoodle Pro',[(_pro.trades||[]).map(k=>proTrade(k).label).join(', '),_pro.licence_verified_at?'licence verified':''].filter(Boolean).join(', '),'',null,`openOtherProfile('${userId}','pro')`):''}${end}</div>
+      <div>${helper&&window.hsvcProfileSlot?hsvcProfileSlot(userId):''}${window.tmProfileSlot?tmProfileSlot(userId):''}${_proLive?opRow(OP_IC.pro,'Yoodle Pro',[(_pro.trades||[]).map(k=>proTrade(k).label).join(', '),_pro.licence_verified_at?'licence verified':''].filter(Boolean).join(', '),'',null,`opProOf('${userId}')`):''}${end}</div>
       ${helper&&!mine?`<div class="op-foot"><button type="button" class="op-foot-btn op-contact-btn" onclick="openContactModal('${userId}','${escJs(prof.name||'Helper')}')">Contact ${esc(prof.name||'Helper')}</button></div>`:''}<!-- always in view, however long the profile is (Roman, 25 Dec 2026) -->`;
     const el=content.querySelector('.op-text');if(el){el.textContent=text;clipText(el,3);}
   }
