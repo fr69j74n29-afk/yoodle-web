@@ -70,6 +70,15 @@ input{width:100%;min-height:50px;font:400 17px 'Nunito',sans-serif;color:var(--t
 #progress h1{font-size:30px;margin-bottom:6px}
 .agree{display:flex;gap:12px;align-items:flex-start;font-weight:700;margin:16px 0 0;cursor:pointer}
 .agree input{flex:0 0 24px;width:24px;min-height:24px;height:24px;margin:2px 0 0;accent-color:var(--green)}
+.grow{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:20px;margin:18px 0}
+.grow .pick{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
+.grow .pick button{flex:1 1 90px;min-height:46px;border-radius:14px;border:1.5px solid #8A9A8C;background:var(--card);color:var(--text);font:800 16px 'Nunito',sans-serif;cursor:pointer}
+.grow .pick button[aria-pressed=true]{background:var(--green);border-color:var(--green);color:#fff}
+.grow .bars{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:end;text-align:center}
+.grow .bars b{display:block;font:400 clamp(21px,6vw,30px)/1.2 'Fredoka One',cursive}
+.grow .bars i{display:block;width:70%;margin:10px auto 0;border-radius:10px 10px 0 0;background:var(--mint)}
+.grow .bars .yr{border-top:1px solid #8A9A8C;padding-top:8px;font-weight:800}
+.grow .small{line-height:1.4}
 [hidden]{display:none!important}
 :focus-visible{outline:3px solid #7FB394;outline-offset:2px}
 </style>
@@ -133,6 +142,22 @@ input{width:100%;min-height:50px;font:400 17px 'Nunito',sans-serif;color:var(--t
   const err = t => { $('err').textContent = t || ''; $('err').hidden = !t; };
   const note = (title, text, label, href) => { $('n-title').textContent = title; $('n-text').textContent = text; $('n-link').textContent = label; $('n-link').href = href; $('n-link').hidden = !label; $('n-ask').hidden = true; show('note'); };
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  // "Start slow, grow big": monthly commission after 1, 3 and 5 years at a steady pace. The text and the plan price (data-price) come with the
+  // page from the database; without this script the box shows a plain table. First month free, 20% after that.
+  function grow(box) {
+    const price = Number(box.dataset.price) || 29.99, YEARS = [1, 3, 5], $$ = x => '$' + Math.round(x).toLocaleString('en-CA');
+    const pay = (perWeek, months, cancel) => { let n = 0; for (let k = 1; k < months; k++) n += (1 - cancel) ** k; return perWeek * 52 / 12 * n * price * 0.2; };
+    const pick = el('div', 'pick'), bars = el('div', 'bars'), said = el('p', 'small'); pick.setAttribute('role', 'group'); pick.setAttribute('aria-label', 'How many businesses you sign up'); said.setAttribute('role', 'status'); said.style.marginTop = '14px';
+    function draw(n) {
+      const top = pay(n, 60, 0), v = YEARS.map(y => [y, pay(n, y * 12, 0), pay(n, y * 12, 0.05)]);
+      bars.replaceChildren(...v.map(([, a]) => { const c = el('div'), i = el('i'); i.style.height = Math.max(6, a / top * 130) + 'px'; c.append(el('b', '', $$(a)), el('span', 'small', 'a month'), i); return c; }),
+        ...v.map(([y]) => el('div', 'yr', 'After ' + y + (y === 1 ? ' year' : ' years'))));
+      said.textContent = 'If 5 in 100 businesses cancel each month: ' + v.map(([y, , b]) => $$(b) + ' after ' + y + (y === 1 ? ' year' : ' years')).join(', ') + '.';
+      [...pick.children].forEach(b => b.setAttribute('aria-pressed', Number(b.dataset.n) === n));
+    }
+    [[1, '1 a week'], [3, '3 a week'], [7, '1 a day']].forEach(([n, t]) => { const b = el('button', '', t); b.type = 'button'; b.dataset.n = n; b.onclick = () => draw(n); pick.append(b); });
+    box.replaceChildren(pick, bars, said); draw(1);
+  }
   const day = d => new Date(d).toLocaleDateString('en-CA', { month: 'long', day: 'numeric' });
   let payNote = '';
   const TRAIN = 'partners-training'; // relative: stays on /staging/ when testing there
@@ -208,6 +233,7 @@ input{width:100%;min-height:50px;font:400 17px 'Nunito',sans-serif;color:var(--t
     if (AGREE) return agreement(data);
     const ready = data.access === 'ready';
     $('page').innerHTML = data.html;
+    $('page').querySelectorAll('.grow').forEach(grow);
     $('progress').hidden = !ready; if (ready) progress(data.steps);
     if (ready && data.steps.payouts_open && data.steps.payout_status && data.steps.payout_status !== 'ready') payStatus();
     $('f-review').hidden = ready; $('agree').checked = false; rerr();
