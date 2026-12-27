@@ -398,6 +398,7 @@ async function saveHelperProfile(){
     const{data:prev}=await myProfile('helper_address,helper_categories');
     firstTime=!prev?.helper_address&&!(prev?.helper_categories||[]).length;
   }catch(e){}
+  if(!hpBioLoaded&&!bio&&!firstTime)return toast('Your profile didn\'t load. Please close it and open it again'); // an empty box would erase the text
   const{error}=await sb.from('profiles').update({
     visible_on_map:true,
     show_on_map:true, // helpers always pinned on the map (list-only option removed)
