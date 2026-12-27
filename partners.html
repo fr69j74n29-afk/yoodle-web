@@ -165,7 +165,7 @@ input{width:100%;min-height:50px;font:400 17px 'Nunito',sans-serif;color:var(--t
   let steps = null;
   const payErr = t => { payNote = t || ''; const m = $('pay-err'); if (m) { m.textContent = payNote; m.hidden = !payNote; } };
   async function payStart(b) {
-    const was = b.textContent; b.disabled = true; b.textContent = 'Opening Stripe…'; payErr();
+    const was = b.textContent; b.disabled = true; b.textContent = 'Opening Stripe, please wait…'; payErr();
     const { data, error } = await sb.functions.invoke('partner-payouts', { body: { action: 'start', path: location.pathname } });
     if (!error && data && data.url) { location.href = data.url; return; }
     b.disabled = false; b.textContent = was; payErr("Stripe's page didn't open. Please try again.");
@@ -184,8 +184,8 @@ input{width:100%;min-height:50px;font:400 17px 'Nunito',sans-serif;color:var(--t
     const payStep = paid ? ['Ready. Stripe can pay you.']
       : agreed && !st.payouts_open ? ['Coming soon. We\'ll message you when it\'s ready.']
       : agreed && st.payout_status === 'checking' ? ['Stripe is checking your details. This page updates when it\'s done.', 'Check again', () => payStatus(true)]
-      : agreed && st.payout_status ? ['Stripe needs more information from you.', 'Continue with Stripe', payStart]
-      : ['Stripe checks your identity, so we can pay you. Have your ID and bank details ready, and enter them only on Stripe\'s page.', 'Set up payouts', payStart];
+      : agreed && st.payout_status ? ['Stripe needs more information from you. Its page can take up to a minute to open.', 'Continue with Stripe', payStart]
+      : ['Stripe checks your identity, so we can pay you. Have your ID and bank details ready, and enter them only on Stripe\'s page, which can take up to a minute to open.', 'Set up payouts', payStart];
     const list = [
       ['Partner page', true, 'Read on ' + day(st.reviewed_at)],
       ['Training', tried, tried ? 'Lessons done' : '6 short lessons, free', 'Start or continue training', TRAIN],
