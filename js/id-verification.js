@@ -55,9 +55,13 @@ const IDV_CALL_ERR={
 // behaviour (no purchase, the check is finished on yoodle.ca). The product is sold in Canada and the U.S. only: in other
 // App Store countries getProducts() returns nothing, so no purchase is offered (a member who paid on the website can still
 // do the check).
+// Android app (21 Dec 2026): the same purchase through Google Play Billing (same plugin, same product id). Server:
+// identity-iap-google (asks Google, gives 3 tries, then consumes the purchase) and identity-iap-google-voided (refunds, daily).
 const IAP_PRODUCT='ca.yoodle.app.idv';
+const _iapAndroid=()=>IS_NATIVE&&window.Capacitor.getPlatform()==='android';
+const _iapStore=()=>_iapAndroid()?'Google Play':'Apple';
 function _iap(){
-  if(!IS_NATIVE||window.Capacitor.getPlatform()!=='ios')return null;
+  if(!IS_NATIVE||!['ios','android'].includes(window.Capacitor.getPlatform()))return null;
   const C=window.Capacitor;
   if(C.isPluginAvailable&&!C.isPluginAvailable('NativePurchases'))return null;
   return(C.Plugins&&C.Plugins.NativePurchases)||null;
@@ -79,10 +83,13 @@ function _iapProduct(){
 // once the store returns the product. App 1.0 (no plugin) and storefronts without the product never get the class.
 if(_iap())_iapProduct();
 let _idvRow=null;
+const IDV_NO_STATUS='Check your connection and try again';
+// null = no verification yet; undefined = couldn't be loaded (offline, server error). Never sell on undefined: they may have paid.
 async function loadIdvRow(){
   const pid=myProfileId||me?.id;
   if(!sb||!pid)return null;
-  const{data}=await sb.from('identity_verifications').select('status,paid_at,attempts_used,max_attempts,last_error_code,verified_at').eq('profile_id',pid).maybeSingle();
+  const{data,error}=await sb.from('identity_verifications').select('status,paid_at,attempts_used,max_attempts,last_error_code,verified_at').eq('profile_id',pid).maybeSingle();
+  if(error){console.warn('id verification status',error.message);return undefined;}
   // No check of its own but on the badge list: an account linked to its owner's check (Yoodle Partners, 26 Dec 2026)
   if(!data&&!verifiedIds.size)await loadVerifiedIds();
   _idvRow=data||(isIdVerified(pid)?{status:'verified'}:null);
@@ -115,6 +122,7 @@ async function renderIdvBlock(){
   const badgeEl=document.getElementById('p-idv');
   if(!el)return;
   const row=await loadIdvRow();
+  if(row===undefined)return; // couldn't be loaded: keep what's on screen, no offer
   const st=idvState(row);
   if(badgeEl){
     badgeEl.innerHTML=st==='verified'?'<span class="idv-chip" title="ID checked by Stripe">✓ ID verified</span>':'';
@@ -149,6 +157,7 @@ async function updateForkIdvCard(){
   if(!el)return;
   if(!sb||!me){el.innerHTML='';return;}
   const row=await loadIdvRow();
+  if(row===undefined)return; // couldn't be loaded: keep what's on screen, no offer
   const st=idvState(row);
   // App 1.1+: Apple's price, and no purchase offer where the product isn't sold; 1.0 shows only "Checking your ID…" (below)
   let price='$2.99 + tax';
@@ -198,8 +207,13 @@ async function openIdvConsent(src){
     if(!prod){toast("ID verification can't be bought in the app in your country yet");return;}
     const set=(id,t)=>{const x=document.getElementById(id);if(x)x.textContent=t;};
     set('idv-price',prod.priceString||'$2.99');
-    set('idv-price-note','paid with your Apple Account');
-    set('idv-foot','Non-refundable by Yoodle. App Store purchases follow Apple\'s refund policy. 3 tries included. Next: Apple confirms the payment, then Stripe\'s ID check.');
+    if(_iapAndroid()){
+      set('idv-price-note','paid with Google Play');
+      set('idv-foot','Non-refundable by Yoodle. Google Play purchases follow Google Play\'s refund policy. 3 tries included. Next: Google Play confirms the payment, then Stripe\'s ID check.');
+    }else{
+      set('idv-price-note','paid with your Apple Account');
+      set('idv-foot','Non-refundable by Yoodle. App Store purchases follow Apple\'s refund policy. 3 tries included. Next: Apple confirms the payment, then Stripe\'s ID check.');
+    }
   }
   logIdvTap('open');
   const c=document.getElementById('idv-consent');if(c)c.checked=false;
@@ -243,10 +257,11 @@ async function _idvOpenInSheet(url,kind){
 // App 1.1+: Apple in-app purchase. The transaction is finished only after identity-iap has recorded it (autoFinishTransactions
 // is off in capacitor.config.json), so a paid purchase is never lost: an unfinished one comes back on the next start
 // (iapRecover) and is sent again. identity-iap answers duplicate for one it already has.
+// Android: identity-iap-google consumes the purchase on the server once it's recorded, so the app never finishes it.
 const IAP_MSG={
-  pending:'Waiting for Apple to approve the purchase. It continues on its own once approved',
-  failed:"Apple didn't complete the purchase. Please try again",
-  later:"Apple took your payment. It's being added to your account: open Yoodle again in a minute",
+  get pending(){return _iapAndroid()?'Waiting for your Google Play payment to go through. It continues on its own once it does':'Waiting for Apple to approve the purchase. It continues on its own once approved';},
+  get failed(){return _iapStore()+" didn't complete the purchase. Please try again";},
+  get later(){return _iapStore()+" took your payment. It's being added to your account: open Yoodle again in a minute";},
   other_member:'This purchase belongs to another Yoodle account. Sign in with that account to use it'
 };
 const _iapInFlight=new Set();
@@ -257,6 +272,11 @@ async function _iapReport(tx){
   if(_iapInFlight.has(id))return 'busy';
   _iapInFlight.add(id);
   try{
+    if(_iapAndroid()){
+      const b=await _idvCall('identity-iap-google',{purchaseToken:String(tx.purchaseToken||id)});
+      if(b.ok)return b.already_verified?'already_verified':b.duplicate?'duplicate':'ok';
+      return b.error||'server';
+    }
     const b=await _idvCall('identity-iap',{transactionId:id});
     // Finish once it's recorded, or when it can never be (not our product, refunded). Not for other_member (that account
     // can still use it), and not for not_found / server / network (try again later).
@@ -275,9 +295,10 @@ async function _iapBuy(){
   if(!uid){toast('Sign in first');return;}
   _iapBusy=true;
   const done=()=>{_iapBusy=false;if(g){g.disabled=!document.getElementById('idv-consent')?.checked;g.textContent=_idvGoLabel();}};
-  if(g){g.disabled=true;g.textContent='Opening Apple…';}
+  if(g){g.disabled=true;g.textContent='Opening '+_iapStore()+'…';}
   // Already paid (in the app or on yoodle.ca: payment covers the account) → straight to the check, no second charge
   const row=await loadIdvRow(),st=idvState(row);
+  if(row===undefined){done();toast(IDV_NO_STATUS);return;}
   if(st==='verified'){done();closeOv('idv-modal');toast('✅ '+IDV_CALL_ERR.already_verified);refreshIdv();return;}
   if(st==='processing'){done();closeOv('idv-modal');toast(IDV_CALL_ERR.processing);refreshIdv();return;}
   if(st==='paid'||st==='retry'){done();closeOv('idv-modal');return startIdvCheck(_idvSrc);}
@@ -300,6 +321,7 @@ async function _iapBuy(){
   if(r==='ok'||r==='duplicate'){toast('✅ Payment received. Starting your ID check');await refreshIdv();setTimeout(()=>startIdvCheck(_idvSrc),1200);return;}
   if(r==='already_verified'){toast('✅ '+IDV_CALL_ERR.already_verified);refreshIdv();return;}
   if(r==='other_member'){toast('⚠️ '+IAP_MSG.other_member);return;}
+  if(r==='pending'){toast(IAP_MSG.pending);return;} // Android: slow payment method; iapRecover sends it once it's paid
   if(['not_found','server','network','busy','not_signed_in'].includes(r)){toast(IAP_MSG.later);return;}
   toast('❌ '+IDV_CALL_ERR.server);
 }
