@@ -95,7 +95,7 @@ textarea{width:100%;height:132px;resize:vertical;max-height:34dvh;font:400 16px/
     <h2>Questions people miss</h2>
     <p class="muted small" style="margin-bottom:12px">From each person's latest try. If many people miss the same one, that lesson may need clearer wording.</p>
     <div class="tbl" tabindex="0" role="region" aria-label="Questions people miss"><table><thead><tr><th>Question</th><th>Lesson</th><th>Missed by</th></tr></thead><tbody id="qs"></tbody></table><p class="empty" id="q-none" hidden>Nobody has missed a question yet.</p></div>
-    <p class="muted small" style="margin-top:22px">Page visits are counted from 26 December 2026, for signed-in members only. Send link posts in their chat with Yoodle Partners and works for 24 hours, for that person only. After they submit the partner page, their page has no time limit, and Send again posts the link as a reminder. Coming back within 30 minutes counts as the same visit. Opening a chat here marks it as read for Yoodle Partners. New messages appear by themselves within a minute. "Opened the ad" counts signed-in members who tapped a partner pin.</p>
+    <p class="muted small" style="margin-top:22px">Page visits are counted from 26 December 2026, for signed-in members only. Send link posts in their chat with Yoodle Partners and works for 7 days, for that person only. After they submit the partner page, their page has no time limit, and Send again posts the link as a reminder. Coming back within 30 minutes counts as the same visit. Opening a chat here marks it as read for Yoodle Partners. New messages appear by themselves within a minute. "Opened the ad" counts signed-in members who tapped a partner pin.</p>
   </section>
 </div></main>
 <dialog id="chat" aria-labelledby="c-name">
@@ -139,7 +139,7 @@ textarea{width:100%;height:132px;resize:vertical;max-height:34dvh;font:400 16px/
     D = data; $('refresh').hidden = false; $('when').textContent = D.pins_live + ' pins on the map · Updated ' + full(Date.now()); draw(); show('dash');
   }
   function cell(main, sub, cls) { const td = el('td'); td.append(el('span', cls || '', main)); if (sub) td.append(el('span', 'small', sub)); return td; }
-  // Send link: posts the partner page link in their chat with Yoodle Partners. It works for 24 hours, for that member only.
+  // Send link: posts the partner page link in their chat with Yoodle Partners. It works for 7 days, for that member only.
   function linkCell(p) {
     const live = p.link_expires_at && new Date(p.link_expires_at) > Date.now();
     const td = p.reviewed_at ? cell('Open', 'no time limit', 't ok') : !p.link_sent_at ? cell('Not sent') : live ? cell('Sent', 'until ' + full(p.link_expires_at)) : cell('Expired', p.asked_again_at ? 'asked for a new one' : 'sent ' + day(p.link_sent_at), 't no');
@@ -173,7 +173,7 @@ textarea{width:100%;height:132px;resize:vertical;max-height:34dvh;font:400 16px/
   function chatErr(t) { $('c-err').textContent = t || ''; $('c-err').hidden = !t; }
   function chatHead() {
     $('c-sub').textContent = [place(C), C.applied_at && 'applied for ' + C.pin, C.reviewed_at ? 'partner page open' : needsLink(C) ? 'needs a link' : 'link works until ' + full(C.link_expires_at)].filter(Boolean).join(' · ');
-    $('c-link-text').textContent = C.reviewed_at ? 'Add their partner page link (no time limit)' : 'Add their partner page link (works for 24 hours)';
+    $('c-link-text').textContent = C.reviewed_at ? 'Add their partner page link (no time limit)' : 'Add their partner page link (works for 7 days)';
   }
   function openChat(p) {
     C = p; shown = ''; chatErr(); $('c-name').textContent = p.name || 'No name'; chatHead();

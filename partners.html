@@ -145,7 +145,7 @@ input{width:100%;min-height:50px;font:400 17px 'Nunito',sans-serif;color:var(--t
 </div></main>
 <script>
 // yoodle.ca/partners (26 Dec 2026): the partner program, only for members an admin sent the link to (admin-partners.html). The link works for
-// 24 hours; after "Submit and start training" access stays and the page shows their progress. The text isn't in this file (this code is
+// 7 days; after "Submit and start training" access stays and the page shows their progress. The text isn't in this file (this code is
 // public): get_partner_page('partners') checks access and returns it. To change the text, update public.member_pages.
 (function () {
   const $ = id => document.getElementById(id);
@@ -292,7 +292,7 @@ input{width:100%;min-height:50px;font:400 17px 'Nunito',sans-serif;color:var(--t
     if (data.reason === 'suspended') return note('This page is not available', 'Your Yoodle account is suspended. Email support@yoodle.ca if you think this is a mistake.', 'Go to Yoodle', '/');
     if (data.reason === 'not_member') return note('Finish joining Yoodle', 'Open Yoodle and accept the Terms of Use. Then open this link again.', 'Open Yoodle', '/');
     if (data.reason === 'no_link') return note('You need a link from us', "On the Yoodle map, tap a red pin called “Help local businesses grow” and then I'm Interested. We'll send your link in your messages.", 'Open the map', '/');
-    if (data.reason === 'expired') { note('This link has expired', data.asked ? "You asked for a new link. We'll send it in your Yoodle messages." : 'Links work for 24 hours.', data.asked ? 'Go to Yoodle' : '', '/'); $('n-ask').hidden = !!data.asked; return; }
+    if (data.reason === 'expired') { note('This link has expired', data.asked ? "You asked for a new link. We'll send it in your Yoodle messages." : 'Links work for 7 days.', data.asked ? 'Go to Yoodle' : '', '/'); $('n-ask').hidden = !!data.asked; return; }
     if (data.reason === 'review_first') return note('Submit the partner page first', 'The agreement comes after the training and test.', 'Open the partner page', 'partners');
     if (data.reason === 'pass_first') return note('Pass the test first', 'The agreement opens when you pass the training test.', 'Open the training', TRAIN);
     if (!data.ok) return note('Nothing here yet', 'Please try again later.', 'Go to Yoodle', '/');
@@ -338,7 +338,7 @@ input{width:100%;min-height:50px;font:400 17px 'Nunito',sans-serif;color:var(--t
     const { data, error } = await sb.rpc('submit_partner_review');
     b.disabled = false; b.textContent = 'Submit and start training';
     if (error || !data) return rerr("That didn't go through. Please try again.");
-    if (!data.ok) return start({}); // the 24 hours ran out while reading
+    if (!data.ok) return start({}); // the 7 days ran out while reading
     location.href = TRAIN;
   };
   $('n-ask').onclick = async () => {
