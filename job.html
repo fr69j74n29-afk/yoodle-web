@@ -231,7 +231,7 @@ function avatarBg(name,color){
 }
 
 function formatPrice(price){
-  if(price==null)return'💬 Call for price';
+  if(!(+price>0))return'💬 Ask'; // as in the app (jobPay in js/listings.js)
   return`💰 $${price}`;
 }
 

@@ -73,7 +73,7 @@ async function _svSet(kind,id,on){
 
 // ---------- the Share card ----------
 function _svJobPic(j){return `<span class="sv-e">${isAgencyJob(j)?'💼':CAT_EMOJI[j.category]||ysEmoji(j.category)||'📋'}</span>`;}
-function _svJobSub(j){return [isAgencyJob(j)?agencyPay(j):`$${j.price??'?'}`,helperShareArea(j.address||'').replace(/^my area$/,'')].filter(Boolean).join(', ');}
+function _svJobSub(j){return [jobPay(j),helperShareArea(j.address||'').replace(/^my area$/,'')].filter(Boolean).join(', ');}
 // Its own sheet, over a job (1000) and a profile (1100). Not the one of js/contacts.js: that may hold the card a profile was opened from.
 function _svSheet(h){
   let el=document.getElementById('sv-sheet');
