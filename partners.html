@@ -68,6 +68,19 @@ input{width:100%;min-height:50px;font:400 17px 'Nunito',sans-serif;color:var(--t
 .steps7 .btn{margin-top:12px;max-width:300px}
 #progress{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:22px;margin-bottom:36px}
 #progress h1{font-size:30px;margin-bottom:6px}
+.kit{border-top:1px solid var(--line);margin-top:16px;padding-top:20px}
+.kit h2{margin:0 0 6px}
+.kit .row{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;justify-content:space-between;background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin-top:12px}
+.kit .row>div{flex:1 1 220px;min-width:0}
+.kit .row>.btns{flex:0 1 auto}
+.kit .code{font-family:'Fredoka One',cursive;font-size:30px;line-height:1.2;overflow-wrap:anywhere}
+.kit .url{font-weight:700;overflow-wrap:anywhere}
+.kit .btns{display:flex;flex-wrap:wrap;gap:8px}
+.kit .btn{width:auto;min-height:46px;margin:0;padding:8px 18px;font-size:15px}
+.kit .qr{display:flex;flex-wrap:wrap;gap:18px;align-items:center;margin-top:12px}
+.kit .qr img{width:210px;max-width:100%;height:auto;display:block;border:1px solid var(--line);border-radius:16px;background:#fff}
+.kit .qr>div{flex:1 1 220px}
+.kit .qr .btn{margin-top:12px}
 .agree{display:flex;gap:12px;align-items:flex-start;font-weight:700;margin:16px 0 0;cursor:pointer}
 .agree input{flex:0 0 24px;width:24px;min-height:24px;height:24px;margin:2px 0 0;accent-color:var(--green)}
 .grow{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:20px;margin:18px 0}
@@ -106,7 +119,7 @@ input{width:100%;min-height:50px;font:400 17px 'Nunito',sans-serif;color:var(--t
 <section id="v-note" class="box" hidden><h1 id="n-title"></h1><p id="n-text"></p><a class="btn" id="n-link" href="/"></a><button class="btn" id="n-ask" type="button" hidden>Ask for a new link</button></section>
 
 <article id="v-page" hidden>
-  <section id="progress" hidden><h1 id="p-title" tabindex="-1">Your progress</h1><p class="small" id="p-count"></p><ol class="steps7" id="p-list"></ol></section>
+  <section id="progress" hidden><h1 id="p-title" tabindex="-1">Your progress</h1><p class="small" id="p-count"></p><ol class="steps7" id="p-list"></ol><div id="kit" class="kit" hidden></div></section>
   <p class="soon" id="until" style="margin:0 0 28px" hidden></p>
   <div id="page"></div>
   <form class="end" id="f-review" hidden><h2>Ready for the training?</h2>
@@ -187,6 +200,47 @@ input{width:100%;min-height:50px;font:400 17px 'Nunito',sans-serif;color:var(--t
     if (error || !data) { if (tapped) payErr("We couldn't check. Please try again."); return; }
     if (data.status === steps.payout_status) { if (tapped) payErr('Stripe is still checking. This page updates by itself.'); return; }
     payNote = ''; steps.payout_status = data.status; progress(steps); payWatch();
+    if (data.status === 'ready' && !steps.code) { const { data: d } = await sb.rpc('get_partner_page', { p_slug: 'partners' }); if (mine === turn && d && d.steps && d.steps.code) progress(d.steps); }
+  }
+  // Code, link and QR code. Codes are made in the database once Stripe says ready; partner_settings.codes decides who sees them.
+  // The QR code is drawn here, on the partner's device. The library loads only when there is a code to show.
+  const QR = ['https://cdn.jsdelivr.net/npm/qrcode-generator@2.0.4/dist/qrcode.js', 'sha384-e9EFD6BGC90bkW9aDV5xbbBfzwN7G8YImHao2lfLVKV/hPB0E0go+H3I64h7oHtA'];
+  let qrLoad = null, kitCode = '';
+  const qrLib = () => qrLoad = qrLoad || new Promise((ok, no) => { const x = el('script'); x.src = QR[0]; x.integrity = QR[1]; x.crossOrigin = 'anonymous'; x.onload = () => ok(window.qrcode); x.onerror = () => { x.remove(); qrLoad = null; no(new Error('qr')); }; document.head.append(x); });
+  async function qrPicture(url, code) { // a PNG big enough to print
+    const lib = await qrLib(), q = lib(0, 'M'); q.addData(url); q.make();
+    try { await Promise.race([document.fonts.load("70px 'Fredoka One'"), new Promise(ok => setTimeout(ok, 1500))]); } catch (e) { /* the plain font is fine */ }
+    const n = q.getModuleCount(), px = Math.floor(1000 / (n + 8)), side = px * (n + 8), c = el('canvas'), g = c.getContext('2d');
+    c.width = side; c.height = side + 210; g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.fillStyle = '#000';
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (q.isDark(y, x)) g.fillRect((x + 4) * px, (y + 4) * px, px, px);
+    g.textAlign = 'center'; g.font = "74px 'Fredoka One', sans-serif"; g.fillText(code, side / 2, side + 50, side - 80);
+    g.fillStyle = '#4F5F56'; g.font = "700 42px 'Nunito', sans-serif"; g.fillText('Join Yoodle Pro · pro.yoodle.ca', side / 2, side + 125, side - 80);
+    return new Promise((ok, no) => c.toBlob(b => b ? ok(b) : no(new Error('png')), 'image/png'));
+  }
+  function kit(code) {
+    if (code === kitCode) return; // already on the page
+    kitCode = code || ''; const box = $('kit'); box.hidden = !code; box.replaceChildren(); if (!code) return;
+    const url = 'https://pro.yoodle.ca/?partner=' + encodeURIComponent(code), said = el('p', 'small'); said.setAttribute('role', 'status'); said.style.minHeight = '24px'; said.style.marginTop = '10px';
+    const btn = (label, fn, out) => { const b = el('button', out ? 'btn out' : 'btn', label); b.type = 'button'; b.onclick = () => fn(b); return b; };
+    const copy = (text, what) => async () => { try { await navigator.clipboard.writeText(text); said.textContent = what + ' copied.'; } catch (e) { said.textContent = 'Press and hold the text to copy it: ' + text; } };
+    const row = (cls, text, label, ...btns) => { const d = el('div', 'row'), t = el('div'), w = el('div', 'btns'); t.append(el('span', 'small', label), el('div', cls, text)); w.append(...btns); d.append(t, w); return d; };
+    const linkBtns = [btn('Copy link', copy(url, 'Link'), true)];
+    if (navigator.share) linkBtns.push(btn('Share', async () => { try { await navigator.share({ title: 'Yoodle Pro', text: 'Get your business found on Yoodle. My code is ' + code + '. I earn a commission if you join a paid plan.', url }); } catch (e) { /* closed */ } }, true));
+    const pic = el('div', 'qr'), side = el('div'), img = el('img'); img.alt = 'QR code that opens your link'; img.width = 210; img.hidden = true;
+    const text = el('p', 'small', 'Drawing your QR code…'), get = btn('Download QR code', () => {}); get.hidden = true; side.append(text, get); pic.append(img, side);
+    const draw = async () => {
+      text.textContent = 'Drawing your QR code…'; get.hidden = true;
+      try {
+        const blob = await qrPicture(url, code); if (kitCode !== code) return;
+        const src = URL.createObjectURL(blob); img.src = src; img.hidden = false; text.textContent = 'A business scans it with a phone camera and your link opens. Print it on a card or flyer, or show it on your phone.';
+        get.textContent = 'Download QR code'; get.onclick = () => { const a = el('a'); a.href = src; a.download = 'yoodle-' + code + '.png'; document.body.append(a); a.click(); a.remove(); said.textContent = 'QR code downloaded.'; };
+      } catch (e) { if (kitCode !== code) return; text.textContent = "The QR code didn't load. Check your connection."; get.textContent = 'Try again'; get.onclick = draw; }
+      get.hidden = false;
+    };
+    box.append(el('h2', '', 'Your code, link and QR code'), el('p', 'small', 'A business that uses any of these gets its first month free on the monthly plan, or 20% off its first year on the annual plan.'),
+      row('code', code, 'Your code', btn('Copy code', copy(code, 'Code'), true)), row('url', url, 'Your link', ...linkBtns), pic, said,
+      el('p', 'small', 'Whenever you share them, say that you earn a commission. They are only for you, and not for your own business.'));
+    draw();
   }
   // The first step that isn't done is the next one. Later steps open as each part is built.
   function progress(st) {
@@ -197,14 +251,15 @@ input{width:100%;min-height:50px;font:400 17px 'Nunito',sans-serif;color:var(--t
       : agreed && st.payout_status === 'checking' ? ['Stripe is checking your details. This page updates by itself when it\'s done, often within a few minutes.', 'Check again', () => payStatus(true)]
       : agreed && st.payout_status ? ['Almost there. Stripe needs one more thing from you, often a photo of your ID. This is normal. Its page can take up to a minute to open.', 'Continue with Stripe', payStart]
       : ['Stripe checks your identity, so we can pay you. Have your ID and bank details ready, and enter them only on Stripe\'s page, which can take up to a minute to open.', 'Set up payouts', payStart];
+    const code = paid && st.code || ''; kit(code);
     const list = [
       ['Partner page', true, 'Read on ' + day(st.reviewed_at)],
       ['Training', tried, tried ? 'Lessons done' : '6 short lessons, free', 'Start or continue training', TRAIN],
       ['Test', passed, passed ? 'Passed on ' + day(st.passed_at) : tried ? 'Last try: ' + st.last_score + ' of ' + st.total + '. You need 12 to pass.' : 'After the lessons', 'Study again', TRAIN + '?study=1'],
       ['Sales partner agreement', agreed, agreed ? 'Accepted on ' + day(st.agreed_at) : 'Read and accept', agreed ? 'Read it again' : 'Read the agreement', 'partners?agreement=1'],
       ['Set up payouts', paid, ...payStep],
-      ['Your code, link and QR code', false, paid ? 'Coming soon. We\'ll message you when it\'s ready.' : 'You get these once Stripe says you\'re ready'],
-      ['Share and get paid', false, 'Your sales and balance will show here']];
+      ['Your code, link and QR code', !!code, code ? 'Your code is ' + code : paid ? 'Coming soon. We\'ll message you when it\'s ready.' : 'You get these once Stripe says you\'re ready'],
+      ['Share and get paid', false, code ? 'Share them with local businesses. Your sales and balance will show here soon.' : 'Your sales and balance will show here']];
     const now = list.findIndex(x => !x[1]);
     $('p-count').textContent = now + ' of ' + list.length + ' steps done';
     $('p-list').replaceChildren(...list.map(([name, ok, sub, label, href], i) => {
@@ -227,7 +282,7 @@ input{width:100%;min-height:50px;font:400 17px 'Nunito',sans-serif;color:var(--t
   async function start(session) {
     const mine = ++turn;
     $('signout').hidden = !session;
-    $('page').innerHTML = ''; $('a-text').innerHTML = '';
+    $('page').innerHTML = ''; $('a-text').innerHTML = ''; kit('');
     if (!session) return show('out');
     show('loading');
     const { data, error } = await sb.rpc('get_partner_page', { p_slug: AGREE ? 'partner-agreement' : 'partners' });
