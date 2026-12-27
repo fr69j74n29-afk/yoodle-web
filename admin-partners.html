@@ -45,6 +45,29 @@ td .small{display:block;color:var(--muted)}
 .box{max-width:420px;margin:60px auto;background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:26px}
 .box>*+*{margin-top:14px}
 .empty{padding:28px 16px;color:var(--muted)}
+.unread{display:inline-block;background:var(--lime);color:#14210A;font-weight:800;font-size:13px;border-radius:99px;padding:1px 9px}
+td.msg{white-space:normal;min-width:230px;max-width:300px}
+td.msg .prev{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;margin-top:3px}
+td.msg button{display:block;margin-top:8px}
+#inbox{background:var(--lime);border-color:var(--lime);color:#14210A;margin-top:14px}
+dialog{width:min(620px,calc(100vw - 24px));max-width:none;height:min(780px,calc(100dvh - 24px));max-height:none;margin:auto;padding:0;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:14px;overflow:hidden}
+dialog[open]{display:flex;flex-direction:column}
+dialog::backdrop{background:rgba(0,0,0,.65)}
+.c-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:16px 18px;border-bottom:1px solid var(--border)}
+.c-head h2{margin:0;font-size:19px;line-height:1.3;overflow-wrap:anywhere}
+#c-msgs{flex:1;min-height:90px;overflow-y:auto;padding:16px 18px;display:flex;flex-direction:column;gap:12px}
+.m{max-width:85%;align-self:flex-start}
+.m.ours{align-self:flex-end}
+.m p{background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:9px 13px;white-space:pre-wrap;overflow-wrap:anywhere}
+.m.ours p{background:#26331A;border-color:#3D5227}
+.m .small{display:block;color:var(--muted);margin-top:3px}
+.m.ours .small{text-align:right}
+#c-form{border-top:1px solid var(--border);padding:12px 18px 16px;display:grid;gap:8px}
+textarea{width:100%;height:132px;resize:vertical;max-height:34dvh;font:400 16px/1.45 'Nunito',sans-serif;color:var(--text);background:var(--bg);border:1px solid #6B6B7B;border-radius:10px;padding:10px 12px}
+.c-act{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+#c-send{background:var(--lime);border-color:var(--lime);color:#14210A;min-width:110px}
+#c-form .err{margin:0}
+@media (max-width:480px){textarea{height:104px}}
 .err{color:var(--red);font-weight:700;margin-top:14px}
 [hidden]{display:none!important}
 :focus-visible{outline:3px solid var(--blue);outline-offset:2px}
@@ -64,16 +87,29 @@ td .small{display:block;color:var(--muted)}
     <p class="muted" id="when"></p>
     <p class="err" id="err" role="alert" hidden></p>
     <p class="t ok" id="done" role="status"></p>
+    <button id="inbox" type="button" hidden></button>
     <div class="cards" id="cards"></div>
     <h2>People</h2>
     <div class="bar"><div class="bar" id="filters" role="group" aria-label="Show" style="margin:0"></div><label><input type="checkbox" id="team"> Show Yoodle team accounts</label></div>
-    <div class="tbl" tabindex="0" role="region" aria-label="People"><table><thead><tr><th>Name</th><th>Applied</th><th>Link</th><th>Partner page</th><th>Training</th><th>Last mark</th><th>Best mark</th><th>Result</th><th>Agreement</th><th>Payouts</th><th>Last message</th></tr></thead><tbody id="rows"></tbody></table><p class="empty" id="none" hidden></p></div>
+    <div class="tbl" tabindex="0" role="region" aria-label="People"><table><thead><tr><th>Name</th><th>Messages</th><th>Applied</th><th>Link</th><th>Partner page</th><th>Training</th><th>Last mark</th><th>Best mark</th><th>Result</th><th>Agreement</th><th>Payouts</th></tr></thead><tbody id="rows"></tbody></table><p class="empty" id="none" hidden></p></div>
     <h2>Questions people miss</h2>
     <p class="muted small" style="margin-bottom:12px">From each person's latest try. If many people miss the same one, that lesson may need clearer wording.</p>
     <div class="tbl" tabindex="0" role="region" aria-label="Questions people miss"><table><thead><tr><th>Question</th><th>Lesson</th><th>Missed by</th></tr></thead><tbody id="qs"></tbody></table><p class="empty" id="q-none" hidden>Nobody has missed a question yet.</p></div>
-    <p class="muted small" style="margin-top:22px">Page visits are counted from 26 December 2026, for signed-in members only. Send link posts in their chat with Yoodle Partners and works for 24 hours, for that person only. After they submit the partner page, their page has no time limit, and Send again posts the link as a reminder. Coming back within 30 minutes counts as the same visit. "Opened the ad" counts signed-in members who tapped a partner pin.</p>
+    <p class="muted small" style="margin-top:22px">Page visits are counted from 26 December 2026, for signed-in members only. Send link posts in their chat with Yoodle Partners and works for 24 hours, for that person only. After they submit the partner page, their page has no time limit, and Send again posts the link as a reminder. Coming back within 30 minutes counts as the same visit. Opening a chat here marks it as read for Yoodle Partners. New messages appear by themselves within a minute. "Opened the ad" counts signed-in members who tapped a partner pin.</p>
   </section>
 </div></main>
+<dialog id="chat" aria-labelledby="c-name">
+  <div class="c-head"><div><h2 id="c-name" tabindex="-1"></h2><p class="muted small" id="c-sub"></p></div><button id="c-close" type="button">Close</button></div>
+  <div id="c-msgs" tabindex="0" role="log" aria-label="Messages"></div>
+  <form id="c-form">
+    <label for="c-text" class="t" style="min-height:0">Reply as Yoodle Partners</label>
+    <textarea id="c-text" maxlength="2000"></textarea>
+    <label><input type="checkbox" id="c-link"> <span id="c-link-text"></span></label>
+    <p class="err" id="c-err" role="alert" hidden></p>
+    <div class="c-act"><button id="c-thanks" type="button">Use thank-you text</button><button id="c-send" type="submit">Send</button></div>
+  </form>
+  <p class="empty" id="c-closed" hidden>This chat is closed, so you can't reply.</p>
+</dialog>
 <script>
 // yoodle.ca/admin-partners.html (26 Dec 2026): sales partner numbers. Everything comes from admin_partner_stats(),
 // which checks is_admin() in the database; this page holds no data.
@@ -86,14 +122,16 @@ td .small{display:block;color:var(--muted)}
   const full = d => new Date(d).toLocaleString('en-CA', { timeZone: 'America/Toronto', dateStyle: 'medium', timeStyle: 'short' });
   const nice = s => String(s || '').split('-').map(w => w ? w[0].toUpperCase() + w.slice(1) : w).join(' ');
   const times = n => n + (n === 1 ? ' visit' : ' visits');
-  const FILTERS = [['all', 'Everyone', () => true], ['applied', 'Applied', p => p.applied_at], ['reply', 'Needs a reply', p => p.needs_reply], ['link', 'Needs a link', p => p.can_send && (!p.link_sent_at || p.asked_again_at) && !p.reviewed_at], ['notest', "Applied, no test yet", p => p.applied_at && !p.attempts], ['passed', 'Passed', p => p.passed_at], ['failed', 'Not passed', p => p.attempts && !p.passed_at]];
-  let D = null, filter = 'all', user = null, turn = 0;
+  const FILTERS = [['all', 'Everyone', () => true], ['applied', 'Applied', p => p.applied_at], ['reply', 'Needs a reply', p => p.needs_reply || p.unread], ['link', 'Needs a link', p => p.can_send && (!p.link_sent_at || p.asked_again_at) && !p.reviewed_at], ['notest', "Applied, no test yet", p => p.applied_at && !p.attempts], ['passed', 'Passed', p => p.passed_at], ['failed', 'Not passed', p => p.attempts && !p.passed_at]];
+  let D = null, filter = 'all', user = null, turn = 0, busy = false;
 
-  async function load() {
-    const mine = ++turn; $('refresh').disabled = true; $('err').hidden = true;
+  async function load(quiet) {
+    quiet = quiet === true;
+    const mine = ++turn; if (!quiet) { $('refresh').disabled = true; $('err').hidden = true; }
     const { data, error } = await sb.rpc('admin_partner_stats');
     if (mine !== turn) return;
     $('refresh').disabled = false;
+    if (quiet && (error || !data)) return; // the next check tries again
     if (error || !data) {
       if (error && /not allowed/i.test(error.message)) { $('who').textContent = user.email; $('refresh').hidden = true; return show('no'); }
       $('err').textContent = "The numbers didn't load. Check your connection and tap Refresh."; $('err').hidden = false; $('refresh').hidden = false; return show('dash');
@@ -118,10 +156,85 @@ td .small{display:block;color:var(--muted)}
     };
     td.append(b); return td;
   }
+
+  // Messages: the person's chat with Yoodle Partners. Reading it here marks it as read there too.
+  function msgCell(p) {
+    const td = el('td', 'msg'); if (!p.msg_at) { td.textContent = '–'; return td; }
+    if (p.unread) td.append(el('span', 'unread', p.unread + ' unread'));
+    else td.append(el('span', p.needs_reply ? 't no' : '', p.needs_reply ? 'Needs a reply' : p.msg_theirs ? 'Chat closed' : 'You replied'));
+    td.append(el('span', 'small prev', (p.msg_theirs ? '' : 'You: ') + (p.msg_body || '')), el('span', 'small', full(p.msg_at)));
+    const b = el('button', '', p.needs_reply || p.unread ? 'Read and reply' : 'Open chat'); b.type = 'button'; b.dataset.chat = p.id;
+    b.setAttribute('aria-label', b.textContent + ': ' + (p.name || 'No name')); b.onclick = () => openChat(p); td.append(b); return td;
+  }
+  let C = null, shown = '';
+  const drafts = {};
+  const place = p => [nice(p.place_city), nice(p.place_province)].filter(Boolean).join(', ');
+  const needsLink = p => !p.reviewed_at && (!p.link_sent_at || p.asked_again_at || new Date(p.link_expires_at) <= Date.now());
+  function chatErr(t) { $('c-err').textContent = t || ''; $('c-err').hidden = !t; }
+  function chatHead() {
+    $('c-sub').textContent = [place(C), C.applied_at && 'applied for ' + C.pin, C.reviewed_at ? 'partner page open' : needsLink(C) ? 'needs a link' : 'link works until ' + full(C.link_expires_at)].filter(Boolean).join(' · ');
+    $('c-link-text').textContent = C.reviewed_at ? 'Add their partner page link (no time limit)' : 'Add their partner page link (works for 24 hours)';
+  }
+  function openChat(p) {
+    C = p; shown = ''; chatErr(); $('c-name').textContent = p.name || 'No name'; chatHead();
+    $('c-text').value = drafts[p.id] || ''; $('c-link').checked = needsLink(p);
+    $('c-msgs').replaceChildren(el('p', 'muted', 'Loading…')); $('c-form').hidden = $('c-closed').hidden = true;
+    $('chat').showModal(); $('c-name').focus(); thread();
+  }
+  async function thread() {
+    const p = C, { data, error } = await sb.rpc('admin_partner_thread', { p_profile: p.id });
+    if (C !== p) return;
+    if (error || !data) { if (!shown) $('c-msgs').replaceChildren(el('p', 'err', "The messages didn't load. Close this and try again.")); return; }
+    $('c-form').hidden = !data.can_send; $('c-closed').hidden = data.can_send;
+    const now = JSON.stringify(data.messages); if (now === shown) return;
+    const box = $('c-msgs'), atEnd = !shown || box.scrollHeight - box.scrollTop - box.clientHeight < 80; shown = now;
+    box.replaceChildren(...data.messages.map(m => { const d = el('div', m.ours ? 'm ours' : 'm'); d.append(el('p', '', m.body), el('span', 'small', (m.ours ? 'You · ' : '') + full(m.at) + (m.seen ? ' · Seen' : ''))); return d; }));
+    if (data.messages.some(m => !m.ours && m.body.startsWith('📷'))) box.append(el('p', 'muted small', 'To see photos, open this chat in Yoodle as Yoodle Partners.'));
+    if (atEnd) box.scrollTop = box.scrollHeight;
+  }
+  function thanks(p) {
+    const first = (p.name || '').trim().split(/\s+/)[0];
+    return 'Hi' + (first ? ' ' + first : '') + ', thank you for your interest in helping local businesses ' + (p.pin ? 'in ' + p.pin + ' ' : '') + 'grow!\n\n'
+      + "The link below explains the opportunity, what you can earn and how getting started works, so you can decide if it's a good fit. If it is, tap the button at the bottom of the page and the free online training opens.\n\n"
+      + "We're new, so personal codes for sharing with businesses are still on the way. I'll message you as soon as yours can be set up.\n\nFeel free to ask me anything here.\n\nRoman, Yoodle";
+  }
+  $('c-text').oninput = () => { if (C) drafts[C.id] = $('c-text').value; };
+  $('c-thanks').onclick = () => {
+    const t = $('c-text'); if (t.value.trim()) return chatErr('Clear the box first, so your own words are not lost.');
+    chatErr(); t.value = drafts[C.id] = thanks(C); $('c-link').checked = true; t.focus(); t.setSelectionRange(0, 0); t.scrollTop = 0;
+  };
+  $('c-form').onsubmit = async e => {
+    e.preventDefault(); if (busy) return;
+    const p = C, body = $('c-text').value, link = $('c-link').checked;
+    if (!body.trim()) { chatErr('Write a message first.'); return $('c-text').focus(); }
+    busy = true; $('c-send').disabled = $('c-text').disabled = true; $('c-send').textContent = 'Sending…'; chatErr();
+    let res; try { res = await sb.rpc('admin_partner_reply', { p_profile: p.id, p_body: body, p_link: link }); } catch (x) { res = { error: x }; }
+    busy = false; $('c-send').disabled = $('c-text').disabled = false; $('c-send').textContent = 'Send';
+    const { data, error } = res;
+    if (error || !data || !data.ok) {
+      const why = { no_chat: 'their chat is closed.', long: 'it is over 2,000 characters.', twice: 'you just sent the same message.', empty: 'it is empty.' };
+      if (C === p) chatErr("Your message wasn't sent: " + ((data && why[data.reason]) || (error && error.message) || 'please try again.')); return;
+    }
+    delete drafts[p.id]; $('done').textContent = 'Message sent to ' + (p.name || 'this person') + (link ? ', with their link.' : '.');
+    if (C === p) { $('c-text').value = ''; $('c-link').checked = false; await thread(); $('c-msgs').scrollTop = $('c-msgs').scrollHeight; }
+    load(true);
+  };
+  $('c-close').onclick = () => $('chat').close();
+  $('chat').onclose = () => { const id = C && C.id; C = null; if (!user || !D) return; load(true); const b = id && document.querySelector('[data-chat="' + id + '"]'); if (b) b.focus(); };
+  $('inbox').onclick = () => { filter = 'reply'; draw(); $('filters').scrollIntoView({ block: 'start' }); const b = document.querySelector('[data-chat]'); if (b) b.focus({ preventScroll: true }); };
+  // New messages show up by themselves: every 60 seconds on the page, every 15 in an open chat, only while the page is on screen.
+  setInterval(() => { if (user && D && !document.hidden && !$('refresh').disabled) load(true); }, 60000);
+  setInterval(() => { if (C && !document.hidden && !busy) thread(); }, 15000);
+  document.addEventListener('visibilitychange', () => { if (user && D && !document.hidden) load(true); });
   function draw() {
     const all = D.people.filter(p => $('team').checked || !p.team), n = f => all.filter(f).length;
     const applied = n(p => p.applied_at), tested = all.filter(p => p.attempts), passed = n(p => p.passed_at);
     const avg = tested.length ? Math.round(tested.reduce((s, p) => s + p.best_score, 0) / tested.length * 10) / 10 : null;
+    const unread = all.reduce((s, p) => s + (p.unread || 0), 0), waiting = n(p => p.needs_reply || p.unread);
+    document.title = (unread ? '(' + unread + ') ' : '') + 'Yoodle admin | Partners';
+    $('inbox').hidden = !waiting; $('inbox').textContent = waiting + (waiting === 1 ? ' person needs' : ' people need') + ' a reply' + (unread ? ' · ' + unread + ' unread' : '');
+    if (C) { const now = D.people.find(p => p.id === C.id); if (now) { Object.assign(C, now); chatHead(); } }
+    const focused = document.activeElement && document.activeElement.dataset.chat;
     const visits = k => all.reduce((s, p) => s + (p[k] || 0), 0);
     const of = (a, b, w) => b ? Math.round(a / b * 100) + '% of ' + w : '';
     $('cards').replaceChildren(...[
@@ -134,15 +247,15 @@ td .small{display:block;color:var(--muted)}
       ['Passed', passed, of(passed, tested.length, 'those who took it') || 'need ' + D.pass_mark + ' to pass'],
       ['Accepted the agreement', n(p => p.agreed_at), 'ready for payout setup'],
       ['Can be paid', n(p => p.payout_status === 'ready' && !p.payout_test), 'cleared by Stripe'],
-      ['Need a reply', n(p => p.needs_reply), 'last message is theirs']
+      ['Need a reply', waiting, unread ? unread + ' unread' : 'nothing unread']
     ].map(([l, v, s]) => { const c = el('div', 'card'); c.append(el('div', 'lbl', l), el('b', '', v), el('div', 'sub', s)); return c; }));
     $('filters').replaceChildren(...FILTERS.map(([k, label, f]) => { const b = el('button', '', label + ' (' + n(f) + ')'); b.type = 'button'; b.setAttribute('aria-pressed', k === filter); b.onclick = () => { filter = k; draw(); [...$('filters').children].find(x => x.getAttribute('aria-pressed') === 'true').focus(); }; return b; }));
     const rows = all.filter(FILTERS.find(x => x[0] === filter)[2]);
     $('rows').replaceChildren(...rows.map(p => {
-      const tr = el('tr'), place = [nice(p.place_city), nice(p.place_province)].filter(Boolean).join(', ');
-      const name = cell(p.name || 'No name', [place, p.id_verified && '✓ ID verified', p.team && 'Yoodle team'].filter(Boolean).join(' · '), 't');
+      const tr = el('tr');
+      const name = cell(p.name || 'No name', [place(p), p.id_verified && '✓ ID verified', p.team && 'Yoodle team'].filter(Boolean).join(' · '), 't');
       if (p.suspended) name.append(el('span', 'small bad', 'Suspended'));
-      tr.append(name,
+      tr.append(name, msgCell(p),
         p.applied_at ? cell(day(p.applied_at), p.pin + (p.pins > 1 ? ' + ' + (p.pins - 1) + ' more' : '') + (p.apply_status === 'withdrawn' ? ' · withdrawn' : '')) : cell('No'),
         linkCell(p),
         p.page_visits ? cell(times(p.page_visits), p.reviewed_at ? 'submitted ' + day(p.reviewed_at) : 'last ' + day(p.page_at)) : cell('Not opened'),
@@ -151,21 +264,21 @@ td .small{display:block;color:var(--muted)}
         p.attempts ? cell(p.best_score + ' of ' + p.total, Math.round(p.best_score / p.total * 100) + '%') : cell('–'),
         p.passed_at ? cell('Passed', day(p.passed_at), 't ok') : p.attempts ? cell('Not passed yet', 'last try ' + day(p.last_attempt_at), 't no') : cell('No test yet'),
         p.agreed_at ? cell('Accepted', p.agreed_name + ' · ' + day(p.agreed_at), 't ok') : cell(p.passed_at ? 'Not yet' : '–'),
-        p.payout_status ? cell({ ready: 'Ready', checking: 'Stripe is checking', needs_info: 'Needs information' }[p.payout_status], day(p.payout_at) + (p.payout_test ? ' · test' : ''), p.payout_status === 'ready' ? 't ok' : 't no') : cell(p.agreed_at ? 'Not started' : '–'),
-        p.msg_at ? cell(day(p.msg_at), p.needs_reply ? 'needs a reply' : '') : cell('–'));
+        p.payout_status ? cell({ ready: 'Ready', checking: 'Stripe is checking', needs_info: 'Needs information' }[p.payout_status], day(p.payout_at) + (p.payout_test ? ' · test' : ''), p.payout_status === 'ready' ? 't ok' : 't no') : cell(p.agreed_at ? 'Not started' : '–'));
       return tr;
     }));
+    if (focused) { const b = document.querySelector('[data-chat="' + focused + '"]'); if (b) b.focus({ preventScroll: true }); }
     $('none').hidden = rows.length > 0; $('none').textContent = all.length ? 'Nobody in this group.' : 'Nobody has opened a partner pin or page yet.';
     const missed = D.questions.map(q => ({ ...q, n: tested.filter(p => (p.last_missed || []).includes(q.id)).length })).filter(q => q.n).sort((a, b) => b.n - a.n);
     $('qs').replaceChildren(...missed.map(q => { const tr = el('tr'); tr.append(el('td', 'q', q.prompt), el('td', '', q.lesson), el('td', '', q.n + ' of ' + tested.length)); return tr; }));
     $('q-none').hidden = missed.length > 0;
   }
-  $('team').onchange = draw; $('refresh').onclick = load;
+  $('team').onchange = draw; $('refresh').onclick = () => load();
   $('google').onclick = async () => { const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname } }); if (error) { $('out-err').textContent = 'Sign-in error: ' + error.message; $('out-err').hidden = false; } };
   $('switch').onclick = () => sb.auth.signOut({ scope: 'local' });
   let who;
   sb.auth.onAuthStateChange((ev, session) => {
-    const id = session ? session.user.id : null; if (id === who) return; who = id; user = session && session.user; turn++; D = null; $('done').textContent = '';
+    const id = session ? session.user.id : null; if (id === who) return; who = id; user = session && session.user; turn++; D = null; $('done').textContent = ''; if ($('chat').open) $('chat').close(); C = null; Object.keys(drafts).forEach(k => delete drafts[k]); $('inbox').hidden = true; document.title = 'Yoodle admin | Partners';
     ['cards', 'rows', 'qs', 'filters'].forEach(x => $(x).replaceChildren());
     if (!session) { $('refresh').hidden = true; return show('out'); }
     show('loading'); setTimeout(load, 0); // outside the auth lock
