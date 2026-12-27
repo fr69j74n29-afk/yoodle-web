@@ -37,7 +37,7 @@ async function loadMessages(){
   const rows=data.map(t=>{
     const isPoster=t.poster_id===pid;
     const otherName=t.other_name||'Someone';
-    const title=t.title;
+    const title=askTitle(t.title,t.poster_id,otherName);
     const otherRating=t.other_rating;
     const cat=(t.category||'other').toLowerCase();
     const preview=t.last_msg_body?esc(t.last_msg_body).slice(0,60):'Tap to open chat';
@@ -59,7 +59,7 @@ async function loadMessages(){
           <span class="conv-name">${esc(otherName)}${idvChip(t.other_id,true)}${unreadBadge}</span>
           <span class="conv-time" style="${isUnread?'color:var(--pink);font-weight:800':''}">${msgTime}</span>
         </div>
-        <div class="conv-title" style="display:flex;align-items:center;gap:4px">${esc(t.title)}${statusTag}</div>
+        <div class="conv-title" style="display:flex;align-items:center;gap:4px">${esc(title)}${statusTag}</div>
         <div class="conv-preview" style="${isUnread?'color:var(--text);font-weight:800':'color:#666'}">${preview}</div>
       </div>
     </div>`};
@@ -88,9 +88,16 @@ function openIdvFromMap(){
 }
 function openIdvFromChat(){closeChat();openIdvFromMap();}
 // "get yours": website, and the app where the ID check can be bought in it (html.iap-idv, js/id-verification.js; 23 Dec 2026).
+// The short line goes by who has the ID badge (Roman, 26 Dec 2026): both, only them, only me, or neither.
+function _safetyIdText(){
+  const mine=isIdVerified(myProfileId||me?.id),theirs=isIdVerified(activeChatDoerId); // activeChatDoerId: the other person in the chat
+  if(mine)return theirs?"You're both ID verified":'Ask for ID verification';
+  const get=IS_NATIVE&&!document.documentElement.classList.contains('iap-idv')?'':`<button class="st-link" onclick="openIdvFromChat()">${theirs?'Get':'get'} yours</button>`;
+  return theirs?`They're ID verified${get?' · '+get:''}`:`Ask for ID verification${get?' or '+get:''}`;
+}
 function safetyTipHtml(){
   if(!activeChatSafetyTip)return'';
-  if(_tipSeen(_tipChat()))return`<div class="safety-mini" style="text-align:center;margin:0 0 14px"><span style="display:inline-block;font-size:12.5px;color:var(--muted);font-weight:700;background:var(--surface2);padding:5px 14px;border-radius:100px">🛡️ Ask for ID verification${IS_NATIVE&&!document.documentElement.classList.contains('iap-idv')?'':' or <button class="st-link" onclick="openIdvFromChat()">get yours</button>'} · <button class="st-link st-rep2" onclick="reportFromChat()">Report</button></span></div>`;
+  if(_tipSeen(_tipChat()))return`<div class="safety-mini" style="text-align:center;margin:0 0 14px"><span style="display:inline-block;font-size:12.5px;color:var(--muted);font-weight:700;background:var(--surface2);padding:5px 14px;border-radius:100px">🛡️ ${_safetyIdText()} · <button class="st-link st-rep2" onclick="reportFromChat()">Report</button></span></div>`;
   return`<div class="safety-tip"><b>🛡️ Stay safe on Yoodle</b><p>Before you agree, make sure you both understand the job and how payment will work.</p><p>Keep chatting here until it feels right. Don't share your phone, email or address before then.</p><p>Never send money back, buy gift cards or share verification codes.</p><div class="st-foot"><button class="st-rep" onclick="reportFromChat()">Report</button><button class="st-got" onclick="dismissSafetyTip()">Got it</button></div></div>`;
 }
 function closeChat(){
@@ -99,6 +106,7 @@ function closeChat(){
   if(window.supportOnClose)supportOnClose(); // js/support-chat.js
   if(window.ncOnClose)ncOnClose(); // js/new-chats.js
   if(window.cpLeave)cpLeave(); // js/chat-photos.js
+  if(window.tjReset)tjReset(); // the strip about a team (js/team-jobs.js)
   closeOv('chat-modal');
   _chatOpenSeq++; // js/chat.js
   activeChatConvId=null;
@@ -120,7 +128,7 @@ async function openChatFromNotification(taskId,convId){
     if(mine&&mine[0]){convId=mine[0].id;}
     else{
       const{data:job}=await sb.from('tasks').select(TASK_COLS).eq('id',taskId).maybeSingle().then(addTaskLocation); // js/core-state.js
-      if(job&&(job.status==='open'||job.status==='offered'))openJob(job); // offered: a private offer to/from a contact (only the two can read it)
+      if(job&&(job.status==='open'||job.status==='offered')){closeCards();openJob(job);} // offered: a private offer to/from a contact (only the two can read it)
       else toast('This job is no longer available');
       return;
     }

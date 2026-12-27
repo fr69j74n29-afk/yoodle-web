@@ -9,7 +9,7 @@ function jobCard(j,profile){
   const locBadge=j.location_verified?`<span style="color:var(--lime);font-size:11.5px">✅</span>`:`<span style="color:var(--yellow);font-size:11.5px">⚠️</span>`;
   return `<div class="job-card" style="--jc:${color}" onclick='openJob(${jsonAttr(j)})'>
     <div class="jc-badge">${j.category||'other'}</div>
-    <div class="jc-top"><div class="jc-title">${esc(j.title)}</div><div class="jc-budget">$${j.price??'?'}</div></div>
+    <div class="jc-top"><div class="jc-title">${esc(j.title)}</div><div class="jc-budget">${jobPay(j)}</div></div>
     <div class="jc-desc">${esc(j.description||'')}</div>
     <div class="jc-foot">
       <div class="jc-poster"><div class="poster-av">${avatarCircle(name,profile?.avatar_color,'26px','11px')}</div><span class="poster-nm">${esc(name)}</span>${rating}</div>
@@ -32,8 +32,8 @@ function listCard(j,profile){
   }
   return `<div class="list-card" style="--jc:${color}" onclick='logTap("job","${j.id}","card");openJob(${jsonAttr(j)})'>
     <div class="lc-top">
-      <span class="lc-title">${esc(j.title)}</span>
-      <div style="display:flex;flex-direction:row;align-items:center;gap:4px;flex-shrink:0">${myAppliedTaskIds.has(j.id)?'<span style="font-size:11.5px;font-weight:800;color:var(--lime);letter-spacing:.5px">Applied-</span>':''}<span class="lc-budget">${isAgencyJob(j)?agencyPay(j):`$${j.price??'?'}`}</span></div>
+      <span class="lc-title">${esc(j.title)}${window.svIn?svIn(j.id):''}</span>
+      <div style="display:flex;flex-direction:row;align-items:center;gap:4px;flex-shrink:0">${myAppliedTaskIds.has(j.id)?'<span style="font-size:11.5px;font-weight:800;color:var(--lime);letter-spacing:.5px">Applied-</span>':''}<span class="lc-budget">${jobPay(j)}</span></div>
     </div>
     <div class="lc-desc">${esc(j.description||'')}</div>
     <div class="lc-foot">
@@ -50,6 +50,7 @@ function listCard(j,profile){
 async function openJob(j){
   activeJob=j;const color=CAT_COLOR[j.category]||'#3D6B50';
   document.getElementById('m-title').textContent=j.title;
+  if(window.svBtn)svBtn('m-save','job',j.id,j.status==='offered'?null:j.poster_id); // Save (js/saved.js)
   const locTag=j.location_verified?'<span style="color:var(--lime);font-size:12.5px">GPS Verified</span>':'<span style="color:var(--yellow);font-size:12.5px">GPS Unverified</span>';
   let modalLocLabel=null;
   if(gpsLat&&gpsLng&&j.lat&&j.lng){
@@ -57,9 +58,9 @@ async function openJob(j){
     modalLocLabel=d<=1?'Less than 1 km away':`${d.toFixed(1)} km away`;
   }
   document.getElementById('m-meta').innerHTML=`${modalLocLabel?`${ICO.pin}${esc(modalLocLabel)} `:''}${locTag} &nbsp;·&nbsp; ${timeAgo(j.created_at)}`;
-  document.getElementById('m-desc').textContent=j.description||'';
+  const _d=document.getElementById('m-desc');_d.textContent=(j.description||'').trim();clipText(_d,4); // pay and the button stay in view (js/core-ui.js)
   const _agency=isAgencyJob(j);
-  document.getElementById('m-budget').textContent=_agency?agencyPay(j):`$${j.price??'?'}`;
+  document.getElementById('m-budget').textContent=jobPay(j);
   document.getElementById('m-budget-l').textContent=_agency?'Pay':'Budget';
   const _an=document.getElementById('m-agency-note');_an.style.display='none';_an.textContent='';
   if(_agency)logAgency(j.id,'open'); // agency + imported (community) jobs → agency_events (Nov 2026: imported jobs tracked too)
@@ -153,6 +154,8 @@ async function openJob(j){
       btn.textContent='Mark Complete';
       btn.onclick=()=>tapConfirm(btn,'Tap again to complete',jobAction);
       unclaimBtn.style.display='block';
+    } else if(j.doer_id&&j.doer_id!==(myProfileId||me?.id)){ // e.g. a saved job that someone else got
+      btn.textContent='No longer available';btn.disabled=true;btn.onclick=null;
     } else {
       btn.textContent='Message Poster';
       btn.onclick=()=>{closeOv('modal');nav('messages');};
@@ -191,7 +194,10 @@ async function openJob(j){
 }
 function closeModal(e){if(e.target.id==='modal')closeOv('modal');}
 
-async function shareJob(){
+function shareJob(){
+  if(activeJob&&!(window.svShare&&svShare('job',activeJob,shareJobOut)))shareJobOut(); // the Share card (js/saved.js)
+}
+async function shareJobOut(){
   if(!activeJob)return;
   // App: the page's own origin is capacitor://localhost (iOS) / https://localhost (Android), so share the public site link
   const url=`${IS_NATIVE?'https://yoodle.ca':window.location.origin}/job.html?job=${activeJob.id}`;
@@ -356,7 +362,7 @@ async function openApplicants(taskId,taskTitle){
   if(!sb)return;
   // fetch pending applications with applicant profiles
   const{data,error}=await sb.from('applications')
-    .select('id,applicant_id,status,created_at,profiles!applications_applicant_id_fkey(id,name,rating,bio,avatar_color)')
+    .select('id,applicant_id,status,created_at,profiles!applications_applicant_id_fkey(id,name,rating,bio,helper_bio,avatar_color)')
     .eq('task_id',taskId)
     .eq('status','pending')
     .order('created_at',{ascending:true});
@@ -366,7 +372,7 @@ async function openApplicants(taskId,taskTitle){
     const p=app.profiles||{};
     const name=p.name||'Someone';
     const rating=p.rating?`★ ${p.rating}`:'New';
-    const bio=p.bio?`<div style="font-size:13.5px;color:var(--text2);margin:4px 0 8px;line-height:1.4">${esc(p.bio)}</div>`:'';
+    const about=opText(p.helper_bio,p.bio),bio=about?`<div class="ap-about" style="font-size:13.5px;color:var(--text2);margin:4px 0 0;line-height:1.4;overflow-wrap:anywhere">${esc(about)}</div>`:''; // js/other-profile.js
     return `<div style="background:var(--surface2);border-radius:var(--radius-sm);padding:14px;margin-bottom:10px;border:1.5px solid var(--border)">
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px">
         <div style="display:flex;align-items:center;gap:8px">
@@ -385,6 +391,7 @@ async function openApplicants(taskId,taskTitle){
       </div>
     </div>`;
   }).join('');
+  el.querySelectorAll('.ap-about').forEach(e=>clipText(e,3)); // long ones: More (js/core-ui.js)
 }
 
 async function openChatWithApplicant(taskId,applicantName,applicantId){

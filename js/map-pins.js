@@ -20,6 +20,7 @@ const JOB_GLOW_SHADOW='0 0 0 3px rgba(220,38,38,.25),0 0 14px 4px rgba(220,38,38
 let _jobGlowIntroDone=false;
 function jobIsNew(j){const t=Date.parse(j&&j.created_at);return !isNaN(t)&&Date.now()-t<48*3600e3;}
 function jobGlowClass(isNew){return isNew?'job-glow-new':(_jobGlowIntroDone?'':'job-glow-intro');}
+function _svPin(ids){return window.svPin?svPin(ids):'';} // saved: a bookmark, top left (js/saved.js)
 function renderMapPins(){
   // clear existing
   if(!map)return;
@@ -39,7 +40,7 @@ function renderMapPins(){
     const _gNb=g.filter(j=>!isAgencyJob(j)); // neighbour jobs in this stack → glow
     const _gShadow=_gNb.length?JOB_GLOW_SHADOW:'0 2px 8px rgba(0,0,0,.15)';
     const _gCls=_gNb.length?jobGlowClass(_gNb.some(jobIsNew)):'';
-    const html=`<div class="${_gCls}" style="position:relative;width:38px;height:38px;border-radius:50%;background:${color};border:3px solid rgba(255,255,255,.25);display:flex;align-items:center;justify-content:center;font-size:16px;box-shadow:${_gShadow};cursor:pointer">${allAgency?'':'📋'}<span style="position:absolute;top:-6px;right:-6px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:#fff;color:#111;font:800 12px/20px 'Nunito',sans-serif;text-align:center;box-shadow:0 1px 4px rgba(0,0,0,.25)">${g.length}</span></div>`;
+    const html=`<div class="${_gCls}" style="position:relative;width:38px;height:38px;border-radius:50%;background:${color};border:3px solid rgba(255,255,255,.25);display:flex;align-items:center;justify-content:center;font-size:16px;box-shadow:${_gShadow};cursor:pointer">${_svPin(g.map(j=>j.id))}${allAgency?'':'📋'}<span style="position:absolute;top:-6px;right:-6px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:#fff;color:#111;font:800 12px/20px 'Nunito',sans-serif;text-align:center;box-shadow:0 1px 4px rgba(0,0,0,.25)">${g.length}</span></div>`;
     jobMarkers.push(_htmlMarker(html,38,38,fLat,fLng,{z:_gNb.length?2.2:2,onClick:()=>openJobStack(g)})); // any red neighbour job → 22, all blue → 20 (5 Dec 2026)
   });
   // Own jobs (myJobPins, 29 Oct 2026) use the same loop: white ring + "You" tag, no pulse, z:4, never dimmed.
@@ -51,7 +52,7 @@ function renderMapPins(){
     const emoji=_ag?'':(CAT_EMOJI[job.category]||ysEmoji(job.category)||'📋');
     const[fLat,fLng]=jobPinCoords(job);
     const icon=({ // was L.divIcon: same html/size/anchor, rendered by _htmlMarker
-      html:`<div class="${_ag||_mine?'':jobGlowClass(jobIsNew(job))}" style="position:relative;width:38px;height:38px;border-radius:50%;background:${color};border:3px solid ${_mine?'#fff':'rgba(255,255,255,.25)'};display:flex;align-items:center;justify-content:center;font-size:16px;box-shadow:${_mine?`0 0 0 2px ${color},0 2px 8px rgba(0,0,0,.25)`:_ag?'0 2px 8px rgba(0,0,0,.15)':JOB_GLOW_SHADOW};cursor:pointer">${emoji}${_mine?`<span style="position:absolute;bottom:-10px;left:50%;transform:translateX(-50%);background:#1F3D2B;color:#fff;font-size:10px;font-weight:900;line-height:14px;padding:0 5px;border-radius:6px;font-family:'Nunito',sans-serif;white-space:nowrap">${_tag}</span>`:''}</div>`,
+      html:`<div class="${_ag||_mine?'':jobGlowClass(jobIsNew(job))}" style="position:relative;width:38px;height:38px;border-radius:50%;background:${color};border:3px solid ${_mine?'#fff':'rgba(255,255,255,.25)'};display:flex;align-items:center;justify-content:center;font-size:16px;box-shadow:${_mine?`0 0 0 2px ${color},0 2px 8px rgba(0,0,0,.25)`:_ag?'0 2px 8px rgba(0,0,0,.15)':JOB_GLOW_SHADOW};cursor:pointer">${_svPin(job.id)}${emoji}${_mine?`<span style="position:absolute;bottom:-10px;left:50%;transform:translateX(-50%);background:#1F3D2B;color:#fff;font-size:10px;font-weight:900;line-height:14px;padding:0 5px;border-radius:6px;font-family:'Nunito',sans-serif;white-space:nowrap">${_tag}</span>`:''}</div>`,
       iconSize:[38,38],iconAnchor:[19,19]
     });
     // Pin order (5 Dec 2026, Roman): red neighbour jobs z:2.2 in front of blue agency/imported z:2; ⚡ ready (2.8) and ✓ ID-verified (2.6) helpers sit in front of jobs, just behind paid PROs / search matches (3)
@@ -81,7 +82,7 @@ function renderMapPins(){
     const nMatch=hsCat?g.filter(h=>h!==myHelperPin&&hsMatch(h)).length:0;
     const label=hsCat&&nMatch?`${nMatch}/${g.length}`:String(g.length);
     const you=hasMe?`<span style="position:absolute;bottom:-10px;left:50%;transform:translateX(-50%);background:#1F3D2B;color:#fff;font-size:10px;font-weight:900;line-height:14px;padding:0 5px;border-radius:6px">You</span>`:'';
-    const html=`<div class="${g.some(h=>readyOf(h.id))?'rtw-pulse':''}" style="position:relative;width:38px;height:38px;border-radius:50%;background:#5C8A6A;border:3px solid ${hasMe?'#fff':'rgba(255,255,255,.6)'};box-shadow:${hasMe?'0 0 0 2px #2E7D52,':''}0 2px 8px rgba(0,0,0,.2);display:flex;align-items:center;justify-content:center;font-size:${label.length>2?12:15}px;font-weight:900;color:#fff;cursor:pointer;font-family:'Nunito',sans-serif">${label}${you}${g.some(h=>readyOf(h.id))?'<span class="rtw-bolt" title="Ready to work">⚡</span>':''}</div>`;
+    const html=`<div class="${g.some(h=>readyOf(h.id))?'rtw-pulse':''}" style="position:relative;width:38px;height:38px;border-radius:50%;background:#5C8A6A;border:3px solid ${hasMe?'#fff':'rgba(255,255,255,.6)'};box-shadow:${hasMe?'0 0 0 2px #2E7D52,':''}0 2px 8px rgba(0,0,0,.2);display:flex;align-items:center;justify-content:center;font-size:${label.length>2?12:15}px;font-weight:900;color:#fff;cursor:pointer;font-family:'Nunito',sans-serif">${_svPin(g.map(h=>h.id))}${label}${you}${g.some(h=>readyOf(h.id))?'<span class="rtw-bolt" title="Ready to work">⚡</span>':''}</div>`;
     const marker=_htmlMarker(html,38,38,cLat,cLng,{z:hasMe?4:(nMatch?3:(g.some(h=>readyOf(h.id))?2.8:(g.some(h=>isIdVerified(h.id))?2.6:1))),onClick:()=>openHelperStack(g)});
     if(hsCat){const d=marker.getElement().firstElementChild;if(d)d.classList.add(nMatch?'hs-pin-glow':'hs-pin-dim');}
     else if(psTrade){const d=marker.getElement().firstElementChild;if(d)d.classList.add('hs-pin-dim');}
@@ -91,7 +92,7 @@ function renderMapPins(){
     if(_hStacked.has(h.id))return; // drawn inside a count bubble
     const[fLat,fLng]=h._fuzzy||(h._fuzzy=fuzzyCoords(h.last_lat,h.last_lng));
     const icon=({ // was L.divIcon: same html/size/anchor, rendered by _htmlMarker
-      html:`<div class="${rtwPulse(h.id)}" style="position:relative;width:38px;height:38px;border-radius:50%;background:#5C8A6A;border:3px solid rgba(255,255,255,.6);display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:800;color:#fff;box-shadow:0 2px 8px rgba(0,0,0,.15);cursor:pointer;font-family:'Nunito',sans-serif">${isIdVerified(h.id)?'<span class="idv-tick">✓</span>':''}${rtwBolt(h.id)}</div>`,
+      html:`<div class="${rtwPulse(h.id)}" style="position:relative;width:38px;height:38px;border-radius:50%;background:#5C8A6A;border:3px solid rgba(255,255,255,.6);display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:800;color:#fff;box-shadow:0 2px 8px rgba(0,0,0,.15);cursor:pointer;font-family:'Nunito',sans-serif">${_svPin(h.id)}${isIdVerified(h.id)?'<span class="idv-tick">✓</span>':''}${(window.tmPin&&tmPin(h.id))||rtwBolt(h.id)}</div>`,
       iconSize:[38,38],iconAnchor:[19,19]
     });
     const marker=_htmlMarker(icon.html,38,38,fLat,fLng,{z:hsMatch(h)?3:(readyOf(h.id)?2.8:(isIdVerified(h.id)?2.6:1)),onClick:()=>{logTap('helper',h.id,'pin');openOtherProfile(h.id);}});
@@ -105,7 +106,7 @@ function renderMapPins(){
   if(myHelperPin&&!_hStacked.has(myHelperPin.id)){
     const m=myHelperPin;
     const[fLat,fLng]=m._fuzzy||(m._fuzzy=fuzzyCoords(m.last_lat,m.last_lng));
-    const html=`<div class="${rtwPulse(m.id)}" style="position:relative;width:38px;height:38px;border-radius:50%;background:#5C8A6A;border:3px solid #fff;box-shadow:0 0 0 2px #2E7D52,0 2px 8px rgba(0,0,0,.25);display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:800;color:#fff;cursor:pointer;font-family:'Nunito',sans-serif">${isIdVerified(m.id)?'<span class="idv-tick">✓</span>':''}${rtwBolt(m.id)}<span style="position:absolute;bottom:-10px;left:50%;transform:translateX(-50%);background:#1F3D2B;color:#fff;font-size:10px;font-weight:900;line-height:14px;padding:0 5px;border-radius:6px">You</span></div>`;
+    const html=`<div class="${rtwPulse(m.id)}" style="position:relative;width:38px;height:38px;border-radius:50%;background:#5C8A6A;border:3px solid #fff;box-shadow:0 0 0 2px #2E7D52,0 2px 8px rgba(0,0,0,.25);display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:800;color:#fff;cursor:pointer;font-family:'Nunito',sans-serif">${isIdVerified(m.id)?'<span class="idv-tick">✓</span>':''}${(window.tmPin&&tmPin(m.id))||rtwBolt(m.id)}<span style="position:absolute;bottom:-10px;left:50%;transform:translateX(-50%);background:#1F3D2B;color:#fff;font-size:10px;font-weight:900;line-height:14px;padding:0 5px;border-radius:6px">You</span></div>`;
     const vague=hpIsVagueText(m.helper_address);
     helperMarkers.push(_htmlMarker(html,38,38,fLat,fLng,{z:4,onClick:()=>{if(vague){hpFocusAreaNext=true;nav('helper');}else openOtherProfile(m.id);}}));
   }
@@ -129,7 +130,7 @@ function renderMapPins(){
     const _pinCls=_match?(_paid?'ps-pin-glow':''):(hsCat&&!p.mine?'hs-pin-dim':''); // paid match pulses; fade paid PROs while Find a helper is on (own pin never dims)
     const _proLbl=_paid&&!_match; // "PRO" label only on the green pin; on a filter match the trade emoji shows instead
     const _pinLook=_proLbl?'background:#5C8A6A;border:3px solid #111;box-shadow:0 0 0 1.5px #F58A07,0 2px 8px rgba(0,0,0,.25)':`background:${PRO_PIN};border:3px solid #fff;box-shadow:${_match&&!_paid?'0 0 12px 3px rgba(245,138,7,.55),':''}0 2px 8px rgba(0,0,0,.25)`;
-    const html=`<div class="${_pinCls}" style="position:relative;width:38px;height:38px;border-radius:50%;${_pinLook};display:flex;align-items:center;justify-content:center;font-family:'Nunito',sans-serif;font-size:${_proLbl?'11px;font-weight:900;color:#fff':'17px'};cursor:pointer" title="${esc(t.label||'Pro')}">${_proLbl?'<span style="display:block;line-height:1;letter-spacing:-.3px;transform:scaleX(.9);padding-top:1px">PRO</span>':t.emoji}${ver}${idv}${you}</div>`;
+    const html=`<div class="${_pinCls}" style="position:relative;width:38px;height:38px;border-radius:50%;${_pinLook};display:flex;align-items:center;justify-content:center;font-family:'Nunito',sans-serif;font-size:${_proLbl?'11px;font-weight:900;color:#fff':'17px'};cursor:pointer" title="${esc(t.label||'Pro')}">${_proLbl?'<span style="display:block;line-height:1;letter-spacing:-.3px;transform:scaleX(.9);padding-top:1px">PRO</span>':t.emoji}${ver}${idv}${you}${_svPin(p.profile_id)}</div>`;
     // same person also listed as a helper → nudge the pro pin so the two never sit exactly on top of each other
     const off=_helperAt.has(p.profile_id)?[24,-24]:[0,0];
     proMarkers.push(_htmlMarker(html,38,38,fLat,fLng,{z:p.mine?5:(_match?(_paid?4:3.5):3),offset:off,onClick:()=>{logTap('pro',p.profile_id,'pin');openOtherProfile(p.profile_id,'pro');}}));

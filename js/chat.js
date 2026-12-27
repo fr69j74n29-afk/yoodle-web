@@ -8,6 +8,7 @@ async function openChat(taskId,title,otherName,posterId,otherId,otherRating,conv
   if(window.ctChatReset)ctChatReset(); // Connect button (js/contacts.js): forget the previous chat
   if(window.ncOnClose)ncOnClose(); // a job, Yoodi or support chat: leave the new chat (js/new-chats.js)
   if(window.cpLeave)cpLeave(); // photo waiting to be sent, full screen (js/chat-photos.js)
+  if(window.tjReset)tjReset(); // shared with a team (js/team-jobs.js)
   if(!convId||convId!==_chatDraft)document.getElementById('chat-input').value='';
   _chatDraft=convId||null;
   document.getElementById('chat-modal').classList.remove('team-chat'); // set again below for Yoodle team chats
@@ -15,7 +16,7 @@ async function openChat(taskId,title,otherName,posterId,otherId,otherRating,conv
   if(window.supportOwnsChat&&supportOwnsChat(posterId,otherId,title))return supportOpenChat(convId,taskId); // Contact support chat (js/support-chat.js)
   if(window.supportOnClose)supportOnClose(); // any other chat: leave support mode
   activeChatTaskId=taskId;activeChatPosterId=posterId;activeChatDoerId=otherId;activeChatConvId=convId||null;activeChatOtherName=otherName||'this person';activeChatSafetyTip=false;
-  document.getElementById('chat-title').textContent=title;
+  document.getElementById('chat-title').textContent=askTitle(title,posterId,otherName);
   const ratingStr=otherRating?` · ★ ${otherRating}`:'';
   // Set avatar initial immediately with default color
   const avEl=document.getElementById('chat-av');
@@ -55,10 +56,11 @@ async function openChat(taskId,title,otherName,posterId,otherId,otherRating,conv
   // fetch task status for action buttons
   if(!sb||!me)return;
   const pid=myProfileId||me.id;
-  const{data:task}=await sb.from('tasks').select('status,poster_id,doer_id,type').eq('id',taskId).single();
+  const{data:task}=await sb.from('tasks').select('status,poster_id,doer_id,type,from_offer').eq('id',taskId).single();
   if(!task||!cur())return;
   // "Yoodle team" thread: no job buttons; the member can hide it
   if(task.type==='admin_note'){
+    if(task.poster_id===pid&&window.cpTeam)cpTeam(); // a message from the Yoodle team: we can send photos before they answer (js/chat-photos.js)
     if(task.doer_id===pid&&task.status==='claimed'){
       actionsEl.innerHTML=`<button onclick="hideTeamThread()" style="flex:1;padding:10px;border-radius:var(--radius-sm);background:transparent;border:1.5px solid var(--border);color:var(--muted);font-family:'Nunito',sans-serif;font-size:14px;font-weight:800;cursor:pointer">Hide this chat</button>`;
       actionsEl.style.display='flex';
@@ -79,6 +81,7 @@ async function openChat(taskId,title,otherName,posterId,otherId,otherRating,conv
   // Safety card: every chat except Yoodle team threads (returned above). Add it in place: no second messages fetch.
   if(activeChatTaskId===taskId){activeChatSafetyTip=true;const cm=document.getElementById('chat-messages');if(cm&&!cm.querySelector('.safety-tip,.safety-mini'))cm.insertAdjacentHTML('afterbegin',safetyTipHtml());}
   if(window.ctChatTask&&activeChatTaskId===taskId)ctChatTask({...task,id:taskId},otherId); // Connect button (js/contacts.js)
+  if(window.tjChat&&activeChatTaskId===taskId)tjChat({...task,id:taskId}); // share with a team, or who is coming (js/team-jobs.js)
 
   const withdrawBtn=`<button onclick="tapConfirm(this,'Tap again to withdraw',()=>chatUnclaim('${taskId}'))" style="flex:1;padding:10px;border-radius:var(--radius-sm);background:transparent;border:1.5px solid rgba(220,80,70,.25);color:#DC5046;font-family:'Nunito',sans-serif;font-size:14px;font-weight:800;cursor:pointer">Withdraw</button>`;
   const cancelHOLabel=isPoster?'Cancel':'Decline';
@@ -256,7 +259,7 @@ async function closeConversation(convId,taskId,fromId,toId,body){
   await sb.from('conversations').update({status:'archived'}).eq('id',convId);
 }
 
-// My display name, fetched once per signed-in profile: saveBio() keeps it current
+// My display name, fetched once per signed-in profile: saveName() keeps it current
 let _myNameCache=null;
 async function getMyName(){
   if(!sb||!me)return null;

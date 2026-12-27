@@ -83,7 +83,9 @@ async function loadIdvRow(){
   const pid=myProfileId||me?.id;
   if(!sb||!pid)return null;
   const{data}=await sb.from('identity_verifications').select('status,paid_at,attempts_used,max_attempts,last_error_code,verified_at').eq('profile_id',pid).maybeSingle();
-  _idvRow=data||null;
+  // No check of its own but on the badge list: an account linked to its owner's check (Yoodle Partners, 26 Dec 2026)
+  if(!data&&!verifiedIds.size)await loadVerifiedIds();
+  _idvRow=data||(isIdVerified(pid)?{status:'verified'}:null);
   return _idvRow;
 }
 // verified | processing | paid | retry | new | used_up  (open to every member)

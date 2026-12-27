@@ -115,6 +115,7 @@ function updateProfileHelperBlock(prof){
         <button onclick="shareMyHelperPage(null)" class="pf-btn">Share my page</button>
         <button onclick="nav('helper')" class="pf-btn sec">Edit helper profile</button>
         ${window.hsvcProfileBtn?hsvcProfileBtn():''}
+        ${window.tmProfileBtn?tmProfileBtn():''}
         ${tutorProfileBtn(prof)}
       </div>`;
   } else {
@@ -133,6 +134,7 @@ function updateProfileHelperBlock(prof){
         </div>
         <button onclick="nav('helper')" class="pf-btn">${expired?'Renew listing':'Resume listing'}</button>
         ${window.hsvcProfileBtn?hsvcProfileBtn():''}
+        ${window.tmProfileBtn?tmProfileBtn():''}
         ${tutorProfileBtn(prof)}
       </div>`;
   }
@@ -201,7 +203,7 @@ function hpStartAddArea(city){
     try{inp.scrollIntoView({block:'center'});}catch(e){}
   }
 }
-let hpRateType='free',hpSelectedCategories=new Set();
+let hpRateType='hourly',hpSelectedCategories=new Set();
 
 async function openHelperScreen(){
   // show loading in categories
@@ -221,7 +223,7 @@ async function openHelperScreen(){
   }
 
   // pre-populate from saved profile
-  const{data:prof}=await myProfile('helper_address,helper_lat,helper_lng,helper_bio,helper_rate,helper_rate_type,helper_categories,visible_on_map'); // js/core-state.js
+  const{data:prof}=await myProfile('helper_address,helper_lat,helper_lng,helper_bio,bio,helper_rate,helper_rate_type,helper_categories,visible_on_map'); // js/core-state.js
 
   if(prof?.helper_address){
     document.getElementById('hp-loc').value=prof.helper_address;
@@ -230,9 +232,12 @@ async function openHelperScreen(){
     const st=document.getElementById('hp-loc-status');
     st.textContent=`📍 ${prof.helper_address}`;st.className='loc-status verified';
   }
-  if(prof?.helper_bio) document.getElementById('hp-bio').value=prof.helper_bio;
-  if(prof?.helper_rate) document.getElementById('hp-rate').value=prof.helper_rate;
-  if(prof?.helper_rate_type) setHPRateType(prof.helper_rate_type);
+  // One text about a member (26 Dec 2026, Roman). Someone who also wrote an About in the old Settings finds both here; saving keeps them as one.
+  hpBioLoaded=!!prof;
+  if(prof)document.getElementById('hp-bio').value=opText(prof.helper_bio,prof.bio);
+  document.getElementById('hp-rate').value=prof?.helper_rate||'';
+  const rt=prof?.helper_rate_type; // Free was where the old form started, so it isn't a choice: they start on Ask. Volunteer is chosen (Roman, 26 Dec 2026)
+  setHPRateType(rt==='free'?'ask':['hourly','daily','flat','ask','volunteer'].includes(rt)?rt:'hourly');
 
   // show pause option only when listing is currently active
   const pauseSection=document.getElementById('hp-pause-section');
@@ -273,23 +278,13 @@ function applyHPCategoryStyle(id,selected){
 
 function setHPRateType(type){
   hpRateType=type;
-  ['free','hourly','daily','flat'].forEach(t=>{
-    const btn=document.getElementById(`hprt-${t}`);
-    if(!btn)return;
-    const active=t===type;
-    btn.style.borderColor=active?'var(--lime)':'var(--border)';
-    btn.style.background=active?'rgba(46,125,82,.08)':'var(--surface2)';
-    btn.style.color=active?'var(--lime)':'var(--muted)';
-  });
-  // hide price input if free
-  document.getElementById('hp-rate').style.display=type==='free'?'none':'block';
+  ['hourly','daily','flat','ask','volunteer'].forEach(t=>document.getElementById('hprt-'+t).setAttribute('aria-pressed',String(t===type)));
+  const note=document.getElementById('hp-rate-note'),none=type==='ask'||type==='volunteer'; // no price to enter
+  document.getElementById('hp-rate-box').style.display=none?'none':'flex';
+  note.style.display=none?'block':'none';note.textContent=type==='ask'?'Neighbours see "Ask for price" and message you.':'Neighbours see "Volunteer": you help for free.';
+  onHPRateInput();
 }
-
-function onHPRateInput(){
-  if(parseFloat(document.getElementById('hp-rate').value)>0&&hpRateType==='free'){
-    setHPRateType('hourly');
-  }
-}
+function onHPRateInput(){document.getElementById('hp-rate-box').style.borderColor='var(--border)';document.getElementById('hp-rate-err').style.display='none';}
 
 const hpAddr=makeAddrSearch({sugId:'hp-loc-suggestions',statusId:'hp-loc-status',pickFn:'selectHPSuggestion',
   noResults:'No addresses found. Try different search',
@@ -380,6 +375,7 @@ function hpGpsConfirm(ok){
 function showHPSuggestions(){openOv('hp-loc-suggestions');}
 function hideHPSuggestions(){closeOv('hp-loc-suggestions');}
 
+var hpBioLoaded=false; // the saved texts arrived before this save
 async function saveHelperProfile(){
   if(!sb||!me)return toast('Not signed in');
   if(hpGpsPending)return toast('⚠️ Please confirm your GPS address first');
@@ -387,7 +383,13 @@ async function saveHelperProfile(){
   if(hpLocVague&&!hpLocVagueAck){hpAskArea();return;}
   const address=document.getElementById('hp-loc').value||'';
   const bio=document.getElementById('hp-bio').value||'';
-  const rate=hpRateType==='free'?null:parseFloat(document.getElementById('hp-rate').value)||null;
+  const noPrice=hpRateType==='volunteer'||hpRateType==='ask',rate=noPrice?null:parseFloat(document.getElementById('hp-rate').value)||null;
+  if(!noPrice&&!(rate>0)){ // a price, or Ask or Volunteer on purpose
+    const i=document.getElementById('hp-rate'),e=document.getElementById('hp-rate-err');
+    document.getElementById('hp-rate-box').style.borderColor='#DC5046';e.textContent='Enter your price, or choose Ask or Volunteer.';e.style.display='block';
+    i.scrollIntoView({behavior:'smooth',block:'center'});i.focus({preventScroll:true});
+    return;
+  }
   const categories=Array.from(hpSelectedCategories);
   const expiresAt=new Date(Date.now()+90*24*60*60*1000).toISOString();
   // First-time setup = no helper address and no categories before this save (edits/renewals skip the share screen)
@@ -396,13 +398,14 @@ async function saveHelperProfile(){
     const{data:prev}=await myProfile('helper_address,helper_categories');
     firstTime=!prev?.helper_address&&!(prev?.helper_categories||[]).length;
   }catch(e){}
+  if(!hpBioLoaded&&!bio&&!firstTime)return toast('Your profile didn\'t load. Please close it and open it again'); // an empty box would erase the text
   const{error}=await sb.from('profiles').update({
     visible_on_map:true,
     show_on_map:true, // helpers always pinned on the map (list-only option removed)
     last_lat:hpLat,last_lng:hpLng,
     helper_address:address,
     helper_lat:hpLat,helper_lng:hpLng,
-    helper_bio:bio,
+    helper_bio:bio,...(hpBioLoaded?{bio:null}:{}), // the old About is in the text above now
     helper_rate:rate,
     helper_rate_type:hpRateType,
     helper_categories:categories,
@@ -434,7 +437,7 @@ async function pauseHelper(){
   const{error}=await sb.from('profiles').update({visible_on_map:false}).eq('id',myProfileId||me.id);
   btn.disabled=false;
   if(error)return toast('❌ '+error.message);
-  toast('⏸️ Listing paused. You can resume anytime');
+  toast(window.TM&&TM.rows.some(t=>t.i_lead)?'⏸️ Listing paused. Your teams are hidden too until you resume':'⏸️ Listing paused. You can resume anytime');
   loadJobs();
   nav('profile');
 }

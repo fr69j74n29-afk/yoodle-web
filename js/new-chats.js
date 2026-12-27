@@ -7,12 +7,12 @@
 //  * They open in the EXISTING chat screen (#chat-modal), like Yoodi and Contact support. activeChatConvId stays null
 //    (it always means a job chat); ncActive() says whether the chat on screen is a new chat.
 //  * Switch: feature_flags 'new_chats' (admin.html → KILL SWITCHES). While it's off, only test accounts have them.
-//    Asked once per sign-in (new_chats_enabled()); when off, nothing else is called and Messages is exactly as before.
+//    Asked once per sign-in (my_switches(), js/session.js); when off, nothing else is called and Messages is exactly as before.
 //  * The database does the checks (chat_send: contacts only, blocks, suspensions, banned words, outside links).
 //  * Live updates: a private Realtime channel per chat ('chat:<id>') that carries ids only; the message is then read
 //    through the normal access rules. A chat's first message is picked up by the 60 s check or its push.
 //  * Push only, never email (Roman). A push opens ?chat_id=<id>.
-//  * Groups (kind 'group') use the same list and chat screen; what only they have is in js/groups.js. Teams come with Milestone 5.
+//  * Groups (kind 'group') use the same list and chat screen; what only they have is in js/groups.js. Teams are groups too: js/teams.js.
 // Classic script, same global scope as the other js/ files (js/README.md). Others call it through guarded hooks
 // (if(window.ncX)…): if this file fails to load, the app works as before.
 
@@ -30,12 +30,13 @@ function ncInit(){
   const pid=_ncPid();
   if(NC.owner!==pid)ncReset();
   NC.owner=pid;
-  NC.ready=sb.rpc('new_chats_enabled').then(({data,error})=>{
+  NC.ready=mySwitches().then(({data,error})=>{
     if(NC.owner!==pid)return; // signed out or switched account meanwhile
-    NC.on=!error&&data===true;
+    NC.on=!error&&data?.new_chats===true;
     if(window.ctBadge)ctBadge(); // address-book icon (js/contacts.js)
     if(!NC.on)return;
     if(window.ctRefresh)ctRefresh();
+    if(window.tmInit)tmInit(data); // teams, if switched on for this member (js/teams.js)
     tabDirty('messages');refreshUnreadCount(); // the list may have loaded before the answer came
     if(document.getElementById('app-messages')?.classList.contains('active'))loadMessages();
   },()=>{});
@@ -47,6 +48,7 @@ function ncReset(){
   NC.on=false;NC.ready=null;NC.owner=null;NC.rows=[];
   if(window.ctReset)ctReset(); // js/contacts.js
   if(window.grReset)grReset(); // js/groups.js
+  if(window.tmReset)tmReset(); // js/teams.js
 }
 
 // ---------- list and unread dot ----------
@@ -55,6 +57,7 @@ async function ncRows(){
   if(!NC.on||!sb||!me)return[];
   const pid=_ncPid();
   if(window.grLoad)grLoad(); // invitations to groups (js/groups.js), drawn on their own
+  if(window._tmOn&&_tmOn())tmStale(); // live or not (js/teams.js)
   const{data,error}=await sb.rpc('my_chats');
   if(NC.owner!==pid)return[];
   if(error){console.warn('new chats',error.message);return NC.rows;}
@@ -73,15 +76,15 @@ function ncSig(rows){return (rows||[]).map(c=>'|nc'+c.chat_id+':'+(c.last_at||''
 // One row, same look as a job chat. data-chat (not data-conv): its swipe action is Delete (ncSwipe), not the job actions.
 function ncRowHtml(c){
   const un=c.has_unread===true,name=c.name||'Someone',g=c.kind==='group';
-  const preview=c.last_body?(g&&c.last_kind==='system'?'':c.last_sender_id===_ncPid()?'You: ':g&&c.last_sender_name?c.last_sender_name+': ':'')+c.last_body:'Say hello';
+  const preview=c.last_body?(g&&c.last_kind==='system'?'':c.last_sender_id===_ncPid()?'You: ':g&&c.last_sender_name?c.last_sender_name+': ':'')+(window.shPreview?shPreview(c.last_body):c.last_body):'Say hello';
   return `<div class="conv-row" style="${un?'background:rgba(236,72,153,.08);border-color:rgba(236,72,153,.3)':''}" data-chat="${esc(c.chat_id)}" onclick="ncOpen('${escJs(c.chat_id)}')">
-      ${g?grIcon('28px'):avatarCircle(name,null,'28px','12px')}
+      ${g?grIcon('28px',_grIsTeam(c.chat_id)):avatarCircle(name,null,'28px','12px')}
       <div class="conv-body">
         <div class="conv-top">
           <span class="conv-name">${esc(name)}${g?'':idvChip(c.other_id,true)}${un?'<span style="display:inline-block;margin-left:6px;padding:2px 7px;border-radius:100px;background:var(--pink);color:#fff;font-size:10.5px;font-weight:800;letter-spacing:.5px;vertical-align:middle;flex-shrink:0">NEW</span>':''}</span>
           <span class="conv-time" style="${un?'color:var(--pink);font-weight:800':''}">${c.last_at?timeAgo(c.last_at):''}</span>
         </div>
-        <div class="conv-title">${g?'Group, '+(c.members===1?'1 person':c.members+' people'):'Contact'}</div>
+        <div class="conv-title">${g?(_grIsTeam(c.chat_id)?'Team, ':'Group, ')+(c.members===1?'1 person':c.members+' people')+(_grIsTeam(c.chat_id)?tmLive(_tmRow(c.chat_id).missing):''):'Contact'}</div>
         <div class="conv-preview" style="${un?'color:var(--text);font-weight:800':'color:#666'}">${esc(preview.slice(0,60))}</div>
       </div>
     </div>`;
@@ -124,12 +127,13 @@ async function ncOpen(id,fallback){
   if(window.pnClose)pnClose();
   if(window.grClose)grClose();
   if(window.cpLeave)cpLeave(); // js/chat-photos.js
+  if(window.tjReset)tjReset(); // js/team-jobs.js
   activeChatTaskId=null;activeChatPosterId=null;activeChatConvId=null;
-  activeChatDoerId=g?null:row.other_id;activeChatOtherName=name;activeChatSafetyTip=true; // doer = the other person: header, report and block use it (a group has none: js/groups.js)
+  activeChatDoerId=g?null:row.other_id;activeChatOtherName=name;activeChatSafetyTip=!g; // no safety card in groups and teams: everyone chose to be there; Report is in the ⋮ menu (Roman, 26 Dec 2026). doer = the other person: header, report and block use it (a group has none: js/groups.js)
   const modal=document.getElementById('chat-modal');modal.classList.remove('team-chat');modal.classList.add('nc-chat');modal.classList.toggle('gr-chat',g);
   document.getElementById('chat-title').textContent=name;
   document.getElementById('chat-av').textContent=name[0].toUpperCase();
-  if(g){document.getElementById('chat-av').innerHTML=GR_ICON;document.getElementById('chat-other').textContent='Group';grMenu();}
+  if(g){document.getElementById('chat-av').innerHTML=_grIsTeam(row.chat_id)?GR_ICON:GR_LOCK;document.getElementById('chat-other').textContent=window.tmIs&&tmIs(id)?'Team':'Group';grMenu();}
   else document.getElementById('chat-other').innerHTML=`Contact${idvChip(row.other_id,true)}<span style="font-size:11.5px;opacity:.5;margin-left:4px">›</span>`;
   const acts=document.getElementById('chat-actions');acts.innerHTML='';acts.style.display='none';
   document.getElementById('chat-input-bar').style.display='flex';
@@ -177,6 +181,7 @@ async function ncLoad(quiet,at){
     el.innerHTML=safetyTipHtml()+(msgs.length?msgs.map((m,i)=>ncMsgHtml(m,m.sender_id===pid,grFrom(m,msgs[i-1],m.sender_id===pid))).join('')+(window.gjRest?gjRest(msgs):''):grEmpty());
     if(end)el.scrollTop=el.scrollHeight;
     if(window.cpAfter)cpAfter(msgs);
+    if(window.shAfter)shAfter();
     return true;
   }
   if(window.pnSet)pnSet(plans);
@@ -184,6 +189,7 @@ async function ncLoad(quiet,at){
   el.innerHTML=safetyTipHtml()+(msgs.length||rest?msgs.map(m=>ncMsgHtml(m,m.sender_id===pid)).join('')+rest:emptyState('💬','Start the conversation','Send a message below'));
   el.scrollTop=el.scrollHeight;
   if(window.cpAfter)cpAfter(msgs);
+    if(window.shAfter)shAfter();
   return true;
 }
 function ncMsgHtml(m,isMe,from){ // from: who wrote it, in a group
@@ -191,6 +197,10 @@ function ncMsgHtml(m,isMe,from){ // from: who wrote it, in a group
   else if(m.kind!=='text'&&window.pnMsgHtml){const h=pnMsgHtml(m,isMe);if(h)return h;}
   if(m.kind==='system')return `<div style="text-align:center;margin:8px 24px;font-size:12px;line-height:1.4;color:var(--text2);font-weight:600;overflow-wrap:anywhere">${esc(m.body||'')}</div>`; // small, so it doesn't interrupt the conversation
   const ph=window.cpMsgHtml?cpMsgHtml(m,isMe,from):'';if(ph)return ph;
+  const sh=window.shSplit?shSplit(m.body):null;if(sh)return shHtml(sh,isMe,from,m.created_at)+(sh.text?_ncBubble({...m,body:sh.text},isMe):''); // a job or helper someone sent (js/share-card.js)
+  return _ncBubble(m,isMe,from);
+}
+function _ncBubble(m,isMe,from){
   return `<div style="display:flex;justify-content:${isMe?'flex-end':'flex-start'};margin-bottom:10px"><div style="max-width:75%;padding:10px 14px;border-radius:${isMe?'18px 18px 4px 18px':'18px 18px 18px 4px'};background:${isMe?'var(--btn-a)':'var(--surface2)'};color:${isMe?'#fff':'var(--text)'};font-size:14px;font-weight:600;line-height:1.4">${from||''}<div style="white-space:pre-wrap;overflow-wrap:anywhere">${linkifyYoodle(esc(m.body||''))}</div><div style="font-size:11.5px;opacity:.6;margin-top:4px;text-align:right">${timeAgo(m.created_at)}</div></div></div>`;
 }
 

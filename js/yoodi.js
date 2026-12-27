@@ -152,6 +152,7 @@ async function yoodiOpenChat(convId,taskId,opts){
   opts=opts||{};
   if(YOODI.disabled){toast('Yoodi is taking a break right now');return;} // kill switch (push tap, old link)
   if(window.supportOnClose)supportOnClose(); // coming from the Contact support chat (js/support-chat.js)
+  if(window.tjReset)tjReset(); // js/team-jobs.js
   if(window.cpLeave)cpLeave(); // no photo waiting for another chat may go along (js/chat-photos.js)
   if(!convId||convId!==_chatDraft)document.getElementById('chat-input').value='';_chatDraft=convId||null; // unsent text of another chat (js/chat.js)
   YOODI.active=true;YOODI.chips=!opts.text;   // quick buttons on every visit, until they type
@@ -327,6 +328,7 @@ function yoodiAfterHelperLoad(){
   _ydSet(YOODI.BIO_KEY,null);
   if(!b.text||Date.now()-(b.ts||0)>60*60*1000)return;
   var ta=document.getElementById('hp-bio');if(!ta)return;
+  if(typeof hpBioLoaded!=='undefined')hpBioLoaded=false; // the draft replaces the helper text only; an About from the old Settings stays
   ta.value=b.text;ta.dispatchEvent(new Event('input',{bubbles:true}));
   setTimeout(function(){ta.scrollIntoView({behavior:'smooth',block:'center'});},300);
   toast('✨ Yoodi wrote this bio draft. Change anything you like, then save');
@@ -339,7 +341,7 @@ function _ydMountShortcuts(){
     bud.insertAdjacentHTML('afterend',`<button type="button" class="yd-ask" id="yd-ask-price" onclick="yoodiAskPrice()">💬 Not sure what to offer? Ask Yoodi</button>`);
   var bio=document.getElementById('hp-bio');
   if(bio&&!document.getElementById('yd-ask-bio'))
-    bio.insertAdjacentHTML('afterend',`<button type="button" class="yd-ask" id="yd-ask-bio" onclick="yoodiAskBio()">✨ Tune up my bio with Yoodi</button>`);
+    bio.insertAdjacentHTML('afterend',`<button type="button" class="yd-ask" id="yd-ask-bio" onclick="yoodiAskBio()">✨ Tune up my About with Yoodi</button>`);
 }
 function yoodiAskPrice(){
   var t=(document.getElementById('p-title').value||'').trim(),d=(document.getElementById('p-desc').value||'').trim();

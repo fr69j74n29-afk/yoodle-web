@@ -69,12 +69,12 @@
 <!-- OneSignal web push: website only. The app uses the native OneSignal SDK (js/native-push.js); Capacitor sets window.Capacitor before this runs -->
 <script>if(!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform())){var _os=document.createElement('script');_os.src='https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js';_os.defer=true;document.head.appendChild(_os);}</script>
 <!-- Standard services (17 Nov 2026): own file, classic deferred script; bump ?v= on every change -->
-<script src="js/home-services.js?v=20261201d" defer></script>
+<script src="js/home-services.js?v=20261226u" defer></script>
 <script src="js/native-push.js?v=20261224u" defer></script>
 <!-- Yoodi Live (23 Nov 2026): Yoodi, Yoodle's AI assistant, floating on the map; own file, classic deferred script; bump ?v= on every change -->
-<script src="js/yoodi.js?v=20261225v" defer></script>
+<script src="js/yoodi.js?v=20261227a" defer></script>
 <!-- Contact support chat (26 Nov 2026): opened from Yoodi's "Contact support" button; own file, classic deferred script; bump ?v= on every change -->
-<script src="js/support-chat.js?v=20261225v" defer></script>
+<script src="js/support-chat.js?v=20261226l" defer></script>
 <!-- Landing visitors → sign-in rate (26 Nov 2026): own file, classic deferred script; bump ?v= on every change -->
 <script src="js/landing-visits.js?v=20261126a" defer></script>
 <!-- YoodleTrust device signals (29 Nov 2026): device ID + light fingerprint at sign-in / daily / on change; own file, classic deferred script; bump ?v= on every change -->
@@ -87,7 +87,7 @@
 :root{
   --purple:#5C8A6A;--lime:#2E7D52;--pink:#3D6B50;
   --teal:#4A9E7A;--orange:#F97316;--yellow:#C8A96E;
-  --bg:#F5F4EF;--surface:#FFFFFF;--surface2:#EFF0EA;
+  --bg:#F5F4EF;--surface:#FFFFFF;--surface2:#EFF0EA;--x-bg:#E3E6DE;
   --border:#D4D6CD;--text:#1E2620;--muted:#7A8A7C;--text2:#4A5A4E;
   --radius:20px;--radius-sm:12px;
   --btn-a:#5C8A6A;--btn-b:#3D6B50;--btn-lime:#2E7D52; /* filled buttons with white text */
@@ -113,7 +113,7 @@ body.theme-sage-dark{
   --btn-a:#178A52;--btn-b:#0F6B3C;--btn-lime:#15803D;
   --idv:#60A5FA;--idv-soft:rgba(96,165,250,.10);--idv-line:rgba(96,165,250,.35);
   --teal:#3AC0CF;--orange:#FF8A3D;--yellow:#F0CF5A;
-  --bg:#050706;--surface:#0D120F;--surface2:#141A16;
+  --bg:#050706;--surface:#0D120F;--surface2:#141A16;--x-bg:#38423B;
   --border:#232C25;--text:#F0EFEA;--muted:#93A596;--text2:#C9CFC9;
   --badge-bg:rgba(255,255,255,.06);
 }
@@ -380,7 +380,6 @@ body.theme-sage-dark .theme-btn .ic-moon{display:none}
 .nt-btn{position:relative;flex-shrink:0}
 .nt-badge{position:absolute;top:-3px;right:-3px;min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:#DC2626;color:#fff;font:800 10.5px/17px 'Nunito',sans-serif;text-align:center;display:none}
 .nt-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
-.nt-close{width:34px;height:34px;border-radius:50%;border:none;background:var(--surface2);color:var(--muted);font-size:15px;cursor:pointer;flex-shrink:0}
 .nt-row{display:flex;align-items:flex-start;gap:6px;width:100%;border-bottom:1px solid var(--border)}
 .nt-col{flex:1;min-width:0} /* 6 Dec 2026: text button + .nt-foot (link, time) under it */
 .nt-main{display:flex;gap:12px;width:100%;min-width:0;padding:12px 4px 0;border:none;background:none;color:var(--text);text-align:left;font-family:'Nunito',sans-serif;cursor:pointer}
@@ -440,7 +439,6 @@ body.theme-sage-dark .theme-btn .ic-moon{display:none}
 .ref-sheet{width:100%;max-width:480px;background:var(--surface);border-radius:28px 28px 0 0;padding:28px 24px max(28px,calc(var(--sab) + 16px));max-height:85dvh;overflow-y:auto;-webkit-overflow-scrolling:touch}
 .ref-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}
 .ref-title{font-size:22px;font-weight:800}
-.ref-close{width:32px;height:32px;border-radius:50%;border:none;background:var(--surface2);color:var(--muted);font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;font-weight:800}
 .ref-balance{text-align:center;background:linear-gradient(135deg,rgba(92,138,106,.10),rgba(74,158,122,.10));border:1.5px solid rgba(92,138,106,.20);border-radius:20px;padding:24px;margin-bottom:20px}
 .ref-pts-big{font-size:48px;font-weight:800;color:var(--yellow);line-height:1}
 .ref-pts-label{font-size:14px;color:var(--muted);font-weight:800;margin-top:4px}
@@ -517,10 +515,10 @@ body.theme-sage-dark .list-card,body.theme-sage-dark .list-tile{background:#000!
 .jc-budget{font-size:18px;font-weight:800;color:var(--lime);white-space:nowrap}
 .jc-desc{font-size:14px;color:var(--text2);line-height:1.5;margin-bottom:12px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 /* 3-dot overflow menu */
-/* Soft green + next to the message box (Roman, 25 Dec 2026). Plan: contact chats only (js/plans.js). Photo: where photos can be sent, class cp-ok (js/chat-photos.js) */
+/* Soft green + next to the message box (Roman, 25 Dec 2026). Plan: chats with a contact (js/plans.js), groups and teams (js/team-jobs.js). Photo: where photos can be sent, class cp-ok (js/chat-photos.js) */
 #chat-add,#chat-add #pn-btn,#chat-add #cp-btn{display:none}
-#chat-modal.nc-chat:not(.gr-chat) #chat-add,#chat-modal.cp-ok #chat-add{display:block;flex-shrink:0}
-#chat-modal.nc-chat:not(.gr-chat) #pn-btn,#chat-modal.cp-ok #cp-btn{display:flex}
+#chat-modal.nc-chat #chat-add,#chat-modal.cp-ok #chat-add{display:block;flex-shrink:0}
+#chat-modal.nc-chat #pn-btn,#chat-modal.cp-ok #cp-btn{display:flex}
 #chat-plus{width:44px;height:44px;padding:0;border:none;border-radius:50%;background:var(--surface2);background:color-mix(in srgb,var(--btn-a) 16%,var(--surface));color:var(--lime);display:flex;align-items:center;justify-content:center;cursor:pointer}
 #chat-plus svg{width:22px;height:22px}
 #chat-add-menu{top:auto;bottom:54px;left:0;right:auto}
@@ -706,14 +704,27 @@ svg.star-off{fill:none;stroke:#4a4a4a}
 .op-sheet{width:100%;max-width:480px;background:var(--surface);border-radius:28px 28px 0 0;max-height:90vh;max-height:90dvh;display:flex;flex-direction:column;overflow:hidden}
 .op-hdr{display:flex;align-items:center;justify-content:space-between;padding:14px 20px;border-bottom:1px solid var(--border);flex-shrink:0}
 .op-hdr-wm{font-family:'Fredoka One',cursive;font-size:22px;line-height:1}
-.op-close{width:36px;height:36px;border-radius:50%;background:var(--surface2);border:1.5px solid var(--border);display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--text);font-size:18px;flex-shrink:0}
-.op-close:active{background:var(--border)}
+/* The X that closes a card: one look everywhere (26 Dec 2026). Drawn here, so the ✕ in the button is only a fallback. */
+.x-btn{position:relative;flex-shrink:0;width:44px;height:44px;padding:0;border:none;border-radius:50%;background:var(--x-bg);color:var(--text);font-size:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.x-btn::before,.x-btn::after{content:'';position:absolute;left:50%;top:50%;width:22px;height:2.5px;border-radius:2px;background:currentColor;transform:translate(-50%,-50%) rotate(45deg)}
+.x-btn::after{transform:translate(-50%,-50%) rotate(-45deg)}
+.x-btn:active{opacity:.7}
+.x-btn.sm{width:36px;height:36px}
+.x-btn.sm::before,.x-btn.sm::after{width:18px}
+/* at the top right of a card; stays there while the card scrolls */
+.ct-x{position:sticky;top:0;z-index:3;height:0;display:flex;justify-content:flex-end}
+.ct-x .x-btn{margin-top:-10px}
+.ct-x+.modal-title,#ct-body .modal-title,#ct-body .ct-top{padding-right:52px}
+#ct-body .cn-mid>.ct-sub:first-child{padding:0 48px}
 .op-hdr-act{display:flex;align-items:center;gap:10px}
-.op-share{width:36px;height:36px;border-radius:50%;background:var(--surface2);border:1.5px solid var(--border);display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--text);flex-shrink:0;padding:0}
-.op-share:active{background:var(--border)}
-.op-share.sm{width:32px;height:32px}
+.op-share{width:44px;height:44px;padding:0;border:none;border-radius:50%;background:var(--x-bg);color:var(--text);display:flex;align-items:center;justify-content:center;flex-shrink:0;cursor:pointer} /* Save and Share, same size as the X beside them */
+.op-share svg{width:21px;height:21px;display:block}
+.op-share[aria-pressed=true]{color:var(--lime)}
+.op-share:active{opacity:.7}
 .op-scroll{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:20px 20px calc(var(--sab) + 28px);display:flex;flex-direction:column;gap:16px}
 .op-scroll>*{flex-shrink:0} /* long helper bios: don't squeeze (and clip) the stats/bio cards: let the sheet scroll */
+.op-foot{position:sticky;bottom:calc(-1*(var(--sab) + 28px));z-index:2;margin:auto -20px calc(-1*(var(--sab) + 28px));padding:12px 20px calc(var(--sab) + 16px);background:var(--surface);border-top:1px solid var(--border)}
+.op-foot-btn{width:100%;min-height:50px;padding:12px 16px;border:none;border-radius:var(--radius);background:linear-gradient(135deg,var(--btn-a),var(--btn-b));color:#fff;font:800 16px 'Nunito',sans-serif;cursor:pointer;overflow-wrap:anywhere}
 .op-hero{display:flex;align-items:center;gap:14px}
 .op-av{width:32px;height:32px;border-radius:50%;background:#5C8A6A;border:1.5px solid #fff;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:800;color:#fff;flex-shrink:0}
 /* ID verification badge */
@@ -741,12 +752,45 @@ body.theme-sage-dark .rtw-seg button.on{color:#F5B82E}
 .op-active .dot{width:8px;height:8px;border-radius:50%;background:var(--muted);opacity:.6;flex:none}
 .op-active.on{color:var(--text)}
 .op-active.on .dot{background:#22C55E;opacity:1}
-.op-mod-links{display:flex;align-items:center;gap:6px;margin-top:3px;font-size:12.5px;color:var(--muted)}
-.op-mod-links button{background:none;border:none;padding:2px 0;font-family:'Nunito',sans-serif;font-size:12.5px;font-weight:700;color:#DC5046;text-decoration:underline;cursor:pointer}
-.op-mod-links .op-mod-unblock{color:var(--muted)}
 .op-bio{background:var(--surface2);border-radius:var(--radius-sm);border:1.5px solid var(--border);padding:14px 16px;word-break:break-word;overflow-wrap:break-word}
 .op-bio-lbl{font-size:11.5px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px}
 .op-bio-text{font-size:14px;font-weight:600;color:var(--text2);line-height:1.7;word-break:break-word;overflow-wrap:break-word}
+.clip{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:var(--n,3);overflow:hidden}
+.clip.open{display:block;white-space:pre-line} /* open: the lines and lists as the member wrote them */
+.clip-b{display:block;align-self:flex-start;min-height:36px;padding:4px 12px 4px 0;border:none;background:none;color:var(--lime);font:800 14.5px 'Nunito',sans-serif;cursor:pointer}
+.clip-b[hidden]{display:none}
+#m-desc+.clip-b{margin:-20px 0 16px}
+/* A member's profile (26 Dec 2026, Roman): who, one text, skills, then one row for each thing they have (js/other-profile.js opRow) */
+.op-hero.big .op-av{width:56px;height:56px;border:none;font-size:23px}
+.op-facts{display:flex;flex-wrap:wrap;align-items:center;gap:2px 14px;margin-top:4px;font-size:14px;font-weight:800}
+.op-facts .op-active{margin-top:0}
+.op-text{font-size:15px;line-height:1.5}
+.op-sk{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.op-sk>*{font:800 12.5px/1.5 'Nunito',sans-serif;color:var(--purple);background:rgba(92,138,106,.08);border:1px solid rgba(92,138,106,.18);border-radius:100px;padding:3px 10px}
+.op-sk>button{cursor:pointer}
+.op-sk .x,.op-sk.all>button,.clip.open~.op-sk>button{display:none}
+.op-sk.all .x,.clip.open~.op-sk .x{display:inline}
+.op-r{border-top:1px solid var(--border)}
+.op-rh{width:100%;display:flex;align-items:center;gap:12px;min-height:62px;padding:8px 0;border:none;background:none;color:var(--text);font-family:'Nunito',sans-serif;text-align:left;cursor:pointer}
+.op-ri{width:38px;height:38px;flex:none;border-radius:50%;background:var(--surface2);color:var(--lime);display:flex;align-items:center;justify-content:center}
+.op-ri svg{width:20px;height:20px}
+.op-rt{flex:1;min-width:0}
+.op-rt b{display:block;font-size:15.5px;font-weight:800;line-height:1.3}
+.op-rt small{display:block;font-size:13px;font-weight:700;line-height:1.35;color:var(--muted);overflow-wrap:anywhere}
+.op-rv{flex:none;font-size:13.5px;font-weight:800;color:var(--lime)}
+.op-rc{flex:none;color:var(--muted);font-size:20px;font-weight:800;transition:transform .2s}
+.op-rh[aria-expanded=true] .op-rc{transform:rotate(90deg)}
+.op-rb{padding:0 0 8px 50px}
+.op-rb[hidden]{display:none}
+.op-end{display:flex;align-items:center;gap:8px;padding-top:10px;border-top:1px solid var(--border);font-size:13px;color:var(--muted)}
+.op-end button{min-height:32px;padding:0;border:none;background:none;color:var(--muted);font:700 13px 'Nunito',sans-serif;text-decoration:underline;cursor:pointer}
+.hp-rate-line{display:flex;gap:4px;max-width:420px}
+.hp-rate-type{flex:1 1 auto;min-height:44px;padding:0 4px;white-space:nowrap;border-radius:100px;border:1.5px solid var(--border);background:var(--surface2);color:var(--muted);font:800 clamp(12.5px,3.7vw,14px) 'Nunito',sans-serif;cursor:pointer}
+.hp-rate-type[aria-pressed=true]{border-color:var(--lime);background:rgba(46,125,82,.08);color:var(--lime)}
+#hp-rate-box{width:130px;height:48px;margin-bottom:10px;box-sizing:border-box;display:flex;align-items:center;gap:6px;padding:0 14px;background:var(--surface);border:1.5px solid var(--border);border-radius:var(--radius-sm)}
+#hp-rate-box span{font-size:15px;font-weight:800;color:var(--muted)}
+#hp-rate{width:100%;min-width:0;background:none;border:none;outline:none;color:var(--text);font:800 18px 'Nunito',sans-serif;-moz-appearance:textfield;appearance:textfield}
+#hp-rate::-webkit-inner-spin-button,#hp-rate::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
 .op-bio-empty{font-size:14px;color:var(--muted);font-style:italic;font-weight:600}
 
 @media(min-width:481px){
@@ -843,7 +887,6 @@ body.theme-sage-dark .fs-become{color:#F58A07}
 @keyframes hsIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
 .hs-head{display:flex;align-items:center;justify-content:space-between}
 .hs-head b{font-size:17px;font-weight:900;color:var(--text)}
-.hs-close{border:none;background:var(--surface2);color:var(--muted);width:30px;height:30px;border-radius:50%;font-size:13px;font-weight:900;cursor:pointer}
 .hs-sub{font-size:12px;font-weight:800;color:var(--muted);margin:2px 0 12px;text-transform:uppercase;letter-spacing:.8px}
 .hs-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .hs-cat{display:flex;align-items:center;gap:7px;min-width:0;padding:11px 9px;border:1.5px solid var(--border);border-radius:12px;background:var(--surface);font-family:'Nunito',sans-serif;font-size:13.5px;font-weight:800;color:var(--text);cursor:pointer;text-align:left}
@@ -1078,7 +1121,7 @@ body.theme-sage-dark .safety-tip{--tip-bg:#2A2110;--tip-bd:#5A4520;--tip-tx:#F0C
   <!-- NOTIFICATIONS sheet (15 Nov 2026): opened from the bell in the top bar. Filled by renderNotifList(). -->
   <div class="modal-ov" id="nt-sheet" onclick="if(event.target===this)closeOv('nt-sheet')">
     <div class="modal-sheet" role="dialog" aria-label="Notifications" style="max-height:85dvh">
-      <div class="nt-head"><div class="modal-title" style="margin:0">Notifications</div><button class="nt-close" onclick="closeOv('nt-sheet')" aria-label="Close">✕</button></div>
+      <div class="nt-head"><div class="modal-title" style="margin:0">Notifications</div><button type="button" class="x-btn" onclick="closeOv('nt-sheet')" aria-label="Close">✕</button></div>
       <div style="text-align:right;margin:4px 0 2px"><button id="nt-markall" class="pf-edit" onclick="markAllNotifsRead()">Mark all as read</button></div>
       <div id="nt-list"></div>
     </div>
@@ -1087,7 +1130,7 @@ body.theme-sage-dark .safety-tip{--tip-bg:#2A2110;--tip-bd:#5A4520;--tip-tx:#F0C
   <!-- VIEWS popup (15 Nov 2026): opened from the eye badge -->
   <div id="vw-ov" class="hs-ov" onclick="if(event.target===this)closeViewPanel()">
     <div class="hs-pop" role="dialog" aria-label="Your views">
-      <div class="hs-head"><b class="vw-ttl" id="vw-ttl">Your views</b><button class="hs-close" onclick="closeViewPanel()" aria-label="Close">✕</button></div>
+      <div class="hs-head"><b class="vw-ttl" id="vw-ttl">Your views</b><button type="button" class="x-btn sm" onclick="closeViewPanel()" aria-label="Close">✕</button></div>
       <div id="vw-body"></div>
     </div>
   </div>
@@ -1096,25 +1139,25 @@ body.theme-sage-dark .safety-tip{--tip-bg:#2A2110;--tip-bd:#5A4520;--tip-tx:#F0C
   <div id="hs-ov" class="hs-ov" onclick="if(event.target===this)hsClose()">
     <div class="hs-pop" id="fs-pop" role="dialog" aria-label="Filter">
       <div class="fs-pane on" id="fs-start">
-        <div class="hs-head"><b>What do you need?</b><button class="hs-close" onclick="hsClose()" aria-label="Close">✕</button></div>
+        <div class="hs-head"><b>What do you need?</b><button type="button" class="x-btn sm" onclick="hsClose()" aria-label="Close">✕</button></div>
         <div class="hs-sub">Pick one</div>
         <button class="fs-choice help" onclick="fsStep('help')"><span class="e">🤝</span><span><b>Find a helper in the community</b><small>Neighbours · ready today or tomorrow</small></span></button>
         <button class="fs-choice pro" onclick="fsStep('pro')"><span class="e">🧰</span><span><b>Find me a professional</b><small>Plumbers, electricians, HVAC &amp; more</small></span></button>
       </div>
       <div class="fs-pane" id="fs-help">
-        <div class="hs-head"><b><button class="fs-back" onclick="fsStep('start')" aria-label="Back">‹</button>Find a helper</b><button class="hs-close" onclick="hsClose()" aria-label="Close">✕</button></div>
+        <div class="hs-head"><b><button class="fs-back" onclick="fsStep('start')" aria-label="Back">‹</button>Find a helper</b><button type="button" class="x-btn sm" onclick="hsClose()" aria-label="Close">✕</button></div>
         <div id="hs-grid" class="hs-grid" style="margin-top:12px"></div>
         <div class="fs-fast"><b>⚡ Need someone fast?</b><span>Everyone above takes jobs. These helpers are on standby and can start right away.</span>
           <div id="hs-ready" class="fs-ready"></div></div>
       </div>
       <div class="fs-pane ps-pop" id="fs-pro">
-        <div class="hs-head"><b><button class="fs-back" onclick="fsStep('start')" aria-label="Back">‹</button>Find a Pro</b><button class="hs-close" onclick="hsClose()" aria-label="Close">✕</button></div>
+        <div class="hs-head"><b><button class="fs-back" onclick="fsStep('start')" aria-label="Back">‹</button>Find a Pro</b><button type="button" class="x-btn sm" onclick="hsClose()" aria-label="Close">✕</button></div>
         <div class="hs-sub" id="ps-sub">Yoodle Pros</div>
         <div id="ps-grid" class="hs-grid"></div>
         <button class="fs-become" onclick="fsStep('become')">Are you a pro? Become a PRO →</button>
       </div>
       <div class="fs-pane fs-become-box" id="fs-become">
-        <div class="hs-head"><b><button class="fs-back" onclick="fsStep('pro')" aria-label="Back">‹</button>Become a PRO</b><button class="hs-close" onclick="hsClose()" aria-label="Close">✕</button></div>
+        <div class="hs-head"><b><button class="fs-back" onclick="fsStep('pro')" aria-label="Back">‹</button>Become a PRO</b><button type="button" class="x-btn sm" onclick="hsClose()" aria-label="Close">✕</button></div>
         <p>This will leave <b>yoodle.ca</b> and take you to <b>pro.yoodle.ca</b> to set up your professional account. Sign in with the same email you use on Yoodle.</p>
         <div class="row"><button class="fs-cancel" onclick="fsStep('pro')">Cancel</button><button class="fs-go" id="fs-go" onclick="fsBecomePro()">Continue</button></div>
       </div>
@@ -1241,6 +1284,7 @@ body.theme-sage-dark .safety-tip{--tip-bg:#2A2110;--tip-bd:#5A4520;--tip-tx:#F0C
   <div class="app-view" id="app-myjobs">
     <div class="myjobs-inner">
       <div class="section-h" style="margin-bottom:4px">Activity</div>
+      <div id="sv-list"></div><!-- Saved (js/saved.js) -->
       <div class="jobs-grid" id="my-grid"><div class="loading"><div class="spinner"></div></div></div>
     </div>
   </div>
@@ -1363,26 +1407,25 @@ body.theme-sage-dark .safety-tip{--tip-bg:#2A2110;--tip-bd:#5A4520;--tip-tx:#F0C
 
       <!-- BIO -->
       <div class="form-g">
-        <label class="form-lbl">Describe your help</label>
-        <textarea class="form-ta" id="hp-bio" placeholder="Your experience, what you offer, availability… e.g. 'Student looking to earn for tuition, available weekends, have own tools'" style="height:110px"></textarea>
+        <label class="form-lbl" for="hp-bio">About</label>
+        <div style="font-size:13.5px;color:var(--muted);line-height:1.45;margin-bottom:10px">Tell neighbours what you can do for them: your experience, your tools and when you're free.</div><!-- the only text about a member (26 Dec 2026, Roman): not in Settings anymore -->
+        <textarea class="form-ta" id="hp-bio" placeholder="For example: I've done repairs and painting for 10 years, I have my own tools, and I'm free on weekends." style="height:110px"></textarea>
       </div>
 
       <!-- RATE -->
       <div class="form-g">
         <label class="form-lbl">Your rate for other jobs</label>
         <div style="font-size:13.5px;color:var(--muted);margin-bottom:10px">For jobs not covered by your fixed-price services.</div>
-        <div style="display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap">
-          <div style="display:flex;align-items:center;gap:6px;background:var(--surface);border:1.5px solid var(--border);border-radius:var(--radius-sm);padding:10px 14px;min-width:120px">
-            <span style="font-size:15px;font-weight:800;color:var(--muted)">$</span>
-            <input id="hp-rate" type="number" min="0" placeholder="0" style="background:none;border:none;outline:none;font-family:'Nunito',sans-serif;font-size:18px;font-weight:800;color:var(--text);width:80px" oninput="onHPRateInput()">
-          </div>
-          <div style="display:flex;gap:6px;flex-wrap:wrap">
-            <button class="hp-rate-type active" id="hprt-free" onclick="setHPRateType('free')" style="padding:10px 14px;border-radius:100px;border:1.5px solid var(--lime);background:rgba(46,125,82,.08);color:var(--lime);font-family:'Nunito',sans-serif;font-size:14px;font-weight:800;cursor:pointer">Free</button>
-            <button class="hp-rate-type" id="hprt-hourly" onclick="setHPRateType('hourly')" style="padding:10px 14px;border-radius:100px;border:1.5px solid var(--border);background:var(--surface2);color:var(--muted);font-family:'Nunito',sans-serif;font-size:14px;font-weight:800;cursor:pointer">Per hour</button>
-            <button class="hp-rate-type" id="hprt-daily" onclick="setHPRateType('daily')" style="padding:10px 14px;border-radius:100px;border:1.5px solid var(--border);background:var(--surface2);color:var(--muted);font-family:'Nunito',sans-serif;font-size:14px;font-weight:800;cursor:pointer">Per day</button>
-            <button class="hp-rate-type" id="hprt-flat" onclick="setHPRateType('flat')" style="padding:10px 14px;border-radius:100px;border:1.5px solid var(--border);background:var(--surface2);color:var(--muted);font-family:'Nunito',sans-serif;font-size:14px;font-weight:800;cursor:pointer">Flat rate</button>
-          </div>
+        <label id="hp-rate-box"><span>$</span><input id="hp-rate" type="number" min="1" inputmode="decimal" placeholder="0" aria-label="Your price" aria-describedby="hp-rate-err" oninput="onHPRateInput()"></label>
+        <div class="hp-rate-line"><!-- one line on every phone (Roman, 26 Dec 2026) -->
+          <button type="button" class="hp-rate-type" id="hprt-hourly" onclick="setHPRateType('hourly')">Hour</button>
+          <button type="button" class="hp-rate-type" id="hprt-daily" onclick="setHPRateType('daily')">Day</button>
+          <button type="button" class="hp-rate-type" id="hprt-flat" onclick="setHPRateType('flat')">Flat rate</button>
+          <button type="button" class="hp-rate-type" id="hprt-ask" onclick="setHPRateType('ask')">Ask</button>
+          <button type="button" class="hp-rate-type" id="hprt-volunteer" onclick="setHPRateType('volunteer')">Volunteer</button>
         </div>
+        <div id="hp-rate-note" style="display:none;margin-top:8px;font-size:13.5px;font-weight:700;color:var(--muted)"></div>
+        <div id="hp-rate-err" role="alert" style="display:none;margin-top:8px;font-size:13.5px;font-weight:800;color:#DC5046"></div>
       </div>
 
 
@@ -1451,7 +1494,7 @@ body.theme-sage-dark .safety-tip{--tip-bg:#2A2110;--tip-bd:#5A4520;--tip-tx:#F0C
           <button class="destructive" onclick="event.stopPropagation();closeAllCardMenus();blockFromChat()">Block</button>
         </div>
       </div>
-      <button onclick="closeChat()" style="width:44px;height:44px;border-radius:50%;border:none;background:var(--surface2);color:var(--text);font-size:22px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-weight:800">✕</button>
+      <button type="button" class="x-btn" aria-label="Close" onclick="closeChat()">✕</button>
     </div>
     <div id="chat-actions" style="display:none;gap:8px;padding:10px 16px;border-bottom:1px solid var(--border);flex-shrink:0;background:var(--surface)"></div>
     <div id="chat-messages" style="flex:1;overflow-y:auto;padding:16px;-webkit-overflow-scrolling:touch"></div>
@@ -1474,6 +1517,7 @@ body.theme-sage-dark .safety-tip{--tip-bg:#2A2110;--tip-bd:#5A4520;--tip-tx:#F0C
 <div class="modal-ov" id="stack-modal" onclick="if(event.target.id==='stack-modal')closeOv('stack-modal')">
   <div class="modal-sheet" style="max-height:80vh;overflow-y:auto">
     <div class="modal-handle"></div>
+    <div class="ct-x"><button type="button" class="x-btn" aria-label="Close" onclick="closeOv('stack-modal')">✕</button></div>
     <div class="modal-title" id="stack-title" style="margin-bottom:12px">-</div>
     <div class="jobs-grid" id="stack-list"></div>
   </div>
@@ -1484,10 +1528,9 @@ body.theme-sage-dark .safety-tip{--tip-bg:#2A2110;--tip-bd:#5A4520;--tip-tx:#F0C
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px">
       <div class="modal-handle" style="margin:0"></div>
       <div class="op-hdr-act">
-        <button class="op-share sm" onclick="shareJob()" aria-label="Share this job" title="Share">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 8l5-5 5 5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>
-        </button>
-        <button onclick="closeOv('modal')" style="width:32px;height:32px;border-radius:50%;border:none;background:var(--surface2);color:var(--muted);font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-weight:800;line-height:1">✕</button>
+        <button type="button" class="op-share" id="m-save" style="display:none" onclick="svTap(this)"></button><!-- js/saved.js svBtn() -->
+        <button type="button" class="op-share" id="m-share" onclick="shareJob()" aria-label="Share this job" title="Share"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg></button>
+        <button type="button" class="x-btn" aria-label="Close" onclick="closeOv('modal')">✕</button>
       </div>
     </div>
     <div class="modal-title" id="m-title">-</div>
@@ -1514,7 +1557,7 @@ body.theme-sage-dark .safety-tip{--tip-bg:#2A2110;--tip-bd:#5A4520;--tip-tx:#F0C
   <div class="modal-sheet">
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px">
       <div class="modal-handle" style="margin:0"></div>
-      <button onclick="closeOv('biz-modal')" style="width:32px;height:32px;border-radius:50%;border:none;background:var(--surface2);color:var(--muted);font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-weight:800;line-height:1">✕</button>
+      <button type="button" class="x-btn" aria-label="Close" onclick="closeOv('biz-modal')">✕</button>
     </div>
     <div style="height:4px;background:linear-gradient(90deg,#BA7517,#FAC775);border-radius:4px;margin-bottom:16px"></div>
     <div style="display:flex;align-items:center;gap:14px;margin-bottom:12px">
@@ -1611,10 +1654,10 @@ body.theme-sage-dark .safety-tip{--tip-bg:#2A2110;--tip-bd:#5A4520;--tip-tx:#F0C
 <div class="modal-ov" id="applicants-modal" onclick="if(event.target.id==='applicants-modal')closeOv('applicants-modal')">
   <div class="modal-sheet">
     <div class="modal-handle"></div>
+    <div class="ct-x"><button type="button" class="x-btn" aria-label="Close" onclick="closeOv('applicants-modal')">✕</button></div>
     <div class="modal-title" style="margin-bottom:4px">Interested People</div>
     <div style="font-size:14px;color:var(--muted);margin-bottom:20px" id="applicants-job-title">-</div>
     <div id="applicants-list"><div class="loading"><div class="spinner"></div></div></div>
-    <button onclick="closeOv('applicants-modal')" style="width:100%;padding:14px;border-radius:var(--radius);background:transparent;border:none;color:var(--muted);font-family:'Nunito',sans-serif;font-size:15px;font-weight:800;cursor:pointer;margin-top:16px">Close</button>
   </div>
 </div>
 
@@ -1622,13 +1665,13 @@ body.theme-sage-dark .safety-tip{--tip-bg:#2A2110;--tip-bd:#5A4520;--tip-tx:#F0C
 <div class="modal-ov" id="applied-modal" onclick="if(event.target.id==='applied-modal')closeOv('applied-modal')">
   <div class="modal-sheet" style="text-align:center">
     <div class="modal-handle"></div>
+    <div class="ct-x"><button type="button" class="x-btn" aria-label="Close" onclick="closeOv('applied-modal')">✕</button></div>
     <div style="font-size:48px;margin-bottom:12px">🙋</div>
     <div class="modal-title" style="margin-bottom:6px">Applied!</div>
     <div style="font-size:14px;color:var(--muted);margin-bottom:6px" id="applied-job-title">-</div>
     <div style="font-size:14px;color:var(--muted);margin-bottom:28px">Awaiting the poster's response. You'll be notified when assigned.</div>
     <button class="btn-primary" id="applied-chat-btn" onclick="openAppliedChat()">Ask a Question</button>
     <button id="applied-withdraw-btn" onclick="withdrawFromConfirm()" style="width:100%;padding:14px;border-radius:var(--radius);background:transparent;border:1.5px solid rgba(220,80,70,.25);color:#DC5046;font-family:'Nunito',sans-serif;font-size:15px;font-weight:800;cursor:pointer;margin-top:10px">Withdraw Interest</button>
-    <button onclick="closeOv('applied-modal')" style="width:100%;padding:12px;border-radius:var(--radius);background:transparent;border:none;color:var(--muted);font-family:'Nunito',sans-serif;font-size:14px;font-weight:800;cursor:pointer;margin-top:6px">Close</button>
   </div>
 </div>
 
@@ -1638,9 +1681,12 @@ body.theme-sage-dark .safety-tip{--tip-bg:#2A2110;--tip-bd:#5A4520;--tip-tx:#F0C
     <div style="padding:16px 20px 0;flex-shrink:0">
       <div class="modal-handle"></div>
       <!-- Tabs -->
-      <div style="display:flex;gap:0;background:var(--surface2);border-radius:var(--radius-sm);padding:4px;margin-bottom:16px">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px">
+      <div style="display:flex;gap:0;background:var(--surface2);border-radius:var(--radius-sm);padding:4px;flex:1;min-width:0">
         <button id="sheet-tab-jobs" onclick="switchSheetTab('jobs')" style="flex:1;padding:10px;border-radius:8px;border:1.5px solid var(--lime);background:#000;color:#fff;font-family:'Nunito',sans-serif;font-size:14px;font-weight:800;cursor:pointer">Jobs <span id="sheet-jobs-count" style="color:var(--purple)">0</span></button>
         <button id="sheet-tab-helpers" onclick="switchSheetTab('helpers')" style="flex:1;padding:10px;border-radius:8px;border:1.5px solid transparent;background:transparent;color:var(--muted);font-family:'Nunito',sans-serif;font-size:14px;font-weight:800;cursor:pointer">Help <span id="sheet-helpers-count" style="color:var(--lime)">0</span></button>
+      </div>
+      <button type="button" class="x-btn" aria-label="Close" onclick="closeOv('radius-sheet')">✕</button>
       </div>
     </div>
     <div id="sheet-content" style="flex:1;overflow-y:auto;padding:0 20px 20px;-webkit-overflow-scrolling:touch"></div>
@@ -1652,7 +1698,8 @@ body.theme-sage-dark .safety-tip{--tip-bg:#2A2110;--tip-bd:#5A4520;--tip-tx:#F0C
   <div class="modal-sheet" style="max-height:85dvh;display:flex;flex-direction:column;padding:0">
     <div style="padding:16px 20px 0;flex-shrink:0">
       <div class="modal-handle"></div>
-      <div style="font-size:20px;font-weight:800;margin-bottom:4px">Pending Ratings</div>
+      <div class="ct-x"><button type="button" class="x-btn" aria-label="Close" onclick="closeOv('ratings-sheet')">✕</button></div>
+      <div style="font-size:20px;font-weight:800;margin-bottom:4px;padding-right:52px">Pending Ratings</div>
       <div style="font-size:14px;color:var(--muted);font-weight:700;margin-bottom:16px">Rate these to complete the job lifecycle</div>
     </div>
     <div id="ratings-sheet-list" style="flex:1;overflow-y:auto;padding:0 20px 20px;-webkit-overflow-scrolling:touch"></div>
@@ -1665,15 +1712,13 @@ body.theme-sage-dark .safety-tip{--tip-bg:#2A2110;--tip-bd:#5A4520;--tip-tx:#F0C
     <div class="modal-handle"></div>
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
       <div style="font-size:22px;font-weight:800">Settings</div>
-      <button onclick="closeSettings()" aria-label="Close" style="background:var(--surface2);border:none;border-radius:50%;width:34px;height:34px;font-size:18px;color:var(--muted);cursor:pointer">✕</button>
+      <button type="button" class="x-btn" aria-label="Close" onclick="closeSettings()">✕</button>
     </div>
       <!-- Your profile (moved here from the Profile tab, 13 Nov 2026) -->
       <div style="padding:16px;background:var(--surface);border-radius:var(--radius-sm);margin-bottom:12px;border:1.5px solid var(--border)">
         <label class="form-lbl" for="p-name">Display Name</label>
         <input class="form-inp" id="p-name" type="text" placeholder="Your name" style="margin-bottom:8px">
-        <label class="form-lbl" for="p-bio">About Me</label>
-        <textarea class="form-ta" id="p-bio" placeholder="Tell your neighbours a bit about yourself…" style="height:110px;margin-bottom:0"></textarea>
-        <button class="pf-btn" onclick="saveBio()">Save profile</button>
+        <button class="pf-btn" onclick="saveName()">Save name</button>
       </div>
       <!-- Email notifications -->
       <div class="em-card" id="em-card">
@@ -1713,10 +1758,9 @@ body.theme-sage-dark .safety-tip{--tip-bg:#2A2110;--tip-bd:#5A4520;--tip-tx:#F0C
     <div class="op-hdr">
       <div class="op-hdr-wm"><span class="ly">y</span><span class="lo1">o</span><span class="lo2">o</span><span class="ld">d</span><span class="ll">l</span><span class="le">e</span></div>
       <div class="op-hdr-act">
-        <button class="op-share" id="op-share-btn" style="display:none" onclick="shareOtherHelperPage()" aria-label="Share this helper" title="Share">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 8l5-5 5 5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>
-        </button>
-        <div class="op-close" onclick="closeOtherProfile()">✕</div>
+        <button type="button" class="op-share" id="op-save-btn" style="display:none" onclick="svTap(this)"></button><!-- js/saved.js svBtn() -->
+        <button type="button" class="op-share" id="op-share-btn" style="display:none" onclick="shareOtherHelperPage()" aria-label="Share this helper" title="Share"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg></button>
+        <button type="button" class="x-btn" aria-label="Close" onclick="closeOtherProfile()">✕</button>
       </div>
     </div>
     <div class="op-scroll" id="op-content">
@@ -1729,12 +1773,14 @@ body.theme-sage-dark .safety-tip{--tip-bg:#2A2110;--tip-bd:#5A4520;--tip-tx:#F0C
 <div class="modal-ov" id="contact-modal" onclick="if(event.target.id==='contact-modal')closeOv('contact-modal')">
   <div class="modal-sheet">
     <div class="modal-handle"></div>
+    <div class="ct-x"><button type="button" class="x-btn" aria-label="Close" onclick="closeOv('contact-modal')">✕</button></div>
     <div class="modal-title" style="margin-bottom:4px">Ask a Question</div>
     <div style="font-size:14px;color:var(--muted);margin-bottom:20px">Send a message to <strong style="color:var(--text)" id="contact-helper-name">-</strong></div>
     <div class="form-g">
       <label class="form-lbl">Your message</label>
       <textarea class="form-ta" id="contact-msg" placeholder="Hi! I saw your profile and wanted to ask about…" style="min-height:100px"></textarea>
     </div>
+    <div class="ct-foot" id="contact-team-note" style="display:none;margin-bottom:12px"></div>
     <button class="btn-primary" onclick="submitContactHelper()">Send Message</button>
   </div>
 </div>
@@ -1744,7 +1790,7 @@ body.theme-sage-dark .safety-tip{--tip-bg:#2A2110;--tip-bd:#5A4520;--tip-tx:#F0C
   <div class="ref-sheet">
     <div class="ref-header">
       <div class="ref-title">Yoodle Points</div>
-      <button class="ref-close" onclick="closeReferralModal()">✕</button>
+      <button type="button" class="x-btn" aria-label="Close" onclick="closeReferralModal()">✕</button>
     </div>
     <div class="ref-balance">
       <div class="ref-pts-big" id="ref-pts-big">0</div>
@@ -1921,54 +1967,59 @@ body.theme-sage-dark .safety-tip{--tip-bg:#2A2110;--tip-bd:#5A4520;--tip-tx:#F0C
      see js/README.md. Bump a file's ?v= when you change it. -->
 <script src="js/core-config.js?v=20261130a"></script>
 <script src="js/core-state.js?v=20261211a"></script>
-<script src="js/core-ui.js?v=20261224b"></script>
+<script src="js/core-ui.js?v=20261226z"></script>
 <script src="js/core-address.js?v=20261201d"></script>
 <script src="js/map.js?v=20261205a"></script>
 <script src="js/theme.js?v=20261205a"></script>
-<script src="js/contact.js?v=20261206a"></script>
+<script src="js/contact.js?v=20261225z"></script>
 <script src="js/find-helper.js?v=20261224b"></script>
-<script src="js/find-pro.js?v=20261201d"></script>
+<script src="js/find-pro.js?v=20261226n"></script>
 <script src="js/location.js?v=20261212b"></script>
-<script src="js/map-pins.js?v=20261205a"></script>
-<script src="js/listings.js?v=20261224b"></script>
+<script src="js/map-pins.js?v=20261226k"></script>
+<script src="js/listings.js?v=20261227e"></script>
 <script src="js/analytics.js?v=20261125a"></script>
 <script src="js/view-counter.js?v=20261126b"></script>
 <script src="js/map-data.js?v=20261201d"></script>
-<script src="js/list-view.js?v=20261224b"></script>
+<script src="js/list-view.js?v=20261226y"></script>
 <script src="js/account-checks.js?v=20261211a"></script>
 <script src="js/home-base.js?v=20261212a"></script>
-<script src="js/report-block.js?v=20261224w"></script>
-<script src="js/other-profile.js?v=20261224b"></script>
-<script src="js/navigation.js?v=20261206a"></script>
+<script src="js/report-block.js?v=20261226a"></script>
+<script src="js/other-profile.js?v=20261227a"></script>
+<script src="js/navigation.js?v=20261226e"></script>
 <script src="js/landing.js?v=20261212b"></script>
-<script src="js/guest-map.js?v=20261212a"></script>
+<script src="js/guest-map.js?v=20261227e"></script>
 <script src="js/auth.js?v=20261224b"></script>
 <script src="js/settings.js?v=20261202a"></script>
 <script src="js/tutor-link.js?v=20261125a"></script>
 <script src="js/notifications.js?v=20261223v"></script>
-<script src="js/session.js?v=20261225p"></script>
+<script src="js/session.js?v=20261227a"></script>
 <script src="js/push-web.js?v=20261130a"></script>
 <script src="js/realtime.js?v=20261224u"></script>
-<script src="js/job-detail.js?v=20261224b"></script>
+<script src="js/job-detail.js?v=20261227e"></script>
 <script src="js/job-expiry.js?v=20261201d"></script>
 <script src="js/job-post.js?v=20261201d"></script>
-<script src="js/my-jobs.js?v=20261224m"></script>
+<script src="js/my-jobs.js?v=20261227d"></script>
 <script src="js/job-edit.js?v=20261201d"></script>
-<script src="js/profile.js?v=20261224b"></script>
-<script src="js/messages.js?v=20261225p"></script>
-<script src="js/chat.js?v=20261225v"></script>
-<script src="js/new-chats.js?v=20261225v"></script>
-<script src="js/contacts.js?v=20261225a"></script>
-<script src="js/connect.js?v=20261225a"></script>
-<script src="js/plans.js?v=20261225t"></script>
-<script src="js/chat-photos.js?v=20261225v"></script>
-<script src="js/groups.js?v=20261225a"></script>
-<script src="js/group-jobs.js?v=20261224z"></script>
+<script src="js/profile.js?v=20261227c"></script>
+<script src="js/messages.js?v=20261226z"></script>
+<script src="js/chat.js?v=20261227e"></script>
+<script src="js/new-chats.js?v=20261226t"></script>
+<script src="js/contacts.js?v=20261226e"></script>
+<script src="js/connect.js?v=20261226w"></script>
+<script src="js/plans.js?v=20261226h"></script>
+<script src="js/chat-photos.js?v=20261227e"></script>
+<script src="js/people-picker.js?v=20261226t"></script>
+<script src="js/groups.js?v=20261226t"></script>
+<script src="js/teams.js?v=20261226u"></script>
+<script src="js/group-jobs.js?v=20261226h"></script>
+<script src="js/team-jobs.js?v=20261226i"></script>
+<script src="js/saved.js?v=20261227d"></script>
+<script src="js/share-card.js?v=20261226r"></script>
 <script src="js/reactions.js?v=20261125a"></script>
-<script src="js/id-verification.js?v=20261223x"></script>
+<script src="js/id-verification.js?v=20261226z"></script>
 <script src="js/ready-to-work.js?v=20261201d"></script>
-<script src="js/helper-profile.js?v=20261224b"></script>
-<script src="js/share.js?v=20261201d"></script>
+<script src="js/helper-profile.js?v=20261227a"></script>
+<script src="js/share.js?v=20261226z"></script>
 <script src="js/ratings.js?v=20261224m"></script>
 <script src="js/push-prompts.js?v=20261201d"></script>
 <script src="js/referrals.js?v=20261201d"></script>

@@ -66,7 +66,9 @@ function openHelperStack(g){
   openOv('stack-modal');
 }
 function isAgencyJob(j){return !!(j&&(j.type==='agency_job'||j.url));}
-function agencyPay(j){return j.price!=null?`$${j.price}/hr`:'See posting';}
+function agencyPay(j){return +j.price>0?`$${j.price}/hr`:'See details';}
+// A job's price, the same everywhere: no price (an empty box is saved as 0) reads "See details" (Roman, 27 Dec 2026)
+function jobPay(j){return isAgencyJob(j)?agencyPay(j):+j.price>0?`$${j.price}`:'See details';}
 // Community jobs: tasks.type='community_job', posted by the hidden "Yoodle Community" account, imported from an employer's
 // own careers site (jobs-ingest). Same blue pin as agency jobs (isAgencyJob → url); the card names the employer instead.
 const COMMUNITY_POSTER_ID='3aa7ad98-895c-4d67-bd83-f467b755d8d4';
