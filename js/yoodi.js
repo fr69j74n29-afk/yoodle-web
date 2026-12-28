@@ -276,6 +276,7 @@ async function yoodiSend(){
   inp.value='';YOODI.chips=false;
   var r;
   try{r=await sb.rpc('yoodi_ask',{p_body:text});}catch(e){r={error:e};}
+  if(!YOODI.active){if(r.error)toast('❌ '+(r.error.message||'Could not send'));return;} // left the chat meanwhile: don't touch the one on screen now
   if(r.error){inp.value=text;toast('❌ '+(r.error.message||'Could not send'));return;}
   var d=r.data||{};
   activeChatConvId=d.conversation_id||activeChatConvId;activeChatTaskId=d.task_id||activeChatTaskId;

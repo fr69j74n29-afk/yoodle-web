@@ -369,7 +369,7 @@ async function openApplicants(taskId,taskTitle){
   const{data,error}=await sb.from('applications')
     .select('id,applicant_id,status,created_at,profiles!applications_applicant_id_fkey(id,name,rating,bio,helper_bio,avatar_color)')
     .eq('task_id',taskId)
-    .eq('status','pending')
+    .in('status',['pending','assigned']) // assigned: only after an Assign that was cut off; can be picked again
     .order('created_at',{ascending:true});
   if(error){el.innerHTML=emptyState('😕','Error',error.message);return;}
   if(!data?.length){el.innerHTML=emptyState('👀','No applicants yet','Share your job to get more interest');return;}
@@ -404,29 +404,40 @@ async function openChatWithApplicant(taskId,applicantName,applicantId){
   openChat(taskId,document.getElementById('applicants-job-title').textContent,applicantName,myProfileId||me.id,applicantId);
 }
 
-async function assignApplicant(taskId,appId,applicantId,applicantName){
-  if(!sb||!me)return;
+let _assigning=false; // one at a time: a second tap, or a tap on someone else, waits for the first
+async function assignApplicant(...a){
+  if(!sb||!me||_assigning)return;
+  _assigning=true;
+  try{await _assign(...a);}finally{_assigning=false;}
+}
+async function _assign(taskId,appId,applicantId,applicantName){
   const pid=myProfileId||me.id;
   // The list can be old (28 Dec 2026): pick only someone who is still interested, for a job that isn't booked, completed or cancelled
   const gone=()=>{
     toast(`${applicantName} is no longer interested`);loadMyJobs();
     if(document.getElementById('applicants-modal').classList.contains('open'))openApplicants(taskId,document.getElementById('applicants-job-title').textContent);
   };
-  const{data:task,error:taskErr}=await sb.from('tasks').select('status').eq('id',taskId).maybeSingle();
+  const{data:task,error:taskErr}=await sb.from('tasks').select('status,doer_id').eq('id',taskId).maybeSingle();
   if(taskErr)return toast('❌ '+taskErr.message);
-  if(!['open','paused','expired'].includes(task?.status)){closeOv('applicants-modal');toast('This job can\u2019t be assigned any more');loadMyJobs();return;}
-  const{data:mine,error:appErr}=await sb.from('applications').update({status:'assigned'}).eq('id',appId).eq('status','pending').select('id');
+  const isTheirs=t=>t?.status==='claimed'&&t.doer_id===applicantId; // booked with them already: an earlier try whose answer got lost. Finish it
+  if(!['open','paused','expired'].includes(task?.status)&&!isTheirs(task)){closeOv('applicants-modal');toast('This job can\u2019t be assigned any more');loadMyJobs();return;}
+  const{data:mine,error:appErr}=await sb.from('applications').update({status:'assigned'}).eq('id',appId).in('status',['pending','assigned']).select('id'); // assigned: the same
   if(appErr)return toast('❌ '+appErr.message);
   if(!mine?.length)return gone();
-  const{data:booked,error}=await sb.from('tasks').update({status:'claimed',doer_id:applicantId}).eq('id',taskId).eq('status',task.status).select('id');
-  if(error||!booked?.length){
-    await sb.from('applications').update({status:'pending'}).eq('id',appId).eq('status','assigned');
-    toast(error?'❌ '+error.message:'This job can\u2019t be assigned any more');loadMyJobs();return;
+  if(!isTheirs(task)){
+    const{data:booked,error}=await sb.from('tasks').update({status:'claimed',doer_id:applicantId}).eq('id',taskId).eq('status',task.status).select('id');
+    if(error||!booked?.length){
+      const{data:now}=await sb.from('tasks').select('status,doer_id').eq('id',taskId).maybeSingle();
+      if(!isTheirs(now)){
+        if(now)await sb.from('applications').update({status:'pending'}).eq('id',appId).eq('status','assigned'); // no answer: unknown, so nothing is undone. Assign again finishes it
+        toast(error?'❌ '+error.message:'This job can\u2019t be assigned any more');loadMyJobs();return;
+      }
+    }
   }
   // Withdrew while I was picking them: the job goes back to how it was
   const{data:still}=await sb.from('applications').select('status').eq('id',appId).maybeSingle();
   if(still&&still.status!=='assigned'){
-    await sb.from('tasks').update({status:task.status,doer_id:null}).eq('id',taskId).eq('status','claimed').eq('doer_id',applicantId);
+    await sb.from('tasks').update({status:isTheirs(task)?'open':task.status,doer_id:null}).eq('id',taskId).eq('status','claimed').eq('doer_id',applicantId);
     return gone();
   }
   // reject other pending applicants
