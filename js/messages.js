@@ -110,7 +110,8 @@ function safetyTipHtml(){
   if(_tipSeen(_tipChat()))return`<div class="safety-mini" style="text-align:center;margin:0 0 14px"><span style="display:inline-block;font-size:12.5px;color:var(--muted);font-weight:700;background:var(--surface2);padding:5px 14px;border-radius:100px">🛡️ ${_safetyIdText()} · <button class="st-link st-rep2" onclick="reportFromChat()">Report</button></span></div>`;
   return`<div class="safety-tip"><b>🛡️ Stay safe on Yoodle</b><p>Before you agree, make sure you both understand the job and how payment will work.</p><p>Keep chatting here until it feels right. Don't share your phone, email or address before then.</p><p>Never send money back, buy gift cards or share verification codes.</p><div class="st-foot"><button class="st-rep" onclick="reportFromChat()">Report</button><button class="st-got" onclick="dismissSafetyTip()">Got it</button></div></div>`;
 }
-function closeChat(){
+// The chat is off the screen: forget it, or messages that arrive later count as read
+function chatLeft(){
   if(window.yoodiOnClose)yoodiOnClose(); // js/yoodi.js
   if(window.ctChatReset)ctChatReset(); // js/contacts.js
   if(window.supportOnClose)supportOnClose(); // js/support-chat.js
@@ -120,6 +121,9 @@ function closeChat(){
   closeOv('chat-modal');
   _chatOpenSeq++; // js/chat.js
   activeChatConvId=null;
+}
+function closeChat(){
+  chatLeft();
   const msgView=document.getElementById('app-messages');
   if(msgView?.classList.contains('active')){
     loadMessages();
