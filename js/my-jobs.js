@@ -42,7 +42,7 @@ async function loadMyJobs(){
   const openJobs=posted.filter(j=>j.status==='open'||j.status==='paused'||j.status==='expired');
   await Promise.all([
     (claimedJobs.length||posted.some(j=>j.private_for))?sb.from('profiles').select('id,name').in('id',[...new Set(claimedJobs.map(j=>j.doer_id).concat(posted.filter(j=>j.private_for).map(j=>j.private_for)))]).then(({data:doerData})=>{(doerData||[]).forEach(p=>doerNames[p.id]=p.name);}):null,
-    openJobs.length?sb.from('applications').select('task_id').eq('status','pending').in('task_id',openJobs.map(j=>j.id)).then(({data:appData})=>{(appData||[]).forEach(a=>{applicantCounts[a.task_id]=(applicantCounts[a.task_id]||0)+1;});}):null
+    openJobs.length?sb.from('applications').select('task_id').in('status',['pending','assigned']).in('task_id',openJobs.map(j=>j.id)).then(({data:appData})=>{(appData||[]).forEach(a=>{applicantCounts[a.task_id]=(applicantCounts[a.task_id]||0)+1;});}):null
   ]);
 
   const now=new Date();
