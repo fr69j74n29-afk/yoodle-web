@@ -4,7 +4,22 @@
 
 let _chatDraft=null; // the conversation that the text in the message box belongs to (null: a private chat or group), so unsent text never reaches another person
 let _chatOpenSeq=0; // goes up when a chat opens or closes, so a slow answer for an earlier one can be dropped
+// A notification or link was tapped: the chat screen at once, with the spinner, while js/messages.js, js/new-chats.js or js/groups.js looks the
+// chat up. No name, menu or message box until the checks there are done. Call it after nav(), which closes the chat screen.
+// Returns a check: is this still what's on screen? (They may have closed it, or opened another chat.) On every other way out: chatLeft().
+function chatOpening(){
+  activeChatTaskId=activeChatPosterId=activeChatDoerId=activeChatConvId=null;activeChatOtherName='this person';activeChatSafetyTip=false;
+  const modal=document.getElementById('chat-modal');modal.classList.remove('team-chat');modal.classList.add('chat-opening');
+  document.getElementById('chat-title').textContent='Opening chat…';
+  document.getElementById('chat-av').textContent='';document.getElementById('chat-other').textContent='';
+  const acts=document.getElementById('chat-actions');acts.innerHTML='';acts.style.display='none';
+  document.getElementById('chat-messages').innerHTML=spin();
+  openOv('chat-modal');
+  const seq=++_chatOpenSeq;
+  return()=>seq===_chatOpenSeq&&!!me;
+}
 async function openChat(taskId,title,otherName,posterId,otherId,otherRating,convId){
+  document.getElementById('chat-modal').classList.remove('chat-opening');
   if(window.ctChatReset)ctChatReset(); // Connect button (js/contacts.js): forget the previous chat
   if(window.ncOnClose)ncOnClose(); // a job, Yoodi or support chat: leave the new chat (js/new-chats.js)
   if(window.cpLeave)cpLeave(); // photo waiting to be sent, full screen (js/chat-photos.js)
@@ -43,15 +58,16 @@ async function openChat(taskId,title,otherName,posterId,otherId,otherRating,conv
     if(conv)activeChatConvId=_chatDraft=conv.id;
   }
 
-  // mark as read immediately on open
-  if(activeChatConvId&&sb&&me){
-    const pid=myProfileId||me.id;
-    await sb.rpc('mark_conversation_read',{p_conversation_id:activeChatConvId,p_user_id:pid});
-    refreshUnreadCount();
-    if(!cur())return;
-  }
-
   loadChatMessages();
+
+  // mark as read on open; the messages don't wait for it. The unread dot is asked again only once it's done, or it could stay on.
+  if(activeChatConvId&&sb&&me){
+    sb.rpc('mark_conversation_read',{p_conversation_id:activeChatConvId,p_user_id:myProfileId||me.id}).then(()=>{
+      refreshUnreadCount();
+      // closed again before this was done: the list behind it still shows the chat as unread
+      if(!cur()&&document.getElementById('app-messages')?.classList.contains('active')&&!document.getElementById('chat-modal')?.classList.contains('open'))loadMessages();
+    },()=>{});
+  }
 
   // fetch task status for action buttons
   if(!sb||!me)return;

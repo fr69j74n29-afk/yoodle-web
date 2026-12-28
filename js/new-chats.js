@@ -119,6 +119,7 @@ function _ncMenu(){
 async function ncOpen(id,fallback){
   const row=NC.rows.find(c=>c.chat_id===id)||fallback;
   if(!row||!sb||!me)return;
+  _chatOpenSeq++; // js/chat.js: a slow answer for an earlier chat can be dropped
   if(window.ctChatReset)ctChatReset();
   if(window.yoodiOnClose)yoodiOnClose();
   if(window.supportOnClose)supportOnClose();
@@ -130,7 +131,7 @@ async function ncOpen(id,fallback){
   if(window.tjReset)tjReset(); // js/team-jobs.js
   activeChatTaskId=null;activeChatPosterId=null;activeChatConvId=null;
   activeChatDoerId=g?null:row.other_id;activeChatOtherName=name;activeChatSafetyTip=!g; // no safety card in groups and teams: everyone chose to be there; Report is in the ⋮ menu (Roman, 26 Dec 2026). doer = the other person: header, report and block use it (a group has none: js/groups.js)
-  const modal=document.getElementById('chat-modal');modal.classList.remove('team-chat');modal.classList.add('nc-chat');modal.classList.toggle('gr-chat',g);
+  const modal=document.getElementById('chat-modal');modal.classList.remove('team-chat','chat-opening');modal.classList.add('nc-chat');modal.classList.toggle('gr-chat',g);
   document.getElementById('chat-title').textContent=name;
   document.getElementById('chat-av').textContent=name[0].toUpperCase();
   if(g){document.getElementById('chat-av').innerHTML=_grIsTeam(row.chat_id)?GR_ICON:GR_LOCK;document.getElementById('chat-other').textContent=window.tmIs&&tmIs(id)?'Team':'Group';grMenu();}
@@ -244,13 +245,18 @@ function ncSwipe(id){
 async function ncOpenFromLink(id){
   if(!sb||!me||!/^[0-9a-f-]{36}$/i.test(id||''))return;
   if(!NC.ready){window._pendingChatId=id;return;} // still starting (push tapped while the app was closed): js/session.js opens it
-  await NC.ready;
-  if(!NC.on)return toast('This chat isn\'t available');
   nav('messages');
+  const cur=chatOpening(); // js/chat.js: the chat screen with a spinner
+  await NC.ready;
+  if(!cur())return; // closed, or another chat was opened meanwhile
+  if(!NC.on){chatLeft();return toast('This chat isn\'t available');}
   await ncRows();
+  if(!cur())return;
   if(NC.rows.some(c=>c.chat_id===id))return ncOpen(id);
   // Not listed: the other person is under review (Yoodle Shield popup, as for job chats), blocked, or the chat has gone quiet
   const[{data:held},{data:mem}]=await Promise.all([sb.rpc('my_suspended_contacts'),sb.from('chat_members').select('profile_id').eq('chat_id',id)]);
+  if(!cur())return;
+  chatLeft();
   const ids=(held||[]).map(r=>typeof r==='string'?r:r?.my_suspended_contacts);
   if((mem||[]).some(m=>ids.includes(m.profile_id))&&window.openShieldPanel)return openShieldPanel(true);
   const other=(mem||[]).find(m=>m.profile_id!==(myProfileId||me.id));
