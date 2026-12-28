@@ -16,7 +16,7 @@ function setup({ meId = 'ME', t1 = {}, a1 = {}, openTask = 'T2', openConv = 'C2'
   const from = (table) => {
     let upd = null, ret = false, one = false; const f = [], q = {};
     q.select = () => { ret = true; return q; }; q.order = () => q; q.insert = (v) => { s.notes.push([v.conversation_id, v.receiver_id, v.body]); return { then: (a, b) => Promise.resolve({ error: null }).then(a, b) }; }; q.update = (v) => { upd = v; return q; };
-    q.eq = (k, v) => { f.push((r) => r[k] === v); return q; }; q.neq = (k, v) => { f.push((r) => r[k] !== v); return q; };
+    q.eq = (k, v) => { f.push((r) => r[k] === v); return q; }; q.in = (k, v) => { f.push((r) => v.includes(r[k])); return q; }; q.neq = (k, v) => { f.push((r) => r[k] !== v); return q; };
     q.single = q.maybeSingle = () => { one = true; return q; };
     q.then = (a, b) => (async () => {
       if (before) await before(s, table, upd);
@@ -24,6 +24,7 @@ function setup({ meId = 'ME', t1 = {}, a1 = {}, openTask = 'T2', openConv = 'C2'
       const rows = db[table].filter((r) => f.every((x) => x(r)) && !(upd && table === 'tasks' && ![r.poster_id, r.doer_id].includes(meId)));
       const out = rows.map((r) => ({ ...r }));
       if (upd) rows.forEach((r) => Object.assign(r, upd));
+      if (s.lost?.(table, upd)) return { data: null, error: { message: 'no connection' } }; // done, but the answer got lost
       return { data: upd && !ret ? null : one ? out[0] ?? null : out, error: null };
     })().then(a, b);
     return q;
@@ -192,4 +193,47 @@ test('Changing tabs forgets the open chat, so new messages there stay unread', (
   const s = setup();
   s.run('closeCards()');
   assert.equal(s.run('activeChatConvId'), null);
+});
+
+test('Assign tapped twice: booked once, one message', async () => {
+  const s = setup({ meId: 'P1' });
+  await Promise.all([s.run(ASSIGN), s.run(ASSIGN)]);
+  assert.equal(T1(s).doer_id, 'ME'); assert.equal(s.notes.length, 1); assert.ok(!s.toasts.some((x) => /no longer|can.t be/.test(x)));
+});
+
+test('Assign, the connection drops half way: Assign again finishes it', async () => {
+  const s = setup({ meId: 'P1' }); let cut = false;
+  s.lost = (table, upd) => { if (table === 'applications' && upd && !cut) { cut = true; return true; } };
+  await s.run(ASSIGN);
+  assert.equal(T1(s).status, 'open'); assert.equal(A1(s).status, 'assigned');
+  await s.run(ASSIGN);
+  assert.equal(T1(s).status, 'claimed'); assert.equal(T1(s).doer_id, 'ME'); assert.equal(s.notes.length, 1);
+});
+
+test('Assign, only the answer to the booking is lost: it still finishes', async () => {
+  const s = setup({ meId: 'P1' }); s.lost = (table, upd) => table === 'tasks' && !!upd;
+  await s.run(ASSIGN);
+  assert.equal(T1(s).status, 'claimed'); assert.equal(A1(s).status, 'assigned'); assert.equal(s.notes.length, 1);
+});
+
+test('Assign, offline from the booking on: nothing is undone blindly, Assign again finishes it', async () => {
+  const s = setup({ meId: 'P1' }); let off = false;
+  s.lost = (table, upd) => { if (table === 'tasks' && upd) off = true; return off; }; s.fail = () => off;
+  await s.run(ASSIGN);
+  assert.equal(T1(s).status, 'claimed'); assert.equal(A1(s).status, 'assigned');
+  s.lost = s.fail = null;
+  await s.run(ASSIGN);
+  assert.equal(T1(s).doer_id, 'ME'); assert.equal(s.notes.length, 1);
+});
+
+test('A leftover "Assigned" card when someone else has the job: cleared, their booking stays', async () => {
+  const s = setup({ t1: { status: 'claimed', doer_id: 'X' }, a1: { status: 'assigned' } });
+  await s.run("chatUnclaim('T1')");
+  assert.equal(A1(s).status, 'withdrawn'); assert.equal(T1(s).doer_id, 'X'); assert.equal(s.notes.length, 0);
+});
+
+test('Picked at the moment I clear a leftover card: the job is not left booked with me', async () => {
+  const s = setup({ a1: { status: 'assigned' }, before: (x, table, upd) => { if (table === 'applications' && upd && x.db.tasks[0].status === 'open' && !x.hit) { x.hit = true; Object.assign(x.db.tasks[0], { status: 'claimed', doer_id: 'ME' }); } } });
+  await s.run("chatUnclaim('T1')");
+  assert.equal(T1(s).status, 'open'); assert.equal(T1(s).doer_id, null); assert.equal(A1(s).status, 'withdrawn');
 });
