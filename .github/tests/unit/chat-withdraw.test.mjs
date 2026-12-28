@@ -1,4 +1,4 @@
-// Leaving a job: Withdraw before I was picked, Unclaim, Complete, Cancel (js/chat.js, js/job-detail.js).
+// Leaving a job: Withdraw before I was picked, Unclaim, Complete, Cancel; and Assign from an old list (js/chat.js, js/job-detail.js).
 // The message goes into that job's own chat, whatever chat was opened last, and nobody stays booked after a Withdraw.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -15,7 +15,7 @@ function setup({ meId = 'ME', t1 = {}, a1 = {}, openTask = 'T2', openConv = 'C2'
   const s = { db, notes: [], closed: [], toasts: [] };
   const from = (table) => {
     let upd = null, ret = false, one = false; const f = [], q = {};
-    q.select = () => { ret = true; return q; }; q.update = (v) => { upd = v; return q; };
+    q.select = () => { ret = true; return q; }; q.order = () => q; q.insert = (v) => { s.notes.push([v.conversation_id, v.receiver_id, v.body]); return { then: (a, b) => Promise.resolve({ error: null }).then(a, b) }; }; q.update = (v) => { upd = v; return q; };
     q.eq = (k, v) => { f.push((r) => r[k] === v); return q; }; q.neq = (k, v) => { f.push((r) => r[k] !== v); return q; };
     q.single = q.maybeSingle = () => { one = true; return q; };
     q.then = (a, b) => (async () => {
@@ -28,12 +28,12 @@ function setup({ meId = 'ME', t1 = {}, a1 = {}, openTask = 'T2', openConv = 'C2'
     })().then(a, b);
     return q;
   };
-  const yd = load(['core-config.js', 'core-state.js', 'core-ui.js', 'messages.js', 'job-detail.js', 'chat.js'], { setup: (ctx) => {
+  const yd = load(['core-config.js', 'core-state.js', 'core-ui.js', 'messages.js', 'navigation.js', 'job-detail.js', 'chat.js'], { setup: (ctx) => {
     ctx.HTMLTextAreaElement = class { get value() { return ''; } set value(v) {} }; ctx.__s = s; ctx.__from = from;
   } });
-  yd[`(()=>{sb={from:__from};me={id:'${meId}',email:'a@b.c'};myProfileId='${meId}';activeChatTaskId='${openTask}';activeChatConvId='${openConv}';
+  yd[`(()=>{sb={from:__from,rpc:async()=>({data:null,error:null})};me={id:'${meId}',email:'a@b.c'};myProfileId='${meId}';activeChatTaskId='${openTask}';activeChatConvId='${openConv}';
     sendSystemMessage=async(c,t,f,to,body)=>{__s.notes.push([c,to,body]);};closeOv=id=>__s.closed.push(id);toast=m=>{__s.toasts.push(m);};
-    loadJobs=loadMyJobs=loadMessages=openRatingModal=()=>{};})()`];
+    loadJobs=loadMyJobs=loadMessages=openRatingModal=refreshUnreadCount=()=>{};openApplicants=()=>__s.closed.push('list again');})()`];
   s.run = (code) => yd[code];
   s.conv = (id) => db.conversations.find((c) => c.id === id).status;
   return s;
@@ -126,4 +126,70 @@ test('The chat lookup fails: the open chat is used only if it is this job', asyn
   for (const s of [own, other]) { s.fail = (table, upd) => table === 'conversations' && !upd; await s.run("chatUnclaim('T1')"); }
   assert.equal(own.notes[0][0], 'C1'); assert.equal(own.conv('C1'), 'archived');
   assert.equal(other.notes.length, 0); assert.equal(other.conv('C2'), 'active');
+});
+
+// ---------- Assign (poster) ----------
+const ASSIGN = "assignApplicant('T1','A1','ME','Ann')";
+
+test('Assign: the job is booked and the helper gets the message', async () => {
+  const s = setup({ meId: 'P1' });
+  await s.run(ASSIGN);
+  assert.equal(T1(s).status, 'claimed'); assert.equal(T1(s).doer_id, 'ME'); assert.equal(A1(s).status, 'assigned');
+  assert.equal(s.notes[0][0], 'C1'); assert.match(s.notes[0][2], /selected for this job/);
+});
+
+test('Assign someone who already withdrew: not booked, the list loads again', async () => {
+  const s = setup({ meId: 'P1', a1: { status: 'withdrawn' } });
+  await s.run(ASSIGN);
+  assert.equal(T1(s).status, 'open'); assert.equal(T1(s).doer_id, null); assert.equal(A1(s).status, 'withdrawn');
+  assert.equal(s.notes.length, 0); assert.match(s.toasts[0], /no longer interested/); assert.ok(s.closed.includes('list again'));
+});
+
+for (const before of ['open', 'paused', 'expired']) {
+  test(`Assign while they withdraw: a job that was ${before} is ${before} again`, async () => {
+    const s = setup({ meId: 'P1', t1: { status: before }, before: (x, table, upd) => { if (table === 'tasks' && upd?.status === 'claimed') x.db.applications[0].status = 'withdrawn'; } });
+    await s.run(ASSIGN);
+    assert.equal(T1(s).status, before); assert.equal(T1(s).doer_id, null); assert.equal(s.notes.length, 0);
+  });
+}
+
+for (const status of ['completed', 'cancelled', 'claimed']) {
+  test(`Assign from an old list, job already ${status}: nothing changes`, async () => {
+    const s = setup({ meId: 'P1', t1: { status, doer_id: 'X' } });
+    await s.run(ASSIGN);
+    assert.equal(T1(s).status, status); assert.equal(T1(s).doer_id, 'X'); assert.equal(A1(s).status, 'pending'); assert.equal(s.notes.length, 0);
+  });
+}
+
+test('Assign fails at the booking: the applicant is still waiting', async () => {
+  const s = setup({ meId: 'P1' }); s.fail = (table, upd) => table === 'tasks' && !!upd;
+  await s.run(ASSIGN);
+  assert.equal(A1(s).status, 'pending'); assert.equal(T1(s).status, 'open'); assert.equal(s.notes.length, 0);
+});
+
+test('Unclaim on the poster\'s job sheet: booked job opens, completed job stays completed', async () => {
+  for (const [status, after, n] of [['claimed', 'open', 1], ['completed', 'completed', 0]]) {
+    const s = setup({ meId: 'P1', t1: { status, doer_id: 'ME' }, a1: { status: 'assigned' } });
+    s.run("activeJob={id:'T1',status:'claimed',poster_id:'P1',doer_id:'ME'}");
+    await s.run('unclaimJob()');
+    assert.equal(T1(s).status, after); assert.equal(s.notes.length, n); assert.ok(s.closed.includes('modal'));
+  }
+});
+
+test('Unclaim when someone else has the job by now: their booking stays, no message', async () => {
+  const s = setup({ t1: { status: 'claimed', doer_id: 'X' }, a1: { status: 'withdrawn' } });
+  await s.run("chatUnclaim('T1')");
+  assert.equal(T1(s).doer_id, 'X'); assert.equal(s.notes.length, 0);
+});
+
+test('A leftover "Assigned" card on an open job can be cleared', async () => {
+  const s = setup({ a1: { status: 'assigned' } });
+  await s.run("chatUnclaim('T1')");
+  assert.equal(A1(s).status, 'withdrawn'); assert.equal(T1(s).status, 'open');
+});
+
+test('Changing tabs forgets the open chat, so new messages there stay unread', () => {
+  const s = setup();
+  s.run('closeCards()');
+  assert.equal(s.run('activeChatConvId'), null);
 });
