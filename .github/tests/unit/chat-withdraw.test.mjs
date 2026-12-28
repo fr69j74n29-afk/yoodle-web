@@ -109,3 +109,21 @@ for (const [name, code, who, t1, text, to] of [
     assert.equal(s.conv('C1'), 'archived'); assert.ok(s.closed.includes('chat-modal')); assert.equal(s.run('activeChatConvId'), null);
   });
 }
+
+for (const status of ['completed', 'cancelled', 'expired']) {
+  for (const code of ["withdrawApplication('A1')", "chatUnclaim('T1')"]) {
+    test(`${code} from an old screen, job already ${status}: nothing changes`, async () => {
+      const s = setup({ t1: { status, doer_id: 'ME' }, a1: { status: 'assigned' } });
+      await s.run(code);
+      assert.equal(T1(s).status, status); assert.equal(T1(s).doer_id, 'ME'); assert.equal(A1(s).status, 'assigned'); assert.equal(s.notes.length, 0);
+    });
+  }
+}
+
+test('The chat lookup fails: the open chat is used only if it is this job', async () => {
+  const claimed = { t1: { status: 'claimed', doer_id: 'ME' }, a1: { status: 'assigned' } };
+  const own = setup({ ...claimed, openTask: 'T1', openConv: 'C1' }), other = setup(claimed);
+  for (const s of [own, other]) { s.fail = (table, upd) => table === 'conversations' && !upd; await s.run("chatUnclaim('T1')"); }
+  assert.equal(own.notes[0][0], 'C1'); assert.equal(own.conv('C1'), 'archived');
+  assert.equal(other.notes.length, 0); assert.equal(other.conv('C2'), 'active');
+});

@@ -327,7 +327,8 @@ async function withdrawFromConfirm(){
 async function withdrawApplication(appId){
   if(!sb||!me)return;
   const pid=myProfileId||me.id;
-  const{data:app}=await sb.from('applications').select('task_id').eq('id',appId).maybeSingle();
+  const{data:app,error:appErr}=await sb.from('applications').select('task_id').eq('id',appId).maybeSingle();
+  if(appErr)return toast('❌ '+appErr.message);
   if(!app)return toast('❌ Could not find application');
   const taskId=app.task_id;
   const{data:task,error:taskErr}=await sb.from('tasks').select('poster_id,doer_id,status').eq('id',taskId).maybeSingle();
@@ -339,7 +340,8 @@ async function withdrawApplication(appId){
   const{data:done,error}=await sb.from('applications').update({status:'withdrawn'}).eq('id',appId).eq('status','pending').select('id');
   if(error)return toast('❌ '+error.message);
   if(!done?.length){
-    const{data:now}=await sb.from('applications').select('status').eq('id',appId).maybeSingle();
+    const{data:now,error:nowErr}=await sb.from('applications').select('status').eq('id',appId).maybeSingle();
+    if(nowErr)return toast('❌ '+nowErr.message);
     if(now?.status==='assigned')return picked();
     toast('You\u2019re not waiting on this job any more');
   }else{
