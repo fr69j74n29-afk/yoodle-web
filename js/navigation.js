@@ -12,6 +12,7 @@ function toggleBrowseMode(){
 // Everything that lies over the page: cards, a profile, the invite card, "You're live". A tapped notification used to open
 // its chat or job underneath them (26 Dec 2026).
 function closeCards(){
+  chatLeft(); // a tab was tapped with a chat open: same as its X (js/messages.js, 28 Dec 2026)
   document.querySelectorAll('.modal-ov.open,.op-ov.open,.ref-modal.open,.live-ov.open,.del-ov.open').forEach(m=>m.classList.remove('open'));
   try{_opParentModal=null;}catch(e){} // closing the profile no longer brings back the card it was opened from
 }

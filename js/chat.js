@@ -334,7 +334,12 @@ async function chatUnclaim(taskId){
   const pid=myProfileId||me.id;
   const{data:taskData}=await sb.from('tasks').select('poster_id,doer_id,title,status').eq('id',taskId).single();
   if(!taskData)return toast('❌ Could not load job');
-  if(taskData.status!=='claimed'){ // an old screen: a completed, cancelled or already open job must not be opened again
+  if(taskData.status!=='claimed'||![taskData.poster_id,taskData.doer_id].includes(pid)){ // an old screen: a completed, cancelled or already open job, or someone else's by now
+    if(taskData.poster_id!==pid&&taskData.doer_id!==pid&&!['completed','cancelled'].includes(taskData.status)){ // still marked as picked, though it isn't my job: clear it
+      await sb.from('applications').update({status:'withdrawn'}).eq('task_id',taskId).eq('applicant_id',pid).eq('status','assigned');
+      const{data:now}=await sb.from('tasks').select('status,doer_id').eq('id',taskId).maybeSingle();
+      if(now?.status==='claimed'&&now.doer_id===pid)return chatUnclaim(taskId); // picked just now
+    }
     jobChatDone(taskId);toast('This job is no longer active');
     loadMessages();loadJobs();loadMyJobs();return;
   }
