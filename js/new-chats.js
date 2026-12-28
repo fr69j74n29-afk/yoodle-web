@@ -173,22 +173,22 @@ async function ncLoad(quiet,at){
   if(error){if(!quiet)el.innerHTML=emptyState('😕','Could not load this chat','Check your connection and try again');return false;}
   if(at)NC.chat.last_at=at;
   const pid=_ncPid();
-  const msgs=(data||[]).reverse();
+  const msgs=csMerge('chat:'+id,(data||[]).reverse()),wait=()=>csHtml('chat:'+id); // js/chat-send.js: just arrived, and mine on their way
   if(window.cpLoad){await cpLoad(msgs);if(ncChatId()!==id||seq!==_ncLoadSeq)return false;} // photos (js/chat-photos.js)
   if(g){
     if(!await grSet(id,info,msgs)||seq!==_ncLoadSeq)return false;
     if(window.gjSet)gjSet(jobs);
     const end=!quiet||el.scrollHeight-el.scrollTop-el.clientHeight<120||msgs[msgs.length-1]?.sender_id===pid; // reading older messages: don't jump
-    el.innerHTML=safetyTipHtml()+(msgs.length?msgs.map((m,i)=>ncMsgHtml(m,m.sender_id===pid,grFrom(m,msgs[i-1],m.sender_id===pid))).join('')+(window.gjRest?gjRest(msgs):''):grEmpty());
+    el.innerHTML=safetyTipHtml()+(msgs.length?msgs.map((m,i)=>ncMsgHtml(m,m.sender_id===pid,grFrom(m,msgs[i-1],m.sender_id===pid))).join('')+(window.gjRest?gjRest(msgs):''):wait()?'':grEmpty())+wait();
     if(end)el.scrollTop=el.scrollHeight;
     if(window.cpAfter)cpAfter(msgs);
     if(window.shAfter)shAfter();
     return true;
   }
   if(window.pnSet)pnSet(plans);
-  const rest=window.pnRest?pnRest(msgs):'';
+  const rest=(window.pnRest?pnRest(msgs):'')+wait(),end=!quiet||_csAtEnd(el)||msgs[msgs.length-1]?.sender_id===pid;
   el.innerHTML=safetyTipHtml()+(msgs.length||rest?msgs.map(m=>ncMsgHtml(m,m.sender_id===pid)).join('')+rest:emptyState('💬','Start the conversation','Send a message below'));
-  el.scrollTop=el.scrollHeight;
+  if(end)el.scrollTop=el.scrollHeight;
   if(window.cpAfter)cpAfter(msgs);
     if(window.shAfter)shAfter();
   return true;
@@ -208,21 +208,12 @@ function _ncBubble(m,isMe,from){
 // js/chat.js: true when the new chats handled it
 function ncLoadHook(quiet){if(!ncActive())return false;ncLoad(quiet);return true;}
 function ncSendHook(){if(!ncActive())return false;ncSend();return true;}
-let _ncSending=false;
-async function ncSend(){
+function ncSend(){
   const id=ncChatId(),inp=document.getElementById('chat-input');
   const text=(inp.value||'').trim();
-  if(!id||!text||_ncSending)return;
-  _ncSending=true;inp.value='';
-  let r;
-  try{r=await sb.rpc('chat_send',{p_chat:id,p_body:text});}catch(e){r={error:e};}
-  _ncSending=false;
-  if(r.error){if(ncChatId()===id&&!inp.value)inp.value=text;toast('❌ '+(r.error.message||'Could not send'));return;} // text goes back so it can be fixed
-  tabDirty('messages');
-  if(ncChatId()!==id)return;
-  ncLoad(true);
-  refreshUnreadCount(); // the chat may be new in the list
-  maybeAskPushAfterSend();
+  if(!id||!text)return;
+  inp.value='';
+  csSend('chat:'+id,text,()=>sb.rpc('chat_send',{p_chat:id,p_body:text})); // on screen at once (js/chat-send.js)
 }
 
 // Delete: removes the chat and its messages for me only (chat_clear). A newer message brings it back, without the old ones.
@@ -279,11 +270,14 @@ function _ncSyncLive(){
 }
 async function _ncOnLive(id,mid){
   if(!NC.on||!mid)return;
-  const{data:m}=await sb.from('chat_messages').select('sender_id,kind').eq('id',mid).maybeSingle();
+  const{data:m}=await sb.from('chat_messages').select('id,kind,body,sender_id,created_at').eq('id',mid).maybeSingle();
   if(!m||!NC.on)return; // not readable for me (held back)
   const mine=m.sender_id===_ncPid();
   if(!mine&&!(m.kind==='system'&&m.sender_id))playNotificationSound(); // "Mike joined" is silent
-  if(_ncOnScreen(id)){ncLoad(true);if(!mine)_ncRead(id);return;}
+  if(_ncOnScreen(id)){
+    const g=NC.chat.kind==='group';
+    if(!mine&&m.kind==='text'&&!(g&&!GR.names[m.sender_id]))csIn('chat:'+id,m,prev=>ncMsgHtml(m,false,g?grFrom(m,prev,false):undefined)); // shown now; the load adds the rest
+    ncLoad(true);if(!mine)_ncRead(id);return;}
   tabDirty('messages');
   refreshUnreadCount();
   if(document.getElementById('app-messages')?.classList.contains('active'))loadMessages();

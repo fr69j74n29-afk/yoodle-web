@@ -120,6 +120,20 @@ async function openChat(taskId,title,otherName,posterId,otherId,otherRating,conv
   }
 }
 
+// One message in a job chat
+function chatMsgHtml(m){
+  const pid=myProfileId||me.id;
+  const isMe=m.sender_id===pid||m.sender_id===me.id;
+  const yh=window.yoodiMsgHtml?yoodiMsgHtml(m,isMe):null;if(yh)return yh; // Yoodi chat bubbles (js/yoodi.js)
+  const ph=window.cpMsgHtml?cpMsgHtml(m,isMe,'',true):'';if(ph)return ph; // a photo (js/chat-photos.js)
+  const sh=window.supportMsgHtml?supportMsgHtml(m,isMe):null;if(sh)return sh; // Contact support bubbles (js/support-chat.js)
+  // Links: yoodle.ca only, except in messages from the Yoodle team / support accounts (they may link anywhere: guard_message)
+  const lk=(window.TEAM_ID&&m.sender_id===TEAM_ID)||(window.SUPPORT_TEAM_ID&&m.sender_id===SUPPORT_TEAM_ID)?linkify:linkifyYoodle;
+  const isSys=!m.body?.includes('\n')&&(m.body?.startsWith('✅')||m.body?.startsWith('↩️')||m.body?.startsWith('🚫')||m.body?.startsWith('🎉')||m.body?.startsWith('Thanks for')); // the app's own lines are one line
+  if(isSys&&!isMe)return`<div style="text-align:center;margin:10px 0"><span style="font-size:13.5px;color:var(--muted);font-weight:700;background:var(--surface2);padding:5px 14px;border-radius:100px">${lk(esc(m.body||''))}</span></div>`;
+  return`<div data-mid="${esc(m.id)}" data-me="${isMe?1:0}" style="display:flex;justify-content:${isMe?'flex-end':'flex-start'};margin-bottom:10px"><div style="max-width:75%;padding:10px 14px;border-radius:${isMe?'18px 18px 4px 18px':'18px 18px 18px 4px'};background:${isMe?'var(--btn-a)':'var(--surface2)'};color:${isMe?'#fff':'var(--text)'};font-size:14px;font-weight:600;line-height:1.4"><div style="white-space:pre-wrap;overflow-wrap:anywhere">${window.ctOfferBubble?ctOfferBubble(m,isMe):lk(esc(m.body||''))}</div><div style="font-size:11.5px;opacity:.6;margin-top:4px;text-align:right">${timeAgo(m.created_at)}</div></div></div>`;
+}
+
 let _chatLoadSeq=0; // the newest load wins: a slower, older one must not draw over it
 async function loadChatMessages(quiet){
   if(window.ncLoadHook&&ncLoadHook(quiet))return; // new chats read chat_messages (js/new-chats.js)
@@ -128,30 +142,22 @@ async function loadChatMessages(quiet){
   const pid=myProfileId||me.id;
   const conv=activeChatConvId,task=activeChatTaskId,load=++_chatLoadSeq;
 
-  const{data,error}=await sb.from('messages')
+  let{data,error}=await sb.from('messages')
     .select('id,body,sender_id,created_at')
     .eq('conversation_id',activeChatConvId)
     .order('created_at',{ascending:true});
   if(activeChatConvId!==conv||load!==_chatLoadSeq)return; // another chat was opened, or a newer load is on its way
-  if(error){el.innerHTML=safetyTipHtml()+emptyState('💬','Start the conversation','Send a message below');return;}
-  if(!data?.length){el.innerHTML=safetyTipHtml()+emptyState('💬','Start the conversation','Send a message below');return;}
+  if(error&&quiet)return; // what's on screen stays
+  if(!error)data=csMerge('job:'+conv,data||[]); // js/chat-send.js
+  if(!data?.length){el.innerHTML=safetyTipHtml()+(csHtml('job:'+conv)||emptyState('💬','Start the conversation','Send a message below'));return;}
 
   if(window.cpLoad){await cpLoad(data);if(activeChatConvId!==conv||load!==_chatLoadSeq)return;} // photos (js/chat-photos.js)
-  el.innerHTML=safetyTipHtml()+data.map(m=>{
-    const isMe=m.sender_id===pid||m.sender_id===me.id;
-    const yh=window.yoodiMsgHtml?yoodiMsgHtml(m,isMe):null;if(yh)return yh; // Yoodi chat bubbles (js/yoodi.js)
-    const ph=window.cpMsgHtml?cpMsgHtml(m,isMe,'',true):'';if(ph)return ph; // a photo (js/chat-photos.js)
-    const sh=window.supportMsgHtml?supportMsgHtml(m,isMe):null;if(sh)return sh; // Contact support bubbles (js/support-chat.js)
-    // Links: yoodle.ca only, except in messages from the Yoodle team / support accounts (they may link anywhere: guard_message)
-    const lk=(window.TEAM_ID&&m.sender_id===TEAM_ID)||(window.SUPPORT_TEAM_ID&&m.sender_id===SUPPORT_TEAM_ID)?linkify:linkifyYoodle;
-    const isSys=!m.body?.includes('\n')&&(m.body?.startsWith('✅')||m.body?.startsWith('↩️')||m.body?.startsWith('🚫')||m.body?.startsWith('🎉')||m.body?.startsWith('Thanks for')); // the app's own lines are one line
-    if(isSys&&!isMe)return`<div style="text-align:center;margin:10px 0"><span style="font-size:13.5px;color:var(--muted);font-weight:700;background:var(--surface2);padding:5px 14px;border-radius:100px">${lk(esc(m.body||''))}</span></div>`;
-    return`<div data-mid="${esc(m.id)}" data-me="${isMe?1:0}" style="display:flex;justify-content:${isMe?'flex-end':'flex-start'};margin-bottom:10px"><div style="max-width:75%;padding:10px 14px;border-radius:${isMe?'18px 18px 4px 18px':'18px 18px 18px 4px'};background:${isMe?'var(--btn-a)':'var(--surface2)'};color:${isMe?'#fff':'var(--text)'};font-size:14px;font-weight:600;line-height:1.4"><div style="white-space:pre-wrap;overflow-wrap:anywhere">${window.ctOfferBubble?ctOfferBubble(m,isMe):lk(esc(m.body||''))}</div><div style="font-size:11.5px;opacity:.6;margin-top:4px;text-align:right">${timeAgo(m.created_at)}</div></div></div>`;
-  }).join('');
+  const end=!quiet||_csAtEnd(el)||[pid,me.id].includes(data[data.length-1].sender_id); // reading older messages: don't jump
+  el.innerHTML=safetyTipHtml()+data.map(chatMsgHtml).join('')+csHtml('job:'+conv);
   if(window.cpAfter)cpAfter(data);
   if(window.rxDecorate)rxDecorate(el); // 👍 👎 reactions (js/reactions.js)
   if(window.ctChatMsgs)ctChatMsgs(data); // Connect button needs both people to have written (js/contacts.js)
-  el.scrollTop=el.scrollHeight;
+  if(end)el.scrollTop=el.scrollHeight;
   if(window.yoodiAfterRender)yoodiAfterRender(data); // Yoodi chat: intro + "thinking" (js/yoodi.js)
   if(window.supportAfterRender)supportAfterRender(data); // Contact support: intro (js/support-chat.js)
 
@@ -187,7 +193,7 @@ function chatKey(e){
   window.addEventListener('resize',chatFit);
 })();
 
-async function sendMessage(){
+function sendMessage(){
   if(window.cpSendHook&&cpSendHook())return; // a photo is waiting (js/chat-photos.js)
   if(window.yoodiSendHook&&yoodiSendHook())return; // Yoodi chat sends through yoodi_ask (js/yoodi.js)
   if(window.supportSendHook&&supportSendHook())return; // Contact support sends through support_send (js/support-chat.js)
@@ -195,22 +201,13 @@ async function sendMessage(){
   const inp=document.getElementById('chat-input');
   const content=inp.value.trim();
   if(!content||!activeChatTaskId||!activeChatConvId||!sb)return;
-  inp.value='';
   const pid=myProfileId||me.id;
   const isPoster=activeChatPosterId===pid;
   const receiverId=isPoster?activeChatDoerId:activeChatPosterId;
   if(!receiverId)return toast('❌ Could not determine recipient');
-  const convId=activeChatConvId;
-  const{error}=await sb.from('messages').insert({
-    conversation_id:convId,
-    task_id:activeChatTaskId,
-    sender_id:me.id,
-    receiver_id:receiverId,
-    body:content
-  });
-  if(error){if(activeChatConvId===convId&&!inp.value)inp.value=content;toast('❌ '+error.message);return;} // put the text back so it can be fixed (e.g. an outside link: "Messages can only include links to yoodle.ca.")
-  loadChatMessages();
-  maybeAskPushAfterSend();
+  const convId=activeChatConvId,taskId=activeChatTaskId,from=me.id; // now: another chat may be open by the time it's sent
+  inp.value='';
+  csSend('job:'+convId,content,r=>sb.from('messages').insert({id:r.id,conversation_id:convId,task_id:taskId,sender_id:from,receiver_id:receiverId,body:content})); // on screen at once (js/chat-send.js)
 }
 // After someone sends a message: ask them to turn on push (or, on iPhone Safari,
 // add to Home Screen) so they see the reply. At most once per 7 days per device.
