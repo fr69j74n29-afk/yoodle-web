@@ -351,6 +351,7 @@ async function withdrawApplication(appId){
   }
   closeOv('modal');
   toast('↩️ Interest withdrawn');loadJobs();loadMyJobs();loadMessages();
+  return true; // js/chat.js chatWithdraw() closes the chat
 }
 
 async function openApplicants(taskId,taskTitle){

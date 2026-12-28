@@ -98,7 +98,7 @@ async function openChat(taskId,title,otherName,posterId,otherId,otherRating,conv
   } else if((task.status==='open'||task.status==='paused')&&!isPoster){ // paused: applicant can still withdraw
     const{data:app}=await sb.from('applications').select('id,status').eq('task_id',taskId).eq('applicant_id',pid).maybeSingle();
     if(app&&app.status==='pending'&&cur()){
-      actionsEl.innerHTML=withdrawBtn;
+      actionsEl.innerHTML=withdrawBtn.replace(`chatUnclaim('${taskId}')`,`chatWithdraw('${taskId}','${app.id}')`); // not picked yet: nothing to unclaim
       actionsEl.style.display='flex';
     }
   }
@@ -314,6 +314,16 @@ async function cancelHelpOffer(taskId){
   const isPosterFinal=taskData.poster_id===pid;
   toast(isPosterFinal?'❌ Request cancelled':'🚫 Request declined');
   loadMessages();loadJobs();loadMyJobs();
+}
+
+// Withdraw in a job chat before I was picked (28 Dec 2026): the poster reads "withdrew their interest", as from the job card.
+// Picked while the chat was open: then it is an unclaim.
+async function chatWithdraw(taskId,appId){
+  if(!sb||!me)return;
+  const{data:app,error}=await sb.from('applications').select('status').eq('id',appId).maybeSingle();
+  if(error)return toast('❌ '+error.message);
+  if(app?.status==='assigned')return chatUnclaim(taskId);
+  if(await withdrawApplication(appId)&&activeChatTaskId===taskId){closeOv('chat-modal');activeChatConvId=null;}
 }
 
 async function chatUnclaim(taskId){
