@@ -11,6 +11,7 @@ function closeAllMemberOverlays(){
     if(window.yoodiOnClose)yoodiOnClose();if(window.ctChatReset)ctChatReset();if(window.supportOnClose)supportOnClose();
     activeChatConvId=null;
   }}catch(e){}
+  try{csReset();}catch(e){} // messages on their way (js/chat-send.js)
   try{if(window.cpReset)cpReset();}catch(e){} // photos in chats (js/chat-photos.js)
   try{if(window.svReset)svReset();if(window.shReset)shReset();}catch(e){} // saved jobs and helpers (js/saved.js), cards in chats (js/share-card.js)
   try{if(window.ncReset)ncReset();}catch(e){} // new chats: list, live channels, switch (js/new-chats.js)

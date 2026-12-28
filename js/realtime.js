@@ -92,6 +92,7 @@ function subscribeToMessages(){
       playNotificationSound();
       const chatOpen=activeChatConvId&&activeChatConvId===msg.conversation_id;
       if(chatOpen){
+        csIn('job:'+msg.conversation_id,msg,()=>chatMsgHtml(msg)); // shown now, from what just arrived (js/chat-send.js); the load below adds the rest
         sb.rpc('mark_conversation_read',{p_conversation_id:activeChatConvId,p_user_id:pid})
           .then(()=>refreshUnreadCount());
         loadChatMessages(true);
