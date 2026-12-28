@@ -407,15 +407,32 @@ async function openChatWithApplicant(taskId,applicantName,applicantId){
 async function assignApplicant(taskId,appId,applicantId,applicantName){
   if(!sb||!me)return;
   const pid=myProfileId||me.id;
-  // update task to claimed
-  const{error}=await sb.from('tasks').update({status:'claimed',doer_id:applicantId}).eq('id',taskId);
-  if(error)return toast('❌ '+error.message);
-  // mark this application assigned
-  await sb.from('applications').update({status:'assigned'}).eq('id',appId);
+  // The list can be old (28 Dec 2026): pick only someone who is still interested, for a job that isn't booked, completed or cancelled
+  const gone=()=>{
+    toast(`${applicantName} is no longer interested`);loadMyJobs();
+    if(document.getElementById('applicants-modal').classList.contains('open'))openApplicants(taskId,document.getElementById('applicants-job-title').textContent);
+  };
+  const{data:task,error:taskErr}=await sb.from('tasks').select('status').eq('id',taskId).maybeSingle();
+  if(taskErr)return toast('❌ '+taskErr.message);
+  if(!['open','paused','expired'].includes(task?.status)){closeOv('applicants-modal');toast('This job can\u2019t be assigned any more');loadMyJobs();return;}
+  const{data:mine,error:appErr}=await sb.from('applications').update({status:'assigned'}).eq('id',appId).eq('status','pending').select('id');
+  if(appErr)return toast('❌ '+appErr.message);
+  if(!mine?.length)return gone();
+  const{data:booked,error}=await sb.from('tasks').update({status:'claimed',doer_id:applicantId}).eq('id',taskId).eq('status',task.status).select('id');
+  if(error||!booked?.length){
+    await sb.from('applications').update({status:'pending'}).eq('id',appId).eq('status','assigned');
+    toast(error?'❌ '+error.message:'This job can\u2019t be assigned any more');loadMyJobs();return;
+  }
+  // Withdrew while I was picking them: the job goes back to how it was
+  const{data:still}=await sb.from('applications').select('status').eq('id',appId).maybeSingle();
+  if(still&&still.status!=='assigned'){
+    await sb.from('tasks').update({status:task.status,doer_id:null}).eq('id',taskId).eq('status','claimed').eq('doer_id',applicantId);
+    return gone();
+  }
   // reject other pending applicants
   const{data:others}=await sb.from('applications').select('id,applicant_id').eq('task_id',taskId).eq('status','pending').neq('id',appId);
   for(const other of (others||[])){
-    await sb.from('applications').update({status:'rejected'}).eq('id',other.id);
+    await sb.from('applications').update({status:'rejected'}).eq('id',other.id).eq('status','pending');
     // find their conversation and send notification, then archive
     const{data:conv}=await sb.from('conversations').select('id').eq('task_id',taskId).eq('applicant_id',other.applicant_id).eq('status','active').maybeSingle();
     if(conv){
@@ -434,21 +451,10 @@ async function assignApplicant(taskId,appId,applicantId,applicantName){
   loadJobs();loadMessages();loadMyJobs();
 }
 
+// Unclaim on the poster's job sheet: same as in the chat and on the card (js/chat.js), only while the job is booked
 async function unclaimJob(){
-  if(!sb||!me)return;
-  const pid=myProfileId||me.id;
-  const name=(await getMyName())||'Someone';
-  const doerId=activeJob.doer_id;
-  const{error}=await sb.from('tasks').update({status:'open',doer_id:null}).eq('id',activeJob.id);
-  if(error)return toast('❌ '+error.message);
-  if(doerId){
-    await sb.from('applications').update({status:'withdrawn'}).eq('task_id',activeJob.id).eq('applicant_id',doerId);
-    // send notification via conversation then archive it
-    const{data:conv}=await sb.from('conversations').select('id').eq('task_id',activeJob.id).eq('applicant_id',doerId).eq('status','active').maybeSingle();
-    if(conv){
-      await closeConversation(conv.id,activeJob.id,pid,doerId,`↩️ ${name} unclaimed this job. It's back to open.`);
-    }
-  }
+  if(!sb||!me||!activeJob)return;
+  const id=activeJob.id;
   closeOv('modal');
-  toast('↩️ Job unclaimed');loadJobs();loadMyJobs();
+  await chatUnclaim(id);
 }
