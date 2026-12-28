@@ -290,7 +290,9 @@ async function hideTeamThread(){
 // applicant's: then that chat got the message and was archived (28 Dec 2026).
 async function jobChatId(taskId,applicantId){
   if(!applicantId)return null;
-  const{data}=await sb.from('conversations').select('id').eq('task_id',taskId).eq('applicant_id',applicantId).eq('status','active').maybeSingle();
+  const{data,error}=await sb.from('conversations').select('id').eq('task_id',taskId).eq('applicant_id',applicantId).eq('status','active').maybeSingle();
+  // No answer: the open chat, but only if it's this job with this person
+  if(error&&activeChatTaskId===taskId&&(applicantId===(myProfileId||me.id)||applicantId===activeChatDoerId))return activeChatConvId;
   return data?.id||null;
 }
 // This job is done with: close its chat if that's the one open. Another job's chat stays.
@@ -330,10 +332,14 @@ async function chatWithdraw(taskId,appId){
 async function chatUnclaim(taskId){
   if(!sb||!me)return;
   const pid=myProfileId||me.id;
-  const{data:taskData}=await sb.from('tasks').select('poster_id,doer_id,title').eq('id',taskId).single();
+  const{data:taskData}=await sb.from('tasks').select('poster_id,doer_id,title,status').eq('id',taskId).single();
   if(!taskData)return toast('❌ Could not load job');
+  if(taskData.status!=='claimed'){ // an old screen: a completed, cancelled or already open job must not be opened again
+    jobChatDone(taskId);toast('This job is no longer active');
+    loadMessages();loadJobs();loadMyJobs();return;
+  }
   const name=(await getMyName())||me.email?.split('@')[0]||'Someone';
-  const{error}=await sb.from('tasks').update({status:'open',doer_id:null}).eq('id',taskId);
+  const{error}=await sb.from('tasks').update({status:'open',doer_id:null}).eq('id',taskId).eq('status','claimed');
   if(error)return toast('❌ '+error.message);
   const isPoster=taskData.poster_id===pid;
   if(isPoster){
