@@ -92,11 +92,15 @@ async function grAnswer(id,yes,btn){
 async function grOpenFromLink(id){
   if(!sb||!me||!/^[0-9a-f-]{36}$/i.test(id||''))return;
   if(!NC.ready){window._pendingGroupId=id;return;} // still starting: js/session.js opens it
-  await NC.ready;
-  if(!NC.on)return toast('This chat isn\'t available');
   nav('messages');
+  const cur=chatOpening(); // js/chat.js: the chat screen with a spinner
+  await NC.ready;
+  if(!cur())return; // closed, or another chat was opened meanwhile
+  if(!NC.on){chatLeft();return toast('This chat isn\'t available');}
   const[,inv]=await Promise.all([ncRows(),grLoad()]);
+  if(!cur())return;
   if(NC.rows.some(c=>c.chat_id===id))return ncOpen(id);
+  chatLeft();
   const v=(inv||GR.invites).find(x=>x.chat_id===id);
   if(!v&&!inv)return toast('Check your connection and try again');
   if(v)return cnSheet(`Invitation to a ${v.work?'team':'group'}`,`<div class="modal-title">Invitation to a ${v.work?'team':'group'}</div>${_grInvHtml(v)}<div class="ct-foot">You see messages from the moment you join. ${esc(v.by)} isn't told if you say no.</div>`);
