@@ -30,7 +30,6 @@ var SV_OUT='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-wi
 .sv-open b{display:block;font-size:16px;font-weight:800;line-height:1.3;overflow-wrap:anywhere}
 .sv-open small{display:block;font-size:14px;font-weight:700;color:var(--muted);line-height:1.35;overflow-wrap:anywhere}
 .sv-open small.soon{color:var(--orange);font-weight:800}
-.sv-row.off .sv-open{opacity:.6}
 .sv-e{width:44px;height:44px;flex:none;border-radius:50%;background:rgba(249,115,22,.15);display:flex;align-items:center;justify-content:center;font-size:22px}
 .sv-off{flex:none;width:52px;height:52px;padding:0;border:none;background:none;color:var(--lime);cursor:pointer}
 .sv-off svg{width:22px;height:22px;display:block;margin:auto}
@@ -116,16 +115,19 @@ async function svTap(b){
 // ---------- the Saved list in Activity ----------
 function _svPut(h){const e=document.getElementById('sv-list');if(e&&e._h!==h){e._h=h;e.innerHTML=h;}}
 // js/my-jobs.js loadMyJobs()
+// Only what's available now (Roman, 28 Dec 2026): the database sends no details of a job that isn't open or a helper who's off, only the
+// id, and that row isn't shown. It stays saved, so it's back in the list if the job is renewed or the helper turns on again.
 async function svLoad(){
   const seq=++SV.seq;
   if(!SV.on||!SV.ids.size){SV.rows=null;return _svPut('');}
-  let r;try{r=await sb.from('saved_items').select(`task_id,helper_id,job:tasks(${TASK_COLS},profiles!tasks_poster_id_fkey(id,name,rating,avatar_color)),helper:profiles!saved_items_helper_id_fkey(id,name,rating,avatar_color,helper_categories,visible_on_map)`).order('created_at',{ascending:false}).limit(200);}catch(e){r={error:e};}
+  let r;try{r=await sb.from('saved_items').select(`task_id,helper_id,job:tasks(${TASK_COLS},profiles!tasks_poster_id_fkey(id,name,rating,avatar_color)),helper:profiles!saved_items_helper_id_fkey(id,name,rating,avatar_color,helper_categories,visible_on_map)`).eq('job.status','open').or('expires_at.is.null,expires_at.gt.'+new Date().toISOString(),{referencedTable:'job'}).eq('helper.visible_on_map',true)
+    .order('created_at',{ascending:false}).limit(200);}catch(e){r={error:e};}
   if(seq!==SV.seq)return;
   if(r.error){console.warn('saved',r.error.message);return;} // the last list stays
   await Promise.all([addTaskLocation({data:r.data.map(x=>x.job).filter(Boolean)}),
-    ...r.data.filter(x=>x.helper&&!x.helper.visible_on_map).map(async x=>{try{const p=(await sb.rpc('get_public_pros',{p_profile:x.helper_id}).maybeSingle()).data;x.pro=p&&p.visible!==false?p:null;}catch(e){}})]); // not a helper right now: maybe a Pro, wherever the map is
+    ...r.data.filter(x=>x.helper_id&&!x.helper).map(async x=>{try{const p=(await sb.rpc('get_public_pros',{p_profile:x.helper_id}).maybeSingle()).data;x.pro=p&&p.visible!==false?p:null;}catch(e){}})]); // not a helper right now: maybe a Pro, wherever the map is
   if(seq!==SV.seq)return;
-  SV.rows=r.data.filter(x=>x.job?!hiddenUserIds.has(x.job.poster_id):x.helper&&!hiddenUserIds.has(x.helper_id));
+  SV.rows=r.data.filter(x=>x.job?!hiddenUserIds.has(x.job.poster_id):(x.helper||x.pro)&&!hiddenUserIds.has(x.helper_id));
   svRender();
 }
 function _svSoon(j){ // closes today or tomorrow, in this phone's time
@@ -134,16 +136,16 @@ function _svSoon(j){ // closes today or tomorrow, in this phone's time
   return n===0?'Closes today':n===1?'Closes tomorrow':'';
 }
 function _svRow(x,n){
-  let off,pic,name,sub,soon='';
+  let pic,name,sub,soon='';
   if(x.job){
-    const j=x.job;off=j.status!=='open'||(j.expires_at&&new Date(j.expires_at)<new Date());
-    pic=_svJobPic(j);name=j.title;sub=off?(j.status==='paused'?'Paused':'No longer open'):_svJobSub(j);if(!off)soon=_svSoon(j);
+    const j=x.job;
+    pic=_svJobPic(j);name=j.title;sub=_svJobSub(j);soon=_svSoon(j);
   }else{
-    const h=x.helper;off=!h.visible_on_map&&!x.pro;
+    const h=x.helper||x.pro;
     pic=avatarCircle(h.name,h.avatar_color,'44px','18px');name=h.name||'Helper';
-    sub=off?'Not taking jobs right now':h.visible_on_map?(h.helper_categories||[]).slice(0,3).join(', ')||'Helper':['Yoodle Pro',x.pro.business_name].filter(Boolean).join(', ');
+    sub=x.helper?(h.helper_categories||[]).slice(0,3).join(', ')||'Helper':['Yoodle Pro',x.pro.business_name].filter(Boolean).join(', ');
   }
-  return `<div class="sv-row${off?' off':''}"><button type="button" class="sv-open" onclick="svOpen(${n})">${pic}<span><b>${esc(name)}</b><small>${esc(sub)}</small>${soon?`<small class="soon">${soon}</small>`:''}</span></button><button type="button" class="sv-off" aria-label="Remove ${esc(name)} from Saved" onclick="svRemove(${n})">${SV_MARK}</button></div>`;
+  return `<div class="sv-row"><button type="button" class="sv-open" onclick="svOpen(${n})">${pic}<span><b>${esc(name)}</b><small>${esc(sub)}</small>${soon?`<small class="soon">${soon}</small>`:''}</span></button><button type="button" class="sv-off" aria-label="Remove ${esc(name)} from Saved" onclick="svRemove(${n})">${SV_MARK}</button></div>`;
 }
 function svRender(){
   const r=SV.rows||[],n=SV.all?r.length:3;
@@ -152,7 +154,7 @@ function svRender(){
 function svOpen(n){
   const x=SV.rows&&SV.rows[n];if(!x)return;
   if(x.job)return openJob(x.job);
-  openOtherProfile(x.helper_id,x.helper.visible_on_map?undefined:'pro');
+  openOtherProfile(x.helper_id,x.helper?undefined:'pro');
 }
 async function svRemove(n){
   const x=SV.rows&&SV.rows[n];if(!x)return;
