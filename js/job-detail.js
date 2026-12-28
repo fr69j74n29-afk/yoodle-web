@@ -320,38 +320,40 @@ async function withdrawFromConfirm(){
   const pid=myProfileId||me.id;
   const{data:app}=await sb.from('applications').select('id').eq('task_id',taskId).eq('applicant_id',pid).maybeSingle();
   if(!app)return toast('❌ Application not found');
-  const{error}=await sb.from('applications').update({status:'withdrawn'}).eq('id',app.id);
-  if(error)return toast('❌ '+error.message);
-  // archive conversation and send system message
-  const{data:conv}=await sb.from('conversations').select('id').eq('task_id',taskId).eq('applicant_id',pid).eq('status','active').maybeSingle();
-  if(conv){
-    const{data:taskData}=await sb.from('tasks').select('poster_id').eq('id',taskId).single();
-    const name=(await getMyName())||'Someone';
-    await closeConversation(conv.id,taskId,pid,taskData?.poster_id,`↩️ ${name} withdrew their interest.`);
-  }
-  closeOv('applied-modal');
-  toast('↩️ Interest withdrawn');loadJobs();loadMyJobs();loadMessages();
+  if(await withdrawApplication(app.id))closeOv('applied-modal');
 }
 
+// Every Withdraw before I was picked comes here (card, job, chat, swipe). True: I'm off this job.
 async function withdrawApplication(appId){
   if(!sb||!me)return;
   const pid=myProfileId||me.id;
-  // look up application to get task_id and poster
-  const{data:appData}=await sb.from('applications').select('task_id').eq('id',appId).single();
-  if(!appData)return toast('❌ Could not find application');
-  const taskId=appData.task_id;
-  const{error}=await sb.from('applications').update({status:'withdrawn'}).eq('id',appId);
+  const{data:app}=await sb.from('applications').select('task_id').eq('id',appId).maybeSingle();
+  if(!app)return toast('❌ Could not find application');
+  const taskId=app.task_id;
+  const{data:task,error:taskErr}=await sb.from('tasks').select('poster_id,doer_id,status').eq('id',taskId).maybeSingle();
+  if(taskErr)return toast('❌ '+taskErr.message);
+  // Picked meanwhile, while the screen still said Pending (28 Dec 2026): unclaim, or the job stays booked with me
+  const picked=()=>{closeOv('modal');closeOv('applied-modal');return chatUnclaim(taskId);}; // js/chat.js, closes the chat itself
+  if(task?.status==='claimed'&&task.doer_id===pid)return picked();
+  // Only while still pending: a second tap, or a withdraw from another phone, sends nothing twice
+  const{data:done,error}=await sb.from('applications').update({status:'withdrawn'}).eq('id',appId).eq('status','pending').select('id');
   if(error)return toast('❌ '+error.message);
-  // archive conversation and send system message
-  const{data:conv}=await sb.from('conversations').select('id').eq('task_id',taskId).eq('applicant_id',pid).eq('status','active').maybeSingle();
-  if(conv){
-    const{data:taskData}=await sb.from('tasks').select('poster_id').eq('id',taskId).single();
-    const name=(await getMyName())||'Someone';
-    await closeConversation(conv.id,taskId,pid,taskData?.poster_id,`↩️ ${name} withdrew their interest.`);
+  if(!done?.length){
+    const{data:now}=await sb.from('applications').select('status').eq('id',appId).maybeSingle();
+    if(now?.status==='assigned')return picked();
+    toast('You\u2019re not waiting on this job any more');
+  }else{
+    // send the message, then archive the conversation
+    const convId=await jobChatId(taskId,pid);
+    if(convId){
+      const name=(await getMyName())||'Someone';
+      await closeConversation(convId,taskId,pid,task?.poster_id,`↩️ ${name} withdrew their interest.`);
+    }
+    toast('↩️ Interest withdrawn');
   }
   closeOv('modal');
-  toast('↩️ Interest withdrawn');loadJobs();loadMyJobs();loadMessages();
-  return true; // js/chat.js chatWithdraw() closes the chat
+  loadJobs();loadMyJobs();loadMessages();
+  return true;
 }
 
 async function openApplicants(taskId,taskTitle){
