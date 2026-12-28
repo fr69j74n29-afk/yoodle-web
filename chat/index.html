@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<!-- Chat links in emails ("Reply"): https://yoodle.ca/chat/?task_id=<id>&conv_id=<id> (28 Dec 2026, yoodle-docs #114).
+     Phones with the Yoodle app open the app instead of this page (/.well-known/apple-app-site-association, AndroidManifest.xml;
+     js/session.js chatAppLink). Everyone else: straight on to the chat on the main page. The path is its own so that phones can
+     tell chat links from other links. Same as connect/index.html. -->
+<title>Opening your chat on Yoodle</title>
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<script>
+(function(){
+  var q=new URLSearchParams(location.search),out=[];
+  ['task_id','conv_id'].forEach(function(k){var v=q.get(k)||'';if(/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(v))out.push(k+'='+v.toLowerCase());});
+  location.replace('../'+(out.length&&out[0].indexOf('task_id=')===0?'?'+out.join('&'):''));
+})();
+</script>
+</head>
+<body><noscript>Turn on JavaScript to open this chat, or go to <a href="../">Yoodle</a>.</noscript></body>
+</html>

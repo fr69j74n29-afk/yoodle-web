@@ -119,6 +119,7 @@ function _nativeAuthInit(){
   const AGAIN='This sign-in link doesn\'t work in the app. Ask for a new code and type it in';
   const handle=async(url,launch)=>{
     if(window.cnAppLink&&cnAppLink(url,launch))return; // "Open in the Yoodle app" on an invitation (js/connect.js)
+    if(chatAppLink(url,launch))return; // "Reply" in an email (js/session.js)
     if(!url||!url.startsWith(NATIVE_AUTH_RETURN))return;
     const id=linkId(url);
     if(busy.has(id)||done().includes(id))return;

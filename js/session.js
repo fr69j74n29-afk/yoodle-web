@@ -48,6 +48,30 @@ async function _openChatLand(l){
     else if(l.g&&window.grOpenFromLink)await grOpenFromLink(l.g);
   }catch(e){console.warn('chat link',e);}
 }
+// In the app: js/auth.js passes every link the app is opened with. True when it was a chat link, https://yoodle.ca/chat/?task_id=…&conv_id=…
+// ("Reply" in an email, 28 Dec 2026, yoodle-docs #114). launch: from getLaunchUrl(), which repeats the same link after every page reload (a live
+// update), so there each is used once per app start. A cold start reports the link both ways: the second within 5 seconds is the same tap.
+let _chatLinkLast={u:null,at:0};
+function chatAppLink(url,launch){
+  if(!/^https:\/\/yoodle\.ca\/chat\/?(?=[?#]|$)/i.test(url||''))return false;
+  const id=k=>(new RegExp('[?&]'+k+'=([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})(?:[&#]|$)','i').exec(url)||[])[1]?.toLowerCase()||null;
+  const t=id('task_id'),c=id('conv_id');
+  if(!t)return true; // cut off or damaged: the app just opens
+  const KEY='yoodle_chat_app_links',u=t+(c||'');
+  let done=[];try{done=JSON.parse(sessionStorage.getItem(KEY)||'[]')||[];}catch(e){}
+  if(launch&&done.includes(u))return true;
+  if(_chatLinkLast.u===u&&Date.now()-_chatLinkLast.at<5000)return true;
+  _chatLinkLast={u,at:Date.now()};
+  try{sessionStorage.setItem(KEY,JSON.stringify([...done.filter(x=>x!==u).slice(-9),u]));}catch(e){}
+  if(me&&!_appStarting){_openChatLand({t,c});return true;}
+  window._pendingNotifTaskId=t;window._pendingNotifConvId=c; // still starting: showApp() opens it after its checks
+  sb.auth.getSession().then(({data})=>{
+    if(data?.session)return;
+    try{localStorage.setItem('yoodle_chat_land',JSON.stringify({t,c,ts:Date.now()}));}catch(e){} // signed out: keep it through sign-in
+    toast('Sign in to open this chat');
+  },()=>{});
+  return true;
+}
 function _startApp(session){
   me=session.user;
   if(_appStartedFor===session.user.id)return;
