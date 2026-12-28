@@ -286,6 +286,22 @@ async function hideTeamThread(){
   loadMessages();refreshUnreadCount();
 }
 
+// The chat of this job with this person, always looked up. The open chat (activeChatConvId) can be another job's, or another
+// applicant's: then that chat got the message and was archived (28 Dec 2026).
+async function jobChatId(taskId,applicantId){
+  if(!applicantId)return null;
+  const{data,error}=await sb.from('conversations').select('id').eq('task_id',taskId).eq('applicant_id',applicantId).eq('status','active').maybeSingle();
+  // No answer: the open chat, but only if it's this job with this person
+  if(error&&activeChatTaskId===taskId&&(applicantId===(myProfileId||me.id)||applicantId===activeChatDoerId))return activeChatConvId;
+  return data?.id||null;
+}
+// This job is done with: close its chat if that's the one open. Another job's chat stays.
+function jobChatDone(taskId){
+  if(activeChatTaskId!==taskId)return;
+  closeOv('chat-modal');
+  activeChatConvId=null;
+}
+
 async function cancelHelpOffer(taskId){
   if(!sb||!me)return;
   const pid=myProfileId||me.id;
@@ -295,44 +311,35 @@ async function cancelHelpOffer(taskId){
   const{error}=await sb.from('tasks').update({status:'cancelled'}).eq('id',taskId);
   if(error)return toast('❌ '+error.message);
   // archive conversation
-  let convId=activeChatConvId;
-  if(!convId){
-    const applicantId=taskData.poster_id===pid?taskData.doer_id:pid;
-    if(applicantId){
-      const{data:conv}=await sb.from('conversations').select('id').eq('task_id',taskId).eq('applicant_id',applicantId).eq('status','active').maybeSingle();
-      convId=conv?.id||null;
-    }
-  }
+  const convId=await jobChatId(taskId,taskData.poster_id===pid?taskData.doer_id:pid);
   if(convId){
     const isPoster=taskData.poster_id===pid;
     const receiverId=isPoster?taskData.doer_id:taskData.poster_id;
     const sysMsg=isPoster?`❌ ${name} cancelled this request.`:`🚫 ${name} declined this request.`;
     await closeConversation(convId,taskId,pid,receiverId,sysMsg);
   }
-  closeOv('chat-modal');
-  activeChatConvId=null;
+  jobChatDone(taskId);
   const isPosterFinal=taskData.poster_id===pid;
   toast(isPosterFinal?'❌ Request cancelled':'🚫 Request declined');
   loadMessages();loadJobs();loadMyJobs();
 }
 
-// Withdraw in a job chat before I was picked (28 Dec 2026): the poster reads "withdrew their interest", as from the job card.
-// Picked while the chat was open: then it is an unclaim.
+// Withdraw in a job chat before I was picked (28 Dec 2026): same as Withdraw on the job card, then the chat closes.
 async function chatWithdraw(taskId,appId){
-  if(!sb||!me)return;
-  const{data:app,error}=await sb.from('applications').select('status').eq('id',appId).maybeSingle();
-  if(error)return toast('❌ '+error.message);
-  if(app?.status==='assigned')return chatUnclaim(taskId);
-  if(await withdrawApplication(appId)&&activeChatTaskId===taskId){closeOv('chat-modal');activeChatConvId=null;}
+  if(await withdrawApplication(appId))jobChatDone(taskId);
 }
 
 async function chatUnclaim(taskId){
   if(!sb||!me)return;
   const pid=myProfileId||me.id;
-  const{data:taskData}=await sb.from('tasks').select('poster_id,doer_id,title').eq('id',taskId).single();
+  const{data:taskData}=await sb.from('tasks').select('poster_id,doer_id,title,status').eq('id',taskId).single();
   if(!taskData)return toast('❌ Could not load job');
+  if(taskData.status!=='claimed'){ // an old screen: a completed, cancelled or already open job must not be opened again
+    jobChatDone(taskId);toast('This job is no longer active');
+    loadMessages();loadJobs();loadMyJobs();return;
+  }
   const name=(await getMyName())||me.email?.split('@')[0]||'Someone';
-  const{error}=await sb.from('tasks').update({status:'open',doer_id:null}).eq('id',taskId);
+  const{error}=await sb.from('tasks').update({status:'open',doer_id:null}).eq('id',taskId).eq('status','claimed');
   if(error)return toast('❌ '+error.message);
   const isPoster=taskData.poster_id===pid;
   if(isPoster){
@@ -342,21 +349,13 @@ async function chatUnclaim(taskId){
   } else {
     await sb.from('applications').update({status:'withdrawn'}).eq('task_id',taskId).eq('applicant_id',pid);
   }
-  // send message then archive the conversation: look up if not already known
-  let convId=activeChatConvId;
-  if(!convId){
-    const applicantId=isPoster?taskData.doer_id:pid;
-    if(applicantId){
-      const{data:conv}=await sb.from('conversations').select('id').eq('task_id',taskId).eq('applicant_id',applicantId).eq('status','active').maybeSingle();
-      convId=conv?.id||null;
-    }
-  }
+  // send message then archive the conversation
+  const convId=await jobChatId(taskId,isPoster?taskData.doer_id:pid);
   if(convId){
     const receiverId=isPoster?taskData.doer_id:taskData.poster_id;
     await closeConversation(convId,taskId,pid,receiverId,`↩️ ${name} unclaimed this job. It's back to open.`);
   }
-  closeOv('chat-modal');
-  activeChatConvId=null;
+  jobChatDone(taskId);
   toast('↩️ Job unclaimed and returned to open');
   loadMessages();loadJobs();loadMyJobs();
 }
@@ -368,7 +367,7 @@ async function chatComplete(taskId,doerId){
   const{data:taskData}=await sb.from('tasks').select('poster_id,doer_id,status').eq('id',taskId).single();
   if(!taskData){toast('❌ Could not load job');return;}
   if(taskData.status==='completed'){
-    closeOv('chat-modal');
+    jobChatDone(taskId);
     toast('✅ Already completed!');loadMyJobs();loadJobs();return;
   }
   const{error}=await sb.from('tasks').update({status:'completed'}).eq('id',taskId);
@@ -376,17 +375,11 @@ async function chatComplete(taskId,doerId){
     document.querySelectorAll('button').forEach(b=>{if(b.textContent.includes('Complete'))b.disabled=false;});
     return toast('❌ '+error.message);
   }
-  // look up the active conversation: use activeChatConvId if available, else query
-  let convId=activeChatConvId;
-  if(!convId&&taskData.doer_id){
-    const{data:conv}=await sb.from('conversations').select('id').eq('task_id',taskId).eq('applicant_id',taskData.doer_id).eq('status','active').maybeSingle();
-    convId=conv?.id||null;
-  }
+  const convId=await jobChatId(taskId,taskData.doer_id);
   if(convId){
     await closeConversation(convId,taskId,taskData.poster_id,taskData.doer_id,`✅ Job marked complete by the poster. This conversation is now closed.`);
   }
-  closeOv('chat-modal');
-  activeChatConvId=null;
+  jobChatDone(taskId);
   toast('✅ Job marked complete!');
   loadMessages();loadJobs();loadMyJobs();
   activeJob={id:taskId,poster_id:taskData.poster_id,doer_id:doerId};
