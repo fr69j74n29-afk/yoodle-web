@@ -14,6 +14,7 @@ function closeAllMemberOverlays(){
   try{if(window.cpReset)cpReset();}catch(e){} // photos in chats (js/chat-photos.js)
   try{if(window.svReset)svReset();if(window.shReset)shReset();}catch(e){} // saved jobs and helpers (js/saved.js), cards in chats (js/share-card.js)
   try{if(window.ncReset)ncReset();}catch(e){} // new chats: list, live channels, switch (js/new-chats.js)
+  try{if(window.pmReset)pmReset();}catch(e){} // Pro mode (js/pro-mode.js)
   try{_opParentModal=null;}catch(e){}
   // Sheets and panels opened with openOv() / classList 'open' (Settings, chat, job, profiles, ratings, services, ...)
   document.querySelectorAll('.modal-ov.open,.hs-ov.open,.op-ov.open,.del-ov.open,.live-ov.open,.ref-modal.open,.loc-suggestions.open')
@@ -34,6 +35,7 @@ function _startApp(session){
 }
 async function showApp(){
   if(window.appGuestEnd)appGuestEnd(); // leaving the app guest mode (Step 6, js/guest-map.js)
+  if(window.pmEarly)pmEarly(); // Pro mode: this account's saved choice, before the first screen (js/pro-mode.js)
   window._agHadMember=true; // signing out later reloads into guest mode (clears the member pins and data)
   document.getElementById('view-auth').style.display='none';document.documentElement.classList.remove('on-landing','app-boot');
   const m=document.getElementById('view-main');m.style.display='flex';m.style.flexDirection='column';
@@ -59,6 +61,7 @@ async function showApp(){
   setAvatar();
   if(window.dsCheck)dsCheck(); // YoodleTrust device signals (js/device-signals.js), fire-and-forget; before the suspension gate on purpose
   if(await startupChecks())return; // suspended: stop here
+  if(window.pmLoad)pmLoad(); // Pro mode: is there a Pro profile? fire-and-forget (js/pro-mode.js)
   if(window.iapRecover)iapRecover(); // app 1.1+: Apple purchases not yet recorded (js/id-verification.js), fire-and-forget
   if(window.mdCheck)mdCheck(); // device kind for admin notifications (js/member-device.js), fire-and-forget (profile, gates, demo, blocks in one round trip)
   await Promise.race([_viewReady,new Promise(r=>setTimeout(r,1000))]); // map resized + ring synced (max 1 s)

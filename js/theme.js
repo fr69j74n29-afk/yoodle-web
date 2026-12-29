@@ -22,7 +22,7 @@ function setTheme(name,keep=true){
 function _syncStatusBar(name){
   try{
     const SB=typeof IS_NATIVE!=='undefined'&&IS_NATIVE&&window.Capacitor.Plugins&&window.Capacitor.Plugins.StatusBar;
-    if(SB)SB.setStyle({style:name==='sage-dark'?'DARK':'LIGHT'}).catch(()=>{});
+    if(SB)SB.setStyle({style:name==='sage-dark'||document.body.classList.contains('pro-mode')?'DARK':'LIGHT'}).catch(()=>{});
   }catch(e){}
 }
 function toggleTheme(){

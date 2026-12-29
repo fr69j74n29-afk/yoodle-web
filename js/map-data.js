@@ -40,6 +40,8 @@ async function loadJobs() {
     return;
   }
 
+  if(window.pmOn&&pmOn())return pmmLoad(); // Pro mode has its own map (js/pro-map.js)
+
   const pid=myProfileId||me?.id;
   const ltc=document.getElementById('list-tab-content');
   if(_needHome||userLat==null||userLng==null){
@@ -92,6 +94,7 @@ async function loadJobs() {
     // own open jobs (29 Oct 2026): get_open_jobs_near excludes me; drawn on the map only (not in list/counts)
     pid?sb.from('tasks').select('id,poster_id,title,description,price,category,status,doer_id,claimer_id,expires_at,location_verified,completed_at,created_at,show_on_map,url,type').eq('poster_id',pid).in('status',window.ctFetch?['open','offered']:['open']).eq('show_on_map',true).limit(50).then(addTaskLocation):Promise.resolve({data:null})
   ]);
+  if(window.pmOn&&pmOn())return; // Pro mode was turned on while this was loading
   const _mp=_meRes?.data;
   myIsTester=!!_mp?.is_tester; // test accounts (profiles.is_tester) are only shown to other test accounts
   allHelpers=(helpers||[]).filter(h=>!hiddenUserIds.has(h.id)&&(!h.is_tester||myIsTester));

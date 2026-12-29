@@ -7,18 +7,20 @@ async function loadMyJobs(){
   const g=document.getElementById('my-grid');
   if(!sb||!me){g._tabHtml=null;g.innerHTML=emptyState('🔌','Connect Supabase','Add credentials to see your jobs');return;}
   const pid=myProfileId||me.id;
-  if(window.svLoad)svLoad(); // the Saved list above (js/saved.js)
+  const pro=!!(window.pmOn&&pmOn()); // Pro mode (js/pro-mode.js): Pro posts, subcontract offers and requests only
+  if(!pro&&window.svLoad)svLoad(); // the Saved list above (js/saved.js)
   tabBegin('myjobs',g); // last list stays on screen while this reloads (js/core-state.js)
   const lid=tabCache.myjobs.seq;
   const expSince=new Date(Date.now()-30*24*60*60*1000).toISOString();
-  const[postedRes,appRes,hoRes,_vs]=await Promise.all([
+  const[postedRes,appRes,hoRes,_vs,offers]=await Promise.all([
     // open/paused/claimed + jobs that expired in the last 30 days (so the poster can still see applicants, renew or archive)
     sb.from('tasks').select(TASK_COLS).eq('poster_id',pid).or(`status.in.(open,paused,claimed,offered),and(status.eq.expired,expires_at.gte.${expSince})`).not('type','in','(admin_note,direct,support_chat,yoodi_chat)').order('created_at',{ascending:false}).then(addTaskLocation), // chat threads aren't jobs
     // applications by this user with task details
     sb.from('applications').select(`id,status,created_at,tasks!inner(${TASK_COLS},profiles!tasks_poster_id_fkey(id,name,rating,avatar_color))`).eq('applicant_id',pid).in('status',['pending','assigned']).in('tasks.status',['open','paused','claimed']).order('created_at',{ascending:false}),
     // help_offer tasks where I'm the doer
     sb.from('tasks').select(TASK_COLS+',profiles!tasks_poster_id_fkey(id,name,rating,avatar_color)').eq('doer_id',pid).eq('type','help_offer').in('status',['claimed']).order('created_at',{ascending:false}).then(addTaskLocation),
-    loadViewStats() // views per posted job (also refreshes the top-bar badge)
+    loadViewStats(), // views per posted job (also refreshes the top-bar badge)
+    pro?pmOffers():null
   ]);
   if(!tabCurrent('myjobs',lid))return; // a newer load started meanwhile: its result wins
   const jobViews=_vs?.jobs||{};
@@ -27,13 +29,14 @@ async function loadMyJobs(){
   if(hoRes.error)console.warn('help_offer query error:',hoRes.error.message);
   const posted=(postedRes.data||[])
     .filter(j=>j.status!=='expired'||((j.type||'job')==='job'&&!isAgencyJob(j)))
+    .filter(j=>!pro||j.hire_kind) // posted from Yoodle Pros (Day help)
     .filter(j=>j.status!=='offered'||window.ctPickContact) // private offers need js/contacts.js (held back on the live site)
     .sort((a,b)=>(a.status==='expired')-(b.status==='expired'));
-  const apps=appRes.data||[], helpOfferTasks=hoRes.data||[];
+  const apps=pro?[]:appRes.data||[], helpOfferTasks=hoRes.data||[];
   await addTaskLocation({data:apps.map(a=>a.tasks).filter(Boolean)}); // jobs I applied to: exact once assigned, else the map's spot and area
   if(!tabCurrent('myjobs',lid))return;
 
-  if(!posted.length&&!apps.length&&!helpOfferTasks.length){tabShow('myjobs',g,`<div class="mj-none">${emptyState('📋','Nothing here yet','Post a job, or browse the map to find one to help with.')}</div>`);return;}
+  if(!pro&&!posted.length&&!apps.length&&!helpOfferTasks.length){tabShow('myjobs',g,`<div class="mj-none">${emptyState('📋','Nothing here yet','Post a job, or browse the map to find one to help with.')}</div>`);return;}
 
   // posted jobs: doer names and applicant counts
   let doerNames={};
@@ -232,6 +235,12 @@ async function loadMyJobs(){
 
   const helpingCards=appCards+hoCards;
   bindMyJobsActions(g);
+  if(pro){
+    const posts=offers.html+postedCards;
+    tabShow('myjobs',g,`<div class="act-h">Your posts</div>`+(offers.failed?'<div class="pf-card pf-d">Couldn\u2019t load your subcontract offers.</div>':'')+(posts||(offers.failed?'':'<div class="pf-card pf-d">No posts right now.</div>'))
+      +`<div class="act-h">Requests for you</div>`+(hoCards||'<div class="pf-card pf-d">No requests yet. When a homeowner contacts you, it shows up here.</div>'));
+    return;
+  }
   tabShow('myjobs',g,(postedCards?`<div class="act-h">Jobs you posted</div>`+postedCards:'')
     +(helpingCards?`<div class="act-h">Jobs you're helping with</div>`+helpingCards:'')
     ||emptyState('📋','Nothing here yet','Post a job, or browse the map to find one to help with.')); // redraw only if changed
