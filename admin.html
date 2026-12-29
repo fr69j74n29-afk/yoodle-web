@@ -459,6 +459,21 @@ body::before {
 .fb-body { margin: 8px 0; font-size: 14px; line-height: 1.5; white-space: pre-wrap; word-break: break-word; }
 .fb-foot { display: flex; align-items: center; justify-content: flex-end; gap: 10px; }
 .fb-foot small { color: var(--muted); font-size: 11.5px; }
+/* PIN MAP (28 Dec 2026) */
+#pin-map { height: min(70vh, 640px); border-radius: 14px; overflow: hidden; border: 1px solid var(--border); background: #E8ECE6; color: #222; }
+@media (max-width: 700px) { #pin-map { height: min(56vh, 420px); } }
+.pm-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.pm-chip { display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; border-radius: 100px; border: 1px solid var(--border); background: var(--surface2); color: var(--text); font: 800 13px var(--sans); cursor: pointer; }
+.pm-chip i { width: 11px; height: 11px; border-radius: 50%; }
+.pm-chip[aria-pressed="false"] { opacity: .45; text-decoration: line-through; }
+.pm-note { margin: 10px 0 32px; font-size: 13px; color: var(--muted); }
+#pin-map .maplibregl-popup-content { font: 600 13px/1.4 var(--sans); color: #1F2A24; padding: 12px 14px; border-radius: 12px; }
+#pin-map .maplibregl-popup-close-button { width: 32px; height: 32px; font-size: 20px; }
+.pm-list { max-height: 240px; overflow-y: auto; padding-right: 22px; }
+.pm-item + .pm-item { border-top: 1px solid #DDE3DD; margin-top: 8px; padding-top: 8px; }
+.pm-item b { display: block; font-size: 14px; font-weight: 800; overflow-wrap: anywhere; }
+.pm-item small { display: block; font-size: 12px; color: #55625A; overflow-wrap: anywhere; }
+.pm-item a { color: #1F6B45; font-weight: 800; }
 /* BLOG REVIEW (12 Dec 2026) */
 .bq-row { padding: 16px 0; border-top: 1px solid var(--border); }
 .bq-row:first-child { border-top: none; }
@@ -1234,6 +1249,14 @@ body::before {
     </div>
     </div>
 
+    <!-- PIN MAP (28 Dec 2026): nothing loads (no map library, no pins) until the heading is tapped -->
+    <div class="section-title lazy-h" onclick="toggleLazy('pinmap')">MAP · ALL PINS IN NORTH AMERICA <span class="lazy-hint" id="lazy-hint-pinmap">▸ TAP TO LOAD</span></div>
+    <div id="lazy-pinmap" style="display:none">
+      <div class="pm-bar" id="pm-bar"></div>
+      <div id="pin-map"></div>
+      <div class="pm-note" id="pm-note" aria-live="polite"></div>
+    </div>
+
     <!-- MEMBERS & HELPERS BY REGION -->
     <div class="section-title lazy-h" onclick="toggleLazy('regions')">MEMBERS &amp; HELPERS BY REGION <span class="lazy-hint" id="lazy-hint-regions">▸ TAP TO LOAD</span></div>
     <div id="lazy-regions" style="display:none">
@@ -1482,7 +1505,7 @@ function refreshAll() {
 // ── TAP-TO-LOAD SECTIONS (15 Oct 2026) ──
 // Regions (+ admin-geo.js ≈300 KB, all profiles + all job locations), onboarding, shares, taps, agency, search
 // load only when their heading is tapped: not on every open of admin.html.
-const LAZY = { newchats: loadNewChats, blog: loadBlogQueue, blogtraffic: loadBlogTraffic, feedback: loadFeedback, regions: loadRegions, onboard: loadOnboardStats, landing: loadLandingStats, webhits: loadWebHitsStats, referrers: loadReferrerStats, share: loadShareStats, yoodi: loadYoodiStats, tap: loadTapStats, protap: loadProTapStats, agency: loadAgencyStats, search: loadSearchStats, sugg: loadServiceSuggestions,
+const LAZY = { newchats: loadNewChats, blog: loadBlogQueue, blogtraffic: loadBlogTraffic, feedback: loadFeedback, pinmap: loadPinMap, regions: loadRegions, onboard: loadOnboardStats, landing: loadLandingStats, webhits: loadWebHitsStats, referrers: loadReferrerStats, share: loadShareStats, yoodi: loadYoodiStats, tap: loadTapStats, protap: loadProTapStats, agency: loadAgencyStats, search: loadSearchStats, sugg: loadServiceSuggestions,
   reports: loadReports, support: loadSupport, pros: loadPros, idv: loadIdvList, rtw: loadRtwCats, users: loadRecentUsers, activity: loadRecentActivity, amb: loadAmbassadors, susp: loadSuspended, notify: nfCount };
 // After an admin action: reload a section only if it's open; a closed one reloads fresh the next time it's opened.
 function lazyReload(k) {
@@ -1856,6 +1879,147 @@ async function loadRegions() {
     cEl.innerHTML = pEl.innerHTML = sEl.innerHTML = msg;
   }
 }
+
+// ── PIN MAP (28 Dec 2026) ──
+// Every live pin in North America at its exact location (members see blurred ones). Dots are not grouped, so all of them
+// show at continent zoom. MapLibre is added on demand; keep the version the same as index.html.
+const PM_LIB = 'https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl';
+const PM_BOUNDS = [[-168, 7], [-52, 72]];   // Panama to the Arctic, Alaska to Newfoundland
+const PM_KINDS = {   // drawn in this order: later kinds sit on top
+  helper: ['Helpers', '#3F8F5F'], partner: ['Partner roles', '#9B59D4'], imported: ['Imported jobs', '#F97316'],
+  agency: ['Agency jobs', '#2563EB'], pro: ['Pros', '#EAB308'], job: ['Neighbour jobs', '#DC2626']
+};
+const PM_TASK_KIND = { agency_job: 'agency', community_job: 'imported', partner_role: 'partner' };
+let _pmLib = null, _pmMap = null, _pmPopup = null, _pmRun = 0;
+let _pmData = { type: 'FeatureCollection', features: [] };
+const _pmOff = new Set();   // kinds switched off with the buttons
+
+function loadMapLibre() {
+  if (window.maplibregl) return Promise.resolve();
+  if (!_pmLib) _pmLib = Promise.all([['link', { rel: 'stylesheet', href: PM_LIB + '.css' }], ['script', { src: PM_LIB + '.js' }]].map(([tag, attrs]) => new Promise((res, rej) => {
+    const el = Object.assign(document.createElement(tag), attrs);
+    el.onload = () => res(); el.onerror = () => { el.remove(); rej(new Error('map library not loaded')); };
+    document.head.appendChild(el);
+  }))).catch(e => { _pmLib = null; throw e; });
+  return _pmLib;
+}
+
+async function pmFetch() {
+  // Supabase returns at most 1000 rows per request, so page through with .range()
+  const all = async build => {
+    const out = [];
+    for (;;) {
+      const { data, error } = await build().range(out.length, out.length + 999);
+      if (error) throw error;
+      out.push(...data);
+      if (data.length < 1000) return out;
+    }
+  };
+  // Exact locations come from the admin-only RPCs, 500 ids per call (same as Regions)
+  const locate = async (fn, rows) => {
+    const by = {};
+    for (let i = 0; i < rows.length; i += 500) {
+      const { data, error } = await sb.rpc(fn, { p_ids: rows.slice(i, i + 500).map(r => r.id) });
+      if (error) throw error;
+      (data || []).forEach(l => by[l.id] = l);
+    }
+    return rows.map(r => ({ ...r, ...by[r.id] }));
+  };
+  const [helpers, tasks, pros] = await Promise.all([
+    all(() => sb.from('profiles').select('id, name, helper_categories').eq('visible_on_map', true).order('id')).then(r => locate('profile_location', r)),
+    all(() => sb.from('tasks').select('id, type, title, price').eq('status', 'open').not('type', 'in', '(help_offer,admin_note,yoodi_chat,support_chat,direct)').order('id')).then(r => locate('task_location', r)),
+    all(() => sb.from('pro_profiles').select('profile_id, business_name, trades, address, lat, lng').eq('status', 'approved').eq('visible', true).gt('expires_at', new Date().toISOString()).order('profile_id'))
+  ]);
+  const pin = (kind, id, lat, lng, title, sub, addr) => lat == null || lng == null ? [] : [{
+    type: 'Feature', geometry: { type: 'Point', coordinates: [+lng, +lat] },
+    properties: { kind, id, title: title || '', sub: sub || '', addr: addr || '', z: Object.keys(PM_KINDS).indexOf(kind) }
+  }];
+  return [
+    ...helpers.flatMap(h => {
+      const own = h.helper_lat != null && h.helper_lng != null;
+      return pin('helper', h.id, own ? h.helper_lat : h.last_lat, own ? h.helper_lng : h.last_lng, h.name || 'No name', (h.helper_categories || []).join(', '), h.helper_address);
+    }),
+    ...tasks.flatMap(t => pin(PM_TASK_KIND[t.type] || 'job', t.id, t.lat, t.lng, t.title, t.price == null ? '' : '$' + t.price, t.address)),
+    ...pros.flatMap(p => pin('pro', p.profile_id, p.lat, p.lng, p.business_name, (p.trades || []).join(', '), p.address))
+  ];
+}
+
+async function loadPinMap() {
+  const note = document.getElementById('pm-note'), run = ++_pmRun;
+  note.textContent = 'Loading pins…';
+  try {
+    const [features] = await Promise.all([pmFetch(), loadMapLibre()]);
+    if (run !== _pmRun) return;   // a newer refresh is running
+    _pmData = { type: 'FeatureCollection', features };
+    if (_pmPopup) { _pmPopup.remove(); _pmPopup = null; }
+    if (!_pmMap) pmCreate();
+    else if (_pmMap.getSource('pins')) _pmMap.getSource('pins').setData(_pmData);
+    pmBar();
+    const outside = features.filter(({ geometry: { coordinates: [x, y] } }) => x < -172 || x > -50 || y < 5 || y > 84).length;
+    note.innerHTML = `${features.length} live pins at their exact locations. Tap a dot for details.`
+      + (outside ? ` ${outside} outside North America.` : '')
+      + ' <button class="bq-toggle" style="margin:0 0 0 6px" onclick="pmFit()">Show all of North America</button>';
+  } catch (err) {
+    if (run !== _pmRun) return;
+    console.error('Pin map error:', err);
+    note.textContent = 'Could not load the map: ' + (err.message || err) + '. Tap ↻ Refresh to try again.';
+  }
+}
+
+function pmCreate() {
+  const m = new maplibregl.Map({
+    container: 'pin-map', style: 'https://tiles.openfreemap.org/styles/positron',
+    bounds: PM_BOUNDS, fitBoundsOptions: { padding: 6 }, renderWorldCopies: false,
+    attributionControl: { compact: true }, dragRotate: false, pitchWithRotate: false, touchPitch: false
+  });
+  _pmMap = m;
+  m.touchZoomRotate.disableRotation();
+  m.keyboard.disableRotation();
+  m.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
+  // Same fallback as the member map: plain OpenStreetMap if the style hasn't loaded in 8 s
+  const slow = setTimeout(() => m.setStyle({ version: 8, sources: { osm: { type: 'raster', tiles: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'], tileSize: 256, maxzoom: 19, attribution: '© OpenStreetMap' } }, layers: [{ id: 'osm', type: 'raster', source: 'osm' }] }, { diff: false }), 8000);
+  m.on('style.load', () => {
+    clearTimeout(slow);
+    m.addSource('pins', { type: 'geojson', data: _pmData });
+    m.addLayer({
+      id: 'pins', type: 'circle', source: 'pins', layout: { 'circle-sort-key': ['get', 'z'] },
+      paint: {
+        'circle-color': ['match', ['get', 'kind'], ...Object.entries(PM_KINDS).flatMap(([k, v]) => [k, v[1]]), '#666'],
+        'circle-radius': ['interpolate', ['linear'], ['zoom'], 1, 3, 5, 5, 12, 9],
+        'circle-stroke-color': '#fff', 'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 1, .6, 6, 1.5]
+      }
+    });
+    pmFilter();
+  });
+  m.on('click', pmTap);
+  m.on('mousemove', 'pins', () => { m.getCanvas().style.cursor = 'pointer'; });
+  m.on('mouseleave', 'pins', () => { m.getCanvas().style.cursor = ''; });
+}
+
+function pmTap(e) {
+  const m = _pmMap, r = 8;   // finger-sized tap area
+  if (!m.getLayer('pins')) return;
+  const seen = new Set();
+  const hits = m.queryRenderedFeatures([[e.point.x - r, e.point.y - r], [e.point.x + r, e.point.y + r]], { layers: ['pins'] })
+    .map(f => f.properties).filter(p => !seen.has(p.kind + p.id) && seen.add(p.kind + p.id));
+  if (!hits.length) return;
+  if (hits.length > 12 && m.getZoom() < 14) { m.easeTo({ center: e.lngLat, zoom: m.getZoom() + 2.5 }); return; }   // a crowd: zoom in first
+  const page = { helper: 'helpers', job: 'jobs', agency: 'jobs', imported: 'jobs' };
+  _pmPopup = new maplibregl.Popup({ maxWidth: '290px' }).setLngLat(e.lngLat).setHTML('<div class="pm-list">' + hits.map(p =>
+    `<div class="pm-item"><small style="color:${PM_KINDS[p.kind][1]};font-weight:800">● ${PM_KINDS[p.kind][0]}</small><b>${esc(p.title)}</b>`
+    + (p.sub ? `<small>${esc(p.sub)}</small>` : '') + (p.addr ? `<small>📍 ${esc(p.addr)}</small>` : '')
+    + (page[p.kind] ? `<a href="https://yoodle.ca/${page[p.kind]}/${escAttr(p.id)}" target="_blank" rel="noopener">Open page</a>` : '') + '</div>').join('') + '</div>').addTo(m);
+}
+
+function pmBar() {
+  const n = {};
+  _pmData.features.forEach(f => { n[f.properties.kind] = (n[f.properties.kind] || 0) + 1; });
+  document.getElementById('pm-bar').innerHTML = Object.entries(PM_KINDS).reverse().map(([k, [label, color]]) =>
+    `<button class="pm-chip" aria-pressed="${!_pmOff.has(k)}" onclick="pmToggle('${k}')"><i style="background:${color}"></i>${label} ${n[k] || 0}</button>`).join('');
+}
+function pmToggle(k) { if (!_pmOff.delete(k)) _pmOff.add(k); pmBar(); pmFilter(); }
+function pmFilter() { if (_pmMap.getLayer('pins')) _pmMap.setFilter('pins', ['!', ['in', ['get', 'kind'], ['literal', [..._pmOff]]]]); }
+function pmFit() { if (_pmMap) _pmMap.fitBounds(PM_BOUNDS, { padding: 6 }); }
 
 // ── ADMIN TOAST ──
 function adminToast(msg) {
