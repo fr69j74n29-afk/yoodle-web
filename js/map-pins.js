@@ -26,6 +26,7 @@ function renderMapPins(){
   if(!map)return;
   jobMarkers.forEach(m=>m.remove());jobMarkers=[];
   helperMarkers.forEach(m=>m.remove());helperMarkers=[];
+  if(window.pmOn&&pmOn())return pmmPins(); // Pro mode (js/pro-map.js)
 
   // ── JOB BUBBLES (tasks with show_on_map=true) ──
   const publicJobs=(allJobs||[]).filter(j=>j.show_on_map&&j.lat&&j.lng&&j.status==='open'&&j.poster_id!==FEATURED_POSTER_ID);
