@@ -57,3 +57,15 @@ test('Offer price text', () => {
   assert.equal(ph.pmhOfferPrice({ day_rate: 1200, crew_size: 2, rate_basis: 'crew' }), '$1,200 a day for the crew');
   assert.equal(ph.pmhOfferPrice({ day_rate: 400, crew_size: 1, rate_basis: 'person' }), '$400 a day');
 });
+test('Offer: tells me when other pros can not see it', () => {
+  const s = (o) => ph.pmhUnseen({ ...pro, ...o }, NOW);
+  assert.equal(s({}), '');
+  assert.match(s({ status: 'pending' }), /approved/);
+  assert.match(s({ visible: false }), /paused/);
+  assert.match(s({ expires_at: '2026-12-01T00:00:00Z' }), /expired/);
+  assert.match(s({ lat: null }), /address/);
+});
+test('Editing an offer that already started: first day becomes today', () => {
+  assert.equal(ph.pmhOfferFrom({ available_from: '2026-12-27' }, '2026-12-29'), '2026-12-29');
+  assert.equal(ph.pmhOfferFrom({ available_from: '2027-01-02' }, '2026-12-29'), '2027-01-02');
+});

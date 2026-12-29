@@ -13,6 +13,7 @@ const PM_KEY='yoodle-pro-mode';
 const PM_TERMS='pro-2026-10'; // same constant as upsert_my_pro_profile() and pro.yoodle.ca
 const PM_PAY={on_completion:'Pay when done',net7:'Pay in 7 days',net14:'Pay in 14 days'};
 const PM_KM=[10,25,50,100];
+let PM_AT=0, PM_SEQ=0; // when my Pro rows were last asked for; only the newest answer counts
 let PM={owner:null,pro:null,cred:null,failed:false}; // the signed-in member's own Pro rows
 
 (function(){
@@ -90,26 +91,36 @@ async function pmFetch(uid){
 }
 async function pmLoad(){
   if(!sb||!me)return;
-  const uid=me.id;
+  const uid=me.id,seq=++PM_SEQ;PM_AT=Date.now();
   try{
     const trades=PRO_TRADES?null:sb.from('pro_trades').select('key,label,emoji,licence_required');
     const[r,tr]=await Promise.all([pmFetch(uid),trades]);
-    if(me?.id!==uid)return; // signed out, or another account, meanwhile
+    if(me?.id!==uid||seq!==PM_SEQ)return; // signed out, another account, or a newer load meanwhile
     if(!PRO_TRADES&&tr&&tr.data){PRO_TRADES={};tr.data.forEach(t=>PRO_TRADES[t.key]={emoji:t.emoji||'🔧',label:t.label,lic:!!t.licence_required});}
     PM={owner:uid,pro:r.pro,cred:r.cred,failed:false};
     if(!r.pro){pmSave(false);pmApply(false);} // the Pro profile was deleted
     else if(pmOn()){pmmEnter();loadJobs();}
   }catch(e){
     console.warn('[pro mode]',e);
-    if(me?.id!==uid)return;
+    if(me?.id!==uid||seq!==PM_SEQ)return;
     if(PM.owner!==uid)PM={owner:uid,pro:null,cred:null,failed:true}; // offline: keep the look, offer Try again
   }
   pmRender();pmmChip();
 }
 
+// Something may have been changed on pro.yoodle.ca (terms, address, a new account): called when Profile opens and when the page is
+// looked at again. Not while the first load hasn't finished.
+function pmRefresh(){if(sb&&me&&PM.owner===me.id&&Date.now()-PM_AT>5000)return pmLoad();}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&(pmOn()||document.getElementById('app-profile')?.classList.contains('active')))pmRefresh();});
+
+// The regular Post a Job form was asked for (a draft written before signing in, a Yoodi draft, an email link): regular jobs belong
+// to regular Yoodle and don't show in Pro Activity, so Pro mode goes off. Called by nav() before the form opens.
+function pmLeaveToPost(){pmSave(false);pmApply(false);pmRender();toast('Pro mode is off, so you can post a regular job');}
+
 async function pmToggle(on){
   if(on&&!PM.pro){ // look again first: they may have just made a Pro account on pro.yoodle.ca
     const uid=me?.id,box=document.getElementById('pm-toggle');if(!uid)return;
+    PM_SEQ++; // a load that is still running must not undo this
     if(box)box.disabled=true;
     let r=null;try{r=await pmFetch(uid);}catch(e){console.warn('[pro mode]',e);}
     if(me?.id!==uid)return; // signed out meanwhile
@@ -195,7 +206,9 @@ async function pmSetListing(btn,visible){
 
 // ── Edit: business name, about, travel distance ──
 // Trade, address, licence, insurance, phone and website are still changed on the Yoodle Pros website.
-function pmOpenEdit(){
+async function pmOpenEdit(){
+  if(!PM.pro)return;
+  if(PM.pro.pro_terms_version!==PM_TERMS)await pmLoad(); // accepted on the website just now?
   const p=PM.pro;if(!p)return;
   if(p.pro_terms_version!==PM_TERMS)return toast('The Yoodle Pro Terms have changed. Please accept them on the Yoodle Pros website first.');
   let ov=document.getElementById('pm-edit');

@@ -19,7 +19,7 @@ function closeCards(){
 function nav(view) {
   // App guest mode (Step 6): only the map; the + opens Post a job · Find me work · Sign in (js/guest-map.js)
   if(window._appGuest){if(view==='post'&&window.guestOpenActions)guestOpenActions();return;}
-  if(window.pmOn&&pmOn()){if(view==='post'||view==='postjob'){pmhOpen();return;}if(view==='list')view='map';} // Pro mode: its own + menu (js/pro-hire.js), no list
+  if(window.pmOn&&pmOn()){if(view==='post'){pmhOpen();return;}if(view==='postjob')pmLeaveToPost();if(view==='list')view='map';} // Pro mode: its own + menu (js/pro-hire.js), no list
   document.querySelectorAll('.app-view').forEach(v=>v.classList.remove('active'));
   document.querySelectorAll('.nav-i').forEach(n=>n.classList.remove('active'));
 
