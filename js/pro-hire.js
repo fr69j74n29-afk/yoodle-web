@@ -9,7 +9,7 @@
 
 const PMH_CATS=['General Labour','Moving & Lifting','Handyman','Cleaning','Yard & Garden','Snow & Seasonal','Other']; // work a contractor hires a helper for
 const PMH_DAYS=60; // offers: up to 60 days ahead
-let PMH={ready:[],subs:[],trade:null,to:null,offers:[],offer:null,loc:null,seq:0};
+let PMH={ready:[],subs:[],trade:null,to:null,offers:[],offer:null,loc:null,sending:null,seq:0};
 
 (function(){
   const s=document.createElement('style');
@@ -136,18 +136,28 @@ function pmhSubList(trade){
 }
 
 // ── Message a helper or a subcontractor ──
+// Is there a chat on this request? No: the connection dropped after the request was saved and before the chat was made. Throws if unknown.
+async function pmhHasChat(taskId){
+  const pid=myProfileId||me.id;
+  const{data,error}=await sb.from('conversations').select('id').eq('task_id',taskId).eq('status','active').or(`poster_id.eq.${pid},applicant_id.eq.${pid}`).limit(1);
+  if(error)throw error;
+  return !!(data&&data.length);
+}
 async function pmhTo(kind,id){
   const x=(kind==='sub'?PMH.subs:PMH.ready).find(r=>r.id===id);if(!x)return;
   const uid=kind==='sub'?x.profile_id:x.id,first=pmhFirst(x.name,kind==='sub'?'there':'Helper'),from=PMH.seq;
+  if(PMH.sending?.busy&&PMH.sending.uid===uid)return toast('Still sending your message to '+first);
   const[open,mine]=await Promise.all([contactFindOpenRequest(uid),getMyName().catch(()=>null)]);
   if(!pmhIs(from))return; // closed, or another step, meanwhile
-  if(open){closeOv('pmh-sheet');toast('You\u2019re already chatting with '+first);return contactOpenExisting(open);}
+  let chat=false;
+  if(open){try{chat=await pmhHasChat(open);}catch(e){return pmhIs(from)&&toast('Couldn\u2019t open the chat. Check your connection and try again.');}if(!pmhIs(from))return;}
+  if(chat){closeOv('pmh-sheet');toast('You\u2019re already chatting with '+first);return contactOpenExisting(open);}
   const biz=PM.pro.business_name||'',my=pmhFirst(mine,''),hi=`Hi ${first}, ${my?`I\u2019m ${my}${biz?' from '+biz:''}`:biz?'this is '+biz:'hello'}.`;
   const text=kind==='sub'
     ?`${hi} I saw your offer (${pmhOfferTitle(x)}, ${pmhOfferDays(x)}, ${x.day_rate==null?'price on request':pmhOfferPrice(x)}). I\u2019d like to book:\n\nDays: \nSite address: \nStart time: \nScope: \n\n${x.day_rate==null?'What would your price be? ':''}Are you available?`
     :`${hi} I saw you\u2019re ready to work ${x.today?'today':'tomorrow'}. I need a hand with: \n\nWhere: \nPay: \n\nAre you available?`;
   // task / conv: how far sending got, so trying again after a dropped connection carries on instead of asking twice
-  PMH.to={uid,first,task:null,conv:null,title:kind==='sub'?'Subcontract request: '+pmhOfferTitle(x):'Help request to '+(x.name||'helper'),
+  PMH.to={uid,first,task:open||null,conv:null,title:kind==='sub'?'Subcontract request: '+pmhOfferTitle(x):'Help request to '+(x.name||'helper'),
     lat:(kind==='sub'?PM.pro.lat:x.last_lat)||0,lng:(kind==='sub'?PM.pro.lng:x.last_lng)||0};
   pmhSheet((kind==='sub'?'Request ':'Message ')+first,kind==='sub'?`${pmhOfferTitle(x)} · ${pmhOfferDays(x)} · ${pmhOfferPrice(x)}`:`${pmhWhen(x)} · ${pmhFar(x.distance_km)}`,
     `<div class="pmh-f"><label class="form-lbl" for="pmh-msg">Your message</label><textarea class="form-ta" id="pmh-msg" maxlength="1000" rows="9">${esc(text)}</textarea></div>
@@ -157,19 +167,22 @@ async function pmhSend(){
   const r=PMH.to,msg=pmhVal('pmh-msg'),pid=myProfileId||me?.id;if(!r||!pid||r.busy)return;
   if(msg.length<10)return pmhErr('Add a short message about the job.');
   if(hasOutsideLink(msg))return pmhErr('Messages can only include links to yoodle.ca.');
-  pmhErr('');pmhBusy(true,'Sending…');r.busy=true;
-  const fail=t=>{r.busy=false;if(PMH.to===r){pmhBusy(false,'Send');pmhErr(t);}};
+  pmhErr('');pmhBusy(true,'Sending…');r.busy=true;PMH.sending=r;
+  const n=PMH.seq,here=()=>n===PMH.seq; // another step may be on the sheet by the time this is done: leave that one alone
+  const fail=t=>{r.busy=false;if(here()){pmhBusy(false,'Send');pmhErr(t);}if(!pmhIs(n))toast(`❌ Your message to ${r.first} wasn\u2019t sent. Tap + to try again.`);};
   try{
     if(!r.task){
       const{data,error}=await sb.from('tasks').insert({poster_id:pid,doer_id:r.uid,title:r.title,description:msg,price:0,category:'Other',type:'help_offer',status:'claimed',
         lat:r.lat,lng:r.lng,address:'',expires_at:new Date(Date.now()+90*864e5).toISOString()}).select('id').single();
       if(error){
-        if(error.message==='YOODLE_ALREADY_CONTACTED'&&error.details){r.busy=false;closeOv('pmh-sheet');toast('You\u2019re already chatting with '+r.first);return contactOpenExisting(error.details);}
-        if(error.message==='YOODLE_CONTACT_LIMIT')return fail(contactLimitText(error));
-        return fail(/words/i.test(error.message)?'Your message contains words that aren\u2019t allowed on Yoodle.':/suspend/i.test(error.message)?'Your account is suspended.'
+        const old=error.message==='YOODLE_ALREADY_CONTACTED'&&error.details;
+        if(old&&!(await pmhHasChat(old)))r.task=old; // an earlier try got this far: carry on from there
+        else if(old){r.busy=false;if(!here())return toast('You\u2019re already chatting with '+r.first);closeOv('pmh-sheet');toast('You\u2019re already chatting with '+r.first);return contactOpenExisting(old);}
+        else if(error.message==='YOODLE_CONTACT_LIMIT')return fail(contactLimitText(error));
+        else return fail(/words/i.test(error.message)?'Your message contains words that aren\u2019t allowed on Yoodle.':/suspend/i.test(error.message)?'Your account is suspended.'
           :/test accounts/i.test(error.message)?'Test accounts can only work with other test accounts.':'Couldn\u2019t send. Please try again.');
       }
-      r.task=data.id;
+      else r.task=data.id;
     }
     if(!r.conv){
       const{data,error}=await sb.rpc('create_conversation',{p_task_id:r.task,p_poster_id:pid,p_applicant_id:r.uid});
@@ -179,7 +192,7 @@ async function pmhSend(){
     const{error}=await sb.from('messages').insert({conversation_id:r.conv,task_id:r.task,sender_id:pid,receiver_id:r.uid,body:msg});
     if(error)return fail(/words/i.test(error.message)?'Your message contains words that aren\u2019t allowed on Yoodle.':'Your message didn\u2019t send. Please try again.');
   }catch(e){console.warn('[pro hire]',e);return fail('Couldn\u2019t send. Check your connection and try again.');}
-  if(PMH.to===r){PMH.to=null;closeOv('pmh-sheet');}
+  r.busy=false;if(PMH.to===r)PMH.to=null;if(here())closeOv('pmh-sheet');
   toast(`✅ Message sent to ${r.first}. Their reply shows in Messages.`);tabDirty();
 }
 
@@ -238,6 +251,14 @@ function _pmhDone(n){tabDirty('myjobs');if(n===PMH.seq){closeOv('pmh-sheet');nav
 function pmhYmd(days){const d=new Date();d.setDate(d.getDate()+days);return pmYmd(d);}
 // Trades I may offer: my own, then every trade that doesn't need a licence (the database checks the same)
 function pmhTrades(own,all){return own.concat(Object.keys(all||{}).filter(k=>!own.includes(k)&&!all[k].lic).sort((a,b)=>all[a].label.localeCompare(all[b].label)));}
+// Why other pros can't see my offers right now, or ''. Same rules as get_subcontract_offers_near(). Pure: unit tested.
+function pmhUnseen(p,now){
+  return p.status==='pending'?'Other pros see your offers once your Pro profile is approved.':p.visible===false?'Your Pro listing is paused, so other pros can\u2019t see your offers. Resume it in Profile.'
+    :!p.expires_at||Date.parse(p.expires_at)<=now?'Your Pro listing has expired, so other pros can\u2019t see your offers. Renew it in Profile.'
+    :p.lat==null||p.lng==null?'Add your business address on the Yoodle Pros website so other pros can see your offers.':'';
+}
+// First day to show when editing: an offer that has already started now starts today (the database refuses past days). Pure: unit tested.
+function pmhOfferFrom(o,today){return o.available_from<today?today:o.available_from;}
 function pmhOffer(id){
   const o=id?PMH.offers.find(x=>x.id===id):null,own=PM.pro?.trades||[];
   if(id&&!o)return;
@@ -246,11 +267,13 @@ function pmhOffer(id){
   const trades=pmhTrades(own,PRO_TRADES),cur=o?o.trade:own[0];if(!trades.includes(cur))trades.unshift(cur);
   const opt=(v,t,sel)=>`<option value="${esc(v)}"${sel?' selected':''}>${esc(t)}</option>`,crew=o?Math.max(1,+o.crew_size):1,ask=!!o&&o.day_rate==null;
   const chk=(k,t,on)=>`<label class="pmh-chk"><input type="checkbox" id="pmh-${k}"${on?' checked':''}>${t}</label>`;
+  const began=!!o&&o.available_from<pmhYmd(0),unseen=pmhUnseen(PM.pro,Date.now());
   const date=(k,t,v)=>`<div><label class="form-lbl" for="pmh-${k}">${t}</label><input class="form-inp" type="date" id="pmh-${k}" min="${pmhYmd(0)}" max="${pmhYmd(PMH_DAYS)}" value="${esc(v)}"></div>`;
   pmhSheet(o?'Edit your offer':'Offer my days','Pros near you see this and send you a request. It never shows on the regular Yoodle map.',
     `<div class="pmh-f"><label class="form-lbl" for="pmh-trade">Trade</label><select class="form-inp" id="pmh-trade">${trades.map(k=>opt(k,proTrade(k).emoji+' '+proTrade(k).label+(own.includes(k)?' (your trade)':''),k===cur)).join('')}</select></div>
      <div class="pmh-f"><label class="form-lbl" for="pmh-crew">How many people?</label><select class="form-inp" id="pmh-crew" onchange="pmhOfferPaint()">${Array.from({length:20},(_,i)=>opt(i+1,i?`${i+1} people, including me`:'Just me',i+1===crew)).join('')}</select></div>
-     <div class="pmh-2">${date('from','Available from',o?o.available_from:pmhYmd(1))}${date('to','Until',o?o.available_to:pmhYmd(1))}</div>
+     <div class="pmh-2">${date('from','Available from',o?pmhOfferFrom(o,pmhYmd(0)):pmhYmd(1))}${date('to','Until',o?o.available_to:pmhYmd(1))}</div>
+     ${began?'<div class="pmh-sub" style="margin:0 0 14px">This offer has already started, so its first day is now today.</div>':''}
      ${chk('ask','Price on request',ask)}
      <div class="pmh-2" id="pmh-price"><div><label class="form-lbl" for="pmh-rate">Day rate ($)</label><input class="form-inp" id="pmh-rate" type="number" inputmode="decimal" min="1" max="50000" step="1" placeholder="600" value="${o&&o.day_rate!=null?+o.day_rate:''}"></div>
        <div id="pmh-basisf"><label class="form-lbl" for="pmh-basis">Rate is for</label><select class="form-inp" id="pmh-basis">${opt('crew','The whole crew',o?.rate_basis!=='person')}${opt('person','Each person',crew>1&&o?.rate_basis==='person')}</select></div></div>
@@ -259,7 +282,7 @@ function pmhOffer(id){
      <div class="pmh-f"><div class="form-lbl">Included</div>${chk('tools','Own hand tools',o?o.own_tools:true)}${chk('trans','Own transport',o?o.own_transport:true)}${chk('power','Power tools or equipment',!!o?.power_tools)}</div>
      <div class="pmh-f"><div class="form-lbl">On file</div>${chk('wsib','WSIB clearance certificate',!!o?.wsib_on_file)}${chk('ins','Liability insurance',!!o?.insured)}</div>
      <div class="pmh-f"><label class="form-lbl" for="pmh-note">Anything else? (optional)</label><textarea class="form-ta" id="pmh-note" maxlength="300" rows="3">${esc(o?.note||'')}</textarea></div>
-     ${PM.pro.status==='pending'?'<div class="pmh-sub" style="margin:0 0 12px">Your Pro profile is waiting for approval. Other pros see your offer once it\u2019s approved.</div>':''}
+     ${unseen?`<div class="pmh-sub" style="margin:0 0 12px">${unseen}</div>`:''}
      <button class="pf-btn" id="pmh-go" onclick="pmhSaveOffer()">${o?'Save changes':'Post offer'}</button><div class="pmh-err" id="pmh-err" role="alert"></div>`);
   document.getElementById('pmh-ask').onchange=pmhOfferPaint;
   document.getElementById('pmh-from').onchange=()=>{const a=pmhVal('pmh-from'),z=document.getElementById('pmh-to');if(a&&z.value<a)z.value=a;};
@@ -290,5 +313,6 @@ async function pmhSaveOffer(){
       :/licensed trade/i.test(m)?'That trade needs a licence. Only pros in that trade can offer it.':/not found/i.test(m)?'This offer is no longer open.':'Couldn\u2019t save. Please try again.');}
     return;
   }
-  toast(id?'✅ Offer updated':PM.pro?.status==='pending'?'✅ Offer saved. Pros see it once you\u2019re approved.':'✅ Offer posted. Pros near you can see it.');_pmhDone(n);
+  const unseen=PM.pro?pmhUnseen(PM.pro,Date.now()):'';
+  toast(unseen?'✅ Offer saved. '+unseen:id?'✅ Offer updated':'✅ Offer posted. Pros near you can see it.');_pmhDone(n);
 }

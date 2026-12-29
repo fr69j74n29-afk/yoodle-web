@@ -169,7 +169,7 @@ function initMap() {
   // Skip tiny pans (tap-to-centre, a nudge): same ring size and the centre moved less than
       // 5% of the radius (max 250 m) since the last load, so the loaded jobs/helpers still cover the ring.
       const L=_lastJobsLoad;
-      if(L&&L.r===RADIUS_KM&&haversineKm(L.lat,L.lng,userLat,userLng)<Math.min(0.25,RADIUS_KM*0.05))return;
+      if(!(window.pmOn&&pmOn())&&L&&L.r===RADIUS_KM&&haversineKm(L.lat,L.lng,userLat,userLng)<Math.min(0.25,RADIUS_KM*0.05))return;
       loadJobs();
     },600);
   });
