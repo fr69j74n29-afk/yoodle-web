@@ -2,9 +2,8 @@
 // Part of the app's main code. Classic script, same global scope as the other js/ files: see js/README.md. Prefix pm.
 //
 //  * On yoodle.ca and in the apps (Rhea, 29 Dec 2026). pro.yoodle.ca stays as it is, with the same account and data.
-//  * The toggle shows to every member. Without a pro_profiles row it opens a prompt (pmNoPro) and stays off. Website: Continue goes
-//    to pro.yoodle.ca. Apps: the prompt only says there's no Pro account: no Pro sign-up, plan, price or link in the apps
-//    (Pro plans are paid on the website; Apple 3.1.1; Roman, decision 1, 4 Dec 2026).
+//  * The toggle shows to every member. Without a pro_profiles row it opens the set-up form (js/pro-setup.js) and stays off until that
+//    is saved. No plan, price or link to pay in the apps: Pro plans are paid on the website (Apple 3.1.1; Roman, decision 1, 4 Dec 2026).
 //  * Here: the toggle, colours, Pro Profile, Pro Activity (js/my-jobs.js asks pmOn()). The map: js/pro-map.js. The + menu:
 //    js/pro-hire.js. Messages are the same in both modes.
 //  * The choice is kept on this device, per account (yoodle-pro-mode = the account's id).
@@ -78,7 +77,7 @@ function pmSave(on){try{if(on)localStorage.setItem(PM_KEY,me.id);else localStora
 // Start of showApp(): the saved choice straight away, so a pro doesn't see the regular colours first
 function pmEarly(){PMM.started=Date.now();PMM.want=null;if(pmSaved()!==pmOn())pmApply(pmSaved(),true);}
 // Signed out: regular colours, nothing of this account's left. The choice stays saved for this account.
-function pmReset(){PM={owner:null,pro:null,cred:null,failed:false};pmApply(false,true);pmRender();}
+function pmReset(){pmsDrop();PM={owner:null,pro:null,cred:null,failed:false};pmApply(false,true);pmRender();}
 
 // My own Pro rows (row level security: own rows only). Throws if either can't be read.
 async function pmFetch(uid){
@@ -124,14 +123,14 @@ async function pmToggle(on){
     if(box)box.disabled=true;
     let r=null;try{r=await pmFetch(uid);}catch(e){console.warn('[pro mode]',e);}
     if(me?.id!==uid)return; // signed out meanwhile
-    if(!r||!r.pro){pmRender();return r?pmNoPro():toast('Couldn\u2019t check for a Pro account. Check your connection and try again.');}
+    if(!r||!r.pro){pmRender();return r?(pmsAllowed()?pmsOpen():pmNoPro()):toast('Couldn\u2019t check for a Pro account. Check your connection and try again.');}
     PM={owner:uid,pro:r.pro,cred:r.cred,failed:false};
   }
   pmSave(on);pmApply(on);pmRender();
   toast(on?'Pro mode is on':'Back to regular Yoodle');
 }
 
-// No Pro account yet: what it is and where to make one
+// The apps with Pro set-up switched off (PMS_IN_APP, js/pro-setup.js): no Pro account, and no way to make one here
 function pmNoPro(){
   let ov=document.getElementById('pm-nopro');
   if(!ov){
@@ -139,16 +138,11 @@ function pmNoPro(){
     ov.addEventListener('click',e=>{if(e.target===ov)closeOv('pm-nopro');});
     document.body.appendChild(ov);
   }
-  const app=_appGuestCtx(),title=app?'No Pro account on this login':'Create a Pro account';
-  ov.innerHTML=`<div class="modal-sheet" role="dialog" aria-label="${title}"><div class="modal-handle"></div>
-    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px"><div style="font-size:22px;font-weight:900">${title}</div>
+  ov.innerHTML=`<div class="modal-sheet" role="dialog" aria-label="No Pro account on this login"><div class="modal-handle"></div>
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px"><div style="font-size:22px;font-weight:900">No Pro account on this login</div>
       <button type="button" class="x-btn" aria-label="Close" onclick="closeOv('pm-nopro')">✕</button></div>
-    <div class="pf-d" style="font-size:15px;line-height:1.5;margin-bottom:16px">${app
-      ?'Pro mode is for tradespeople who already have a Yoodle Pros account. If you have one, sign in to Yoodle with the same email.'
-      :'Pro mode is for tradespeople with a Yoodle Pros account, and you don\u2019t have one yet. You\u2019ll leave <b>yoodle.ca</b> and set it up on <b>pro.yoodle.ca</b>. Sign in there with the same email you use here, then come back and turn on Pro mode.'}</div>
-    ${app?`<button class="pf-btn" onclick="closeOv('pm-nopro')">OK</button>`
-      :`<button class="pf-btn" onclick="closeOv('pm-nopro');toast('Opening Yoodle Pros…');fsBecomePro()">Continue to Yoodle Pros</button><button class="pf-btn sec" onclick="closeOv('pm-nopro')">Not now</button>`}
-  </div>`;
+    <div class="pf-d" style="font-size:15px;line-height:1.5;margin-bottom:16px">Pro mode is for tradespeople who already have a Yoodle Pros account. If you have one, sign in to Yoodle with the same email.</div>
+    <button class="pf-btn" onclick="closeOv('pm-nopro')">OK</button></div>`;
   openOv('pm-nopro');
 }
 
@@ -169,7 +163,7 @@ function pmRender(){
   const mine=!!me&&PM.owner===me.id,p=mine?PM.pro:null,on=pmOn();
   if(!mine&&!on){sw.innerHTML='';card.innerHTML='';return;} // signed out, or not loaded yet
   sw.innerHTML=`<div class="pf-card"><div class="pf-row" style="align-items:center"><div class="pf-ic" aria-hidden="true">🛠️</div>
-    <div style="flex:1;min-width:0"><div class="pf-t">Pro mode</div><div class="pf-d">${on?'You\u2019re using Yoodle as a Pro.':p?'Switch to your Yoodle Pros account.':'For tradespeople with a Yoodle Pros account.'}</div></div>
+    <div style="flex:1;min-width:0"><div class="pf-t">Pro mode</div><div class="pf-d">${on?'You\u2019re using Yoodle as a Pro.':p?'Switch to your Yoodle Pros account.':'For tradespeople and their businesses.'}</div></div>
     <label class="sw" aria-label="Pro mode"><input type="checkbox" id="pm-toggle"${on?' checked':''} onchange="pmToggle(this.checked)"><span></span></label></div></div>`;
   if(!on){card.innerHTML='';return;}
   if(!p){
