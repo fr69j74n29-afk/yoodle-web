@@ -19,6 +19,7 @@ function closeCards(){
 function nav(view) {
   // App guest mode (Step 6): only the map; the + opens Post a job · Find me work · Sign in (js/guest-map.js)
   if(window._appGuest){if(view==='post'&&window.guestOpenActions)guestOpenActions();return;}
+  if(window.pmOn&&pmOn()){if(view==='post'||view==='postjob'){pmhOpen();return;}if(view==='list')view='map';} // Pro mode: its own + menu (js/pro-hire.js), no list
   document.querySelectorAll('.app-view').forEach(v=>v.classList.remove('active'));
   document.querySelectorAll('.nav-i').forEach(n=>n.classList.remove('active'));
 
@@ -56,6 +57,7 @@ function nav(view) {
     _mapResize();
     // Restore the exact position the user last saw
     _mapSetView(_lat,_lng,_z);
+    if(window.pmmShown)pmmShown(); // Pro mode turned on or off while the map was hidden (js/pro-map.js)
     if(gpsLat&&gpsLng)updateGpsDot();
     updateCircleOverlay();updateRadiusCounts();updateNotifNudge();
   },100);}
