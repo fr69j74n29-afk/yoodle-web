@@ -69,3 +69,31 @@ test('Editing an offer that already started: first day becomes today', () => {
   assert.equal(ph.pmhOfferFrom({ available_from: '2026-12-27' }, '2026-12-29'), '2026-12-29');
   assert.equal(ph.pmhOfferFrom({ available_from: '2027-01-02' }, '2026-12-29'), '2027-01-02');
 });
+
+const ps = load(['core-config.js', 'core-state.js', 'core-ui.js', 'core-address.js', 'job-post.js', 'pro-setup.js']);
+test('Set-up: says what is missing, in order', () => {
+  const d = { trade: 'plumber', name: 'Sam Roe', biz: 'Roe Plumbing', loc: { address: 'x' }, unit: '', agreed: true };
+  assert.equal(ps.pmsError(d), null);
+  const field = (o) => ps.pmsError({ ...d, ...o })[1];
+  assert.equal(field({ trade: '' }), 'trade');
+  assert.equal(field({ name: 'sam@example.com' }), 'name'); // email sign-ups get the email as a name
+  assert.equal(field({ biz: 'R' }), 'biz');
+  assert.equal(field({ loc: null }), 'loc');
+  assert.equal(field({ unit: null }), 'unit');
+  assert.equal(field({ agreed: false }), 'ok');
+});
+test('Set-up address: street number and Canada needed, same format as pro.yoodle.ca', () => {
+  const a = { house_number: '10', road: 'Bay Street', suburb: 'Old Toronto', city: 'Toronto', state: 'Ontario', postcode: 'M5J 2R8', country_code: 'ca' };
+  assert.deepEqual(plain(ps.pmsAddress({ lat: '43.64123456', lon: '-79.37', address: a })), { address: '10 Bay Street, Old Toronto, Toronto, Ontario, M5J 2R8', lat: 43.641235, lng: -79.37 });
+  assert.match(ps.pmsAddress({ lat: '1', lon: '1', address: { ...a, house_number: undefined } }).error, /street number/);
+  assert.match(ps.pmsAddress({ lat: '1', lon: '1', address: { ...a, country_code: 'us' } }).error, /Canada/);
+});
+test('Set-up units', () => {
+  assert.equal(ps.pmsUnit(''), '');
+  assert.equal(ps.pmsUnit('42b'), 'Unit 42B');
+  assert.equal(ps.pmsUnit('ste. 200'), 'Suite 200');
+  assert.equal(ps.pmsUnit('apt 3'), 'Apt 3');
+  assert.equal(ps.pmsUnit('42 Main Street'), null);
+  assert.equal(ps.pmsWithUnit('10 Bay Street, Toronto', 'Unit 4'), '10 Bay Street, Unit 4, Toronto');
+  for (const q of ['42-254 Main St', '254 Main St #42', 'Unit 42, 254 Main St']) assert.equal(ps.pmsPullUnit(q).q, '254 Main St');
+});
