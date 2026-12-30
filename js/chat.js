@@ -19,6 +19,7 @@ function chatOpening(){
   return()=>seq===_chatOpenSeq&&!!me;
 }
 async function openChat(taskId,title,otherName,posterId,otherId,otherRating,convId){
+  const opening=document.getElementById('chat-modal').classList.contains('chat-opening'); // from a notification or link: chatOpening() has put the chat screen up
   document.getElementById('chat-modal').classList.remove('chat-opening');
   if(window.ctChatReset)ctChatReset(); // Connect button (js/contacts.js): forget the previous chat
   if(window.ncOnClose)ncOnClose(); // a job, Yoodi or support chat: leave the new chat (js/new-chats.js)
@@ -27,7 +28,10 @@ async function openChat(taskId,title,otherName,posterId,otherId,otherRating,conv
   if(!convId||convId!==_chatDraft)document.getElementById('chat-input').value='';
   _chatDraft=convId||null;
   document.getElementById('chat-modal').classList.remove('team-chat'); // set again below for Yoodle team chats
-  if(window.yoodiOwnsChat&&yoodiOwnsChat(posterId,otherId))return yoodiOpenChat(convId,taskId); // Yoodi chat (js/yoodi.js)
+  if(window.yoodiOwnsChat&&yoodiOwnsChat(posterId,otherId)){ // Yoodi chat (js/yoodi.js)
+    if(opening&&YOODI.disabled)chatLeft(); // switched off: she only says so, and there's no chat to show
+    return yoodiOpenChat(convId,taskId);
+  }
   if(window.supportOwnsChat&&supportOwnsChat(posterId,otherId,title))return supportOpenChat(convId,taskId); // Contact support chat (js/support-chat.js)
   if(window.supportOnClose)supportOnClose(); // any other chat: leave support mode
   activeChatTaskId=taskId;activeChatPosterId=posterId;activeChatDoerId=otherId;activeChatConvId=convId||null;activeChatOtherName=otherName||'this person';activeChatSafetyTip=false;
@@ -96,8 +100,12 @@ async function openChat(taskId,title,otherName,posterId,otherId,otherRating,conv
   const isHO=isHelperContact(task);
   // Safety card: every chat except Yoodle team threads (returned above). Add it in place: no second messages fetch.
   if(activeChatTaskId===taskId){activeChatSafetyTip=true;const cm=document.getElementById('chat-messages');if(cm&&!cm.querySelector('.safety-tip,.safety-mini'))cm.insertAdjacentHTML('afterbegin',safetyTipHtml());}
-  if(window.ctChatTask&&activeChatTaskId===taskId)ctChatTask({...task,id:taskId},otherId); // Connect button (js/contacts.js)
-  if(window.tjChat&&activeChatTaskId===taskId)tjChat({...task,id:taskId}); // share with a team, or who is coming (js/team-jobs.js)
+  // Both need to know what's switched on for this member. When a notification starts the app, that answer can come after the chat.
+  Promise.resolve(window.NC&&NC.ready).then(()=>{
+    if(!cur())return;
+    if(window.ctChatTask)ctChatTask({...task,id:taskId},otherId); // Connect button (js/contacts.js)
+    if(window.tjChat)tjChat({...task,id:taskId}); // share with a team, or who is coming (js/team-jobs.js)
+  });
 
   const withdrawBtn=`<button onclick="tapConfirm(this,'Tap again to withdraw',()=>chatUnclaim('${taskId}'))" style="flex:1;padding:10px;border-radius:var(--radius-sm);background:transparent;border:1.5px solid rgba(220,80,70,.25);color:#DC5046;font-family:'Nunito',sans-serif;font-size:14px;font-weight:800;cursor:pointer">Withdraw</button>`;
   const cancelHOLabel=isPoster?'Cancel':'Decline';
@@ -134,6 +142,13 @@ function chatMsgHtml(m){
   return`<div data-mid="${esc(m.id)}" data-me="${isMe?1:0}" style="display:flex;justify-content:${isMe?'flex-end':'flex-start'};margin-bottom:10px"><div style="max-width:75%;padding:10px 14px;border-radius:${isMe?'18px 18px 4px 18px':'18px 18px 18px 4px'};background:${isMe?'var(--btn-a)':'var(--surface2)'};color:${isMe?'#fff':'var(--text)'};font-size:14px;font-weight:600;line-height:1.4"><div style="white-space:pre-wrap;overflow-wrap:anywhere">${window.ctOfferBubble?ctOfferBubble(m,isMe):lk(esc(m.body||''))}</div><div style="font-size:11.5px;opacity:.6;margin-top:4px;text-align:right">${timeAgo(m.created_at)}</div></div></div>`;
 }
 
+// The messages couldn't be loaded. A reload in the background leaves what's on screen, unless that's still the spinner: it may have
+// overtaken the first load, whose answer is then dropped. Also used by js/new-chats.js.
+function chatLoadFailed(el,quiet,key){
+  if(quiet&&!el.querySelector('.loading'))return;
+  el.innerHTML=emptyState('😕','Could not load this chat','Check your connection and try again<br><button type="button" class="st-link" style="padding:12px;font-size:15px" onclick="loadChatMessages()">Try again</button>')+csHtml(key);
+}
+
 let _chatLoadSeq=0; // the newest load wins: a slower, older one must not draw over it
 async function loadChatMessages(quiet){
   if(window.ncLoadHook&&ncLoadHook(quiet))return; // new chats read chat_messages (js/new-chats.js)
@@ -147,8 +162,8 @@ async function loadChatMessages(quiet){
     .eq('conversation_id',activeChatConvId)
     .order('created_at',{ascending:true});
   if(activeChatConvId!==conv||load!==_chatLoadSeq)return; // another chat was opened, or a newer load is on its way
-  if(error&&quiet)return; // what's on screen stays
-  if(!error)data=csMerge('job:'+conv,data||[]); // js/chat-send.js
+  if(error){chatLoadFailed(el,quiet,'job:'+conv);return;}
+  data=csMerge('job:'+conv,data||[]); // js/chat-send.js
   if(!data?.length){el.innerHTML=safetyTipHtml()+(csHtml('job:'+conv)||emptyState('💬','Start the conversation','Send a message below'));return;}
 
   if(window.cpLoad){await cpLoad(data);if(activeChatConvId!==conv||load!==_chatLoadSeq)return;} // photos (js/chat-photos.js)
