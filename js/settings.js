@@ -17,6 +17,8 @@ async function confirmDeleteAccount(){
   if(document.getElementById('del-inp').value.trim().toUpperCase()!=='DELETE')return;
   if(!sb||!me)return toast('Sign in first');
   const btn=document.getElementById('del-go');btn.disabled=true;btn.textContent='Deleting…';
+  // Job alerts subscription: stop it renewing first (js/job-alerts.js)
+  if(!await jaStopRenewal()){btn.disabled=false;btn.textContent='Delete forever';return toast('❌ Couldn\u2019t cancel your Job alerts subscription, so your account wasn\u2019t deleted. Please try again.');}
   const{error}=await sb.rpc('delete_my_account');
   if(error){btn.disabled=false;btn.textContent='Delete forever';return toast('❌ '+error.message);}
   // Account is gone: clear this device's Yoodle data (keep theme choice) and return to the landing

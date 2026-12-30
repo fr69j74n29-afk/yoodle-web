@@ -88,6 +88,7 @@ async function showApp(){
   if(window.yoodiInit)yoodiInit(); // Yoodi on the map + her draft links (js/yoodi.js)
   handleHelperLanding();
   if(window._idvReturn)handleIdvReturn();
+  if(window._jaReturn)jaReturn(); // Job alerts payment (js/job-alerts.js)
   loadReadyIds(); // ⚡ Ready to work bolts (signed-in only)
   if(window._readyLand)handleReadyLanding();
   handleEmailJobLanding();
