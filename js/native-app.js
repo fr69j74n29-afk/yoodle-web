@@ -24,7 +24,8 @@
 //    The new bundle must call notifyAppReady() (below) within 10 s or the plugin rolls back to the previous one; that
 //    version is then remembered as failed and not downloaded again.
 //    While an update waits, a "Yoodle has been updated" bar offers Refresh = switch now (30 Dec 2026, Rhea). Never by itself, and
-//    not while the member is in the middle of something (auBusy).
+//    not while the member is in the middle of something (auBusy). Not now = the bar goes, and the update starts as it always
+//    did: when the app goes to the background, so the next time it's opened.
 //    Rollback for everyone: point app-version.json back at an older bundle; phones switch to whatever the file names.
 //    One bundle per app version (5 Dec 2026): "bundles": { "1.0": {…}, "1.1": {…} } (key = app version major.minor).
 //    A phone uses the entry for its own app version, else "bundle". Without this, the first native change after launch
@@ -249,8 +250,9 @@ function auReadyBar() {
   // One bar at a time: the store banner has the same place. The update still starts when the app goes to the background.
   if (!AU.ready || AU.readyClosed === AU.ready.version || document.getElementById('au-banner') || auBusy()) { if (el) el.remove(); return; }
   if (el) return;
-  document.body.appendChild(auBar('au-ready', 'Yoodle has been updated.', 'Refresh', 'auRefresh()', 'auReadyClose()'));
+  document.body.appendChild(auBar('au-ready', 'Yoodle has been updated.', 'Refresh', 'auRefresh()', 'auReadyClose()', 'Not now'));
 }
+// Not now: next() already queued the update, so there's nothing to undo. Not offered again until a newer one is ready.
 function auReadyClose() {
   AU.readyClosed = AU.ready ? AU.ready.version : '';
   auReadyBar();
@@ -260,7 +262,8 @@ async function auRefresh() {
   if (!el || !b || !AU.plugin || el.dataset.going) return;
   if (auBusy()) { el.remove(); return; }
   el.dataset.going = '1';
-  var btn = el.querySelector('button'); btn.disabled = true; btn.textContent = 'Refreshing…';
+  var btn = el.querySelector('.au-go'), later = el.querySelector('.au-close');
+  btn.disabled = true; btn.textContent = 'Refreshing…'; later.style.display = 'none';
   var failed = function (e) {
     if (e) console.warn('Live update: could not switch now', e);
     if (!el.isConnected) return;
@@ -329,16 +332,17 @@ function auShowRequired(m) {
         : ((m && m.message) || 'This version of Yoodle is no longer supported. Please update the app to keep using it.')) + '</div>' +
     '<button class="btn-primary" style="max-width:340px" onclick="auOpenStore()">' + (AU.testflight ? 'Open TestFlight' : 'Update Yoodle') + '</button>';
 }
-// The bar at the top: one line, one button, a close button. Fixed texts only (not escaped).
-function auBar(id, text, label, go, close) {
+// The bar at the top: one line, one button, and × or the words in "later" to close it. Fixed texts only (not escaped).
+function auBar(id, text, label, go, close, later) {
   var el = document.createElement('div');
   el.id = id;
   el.setAttribute('role', 'status');
   el.style.cssText = 'position:fixed;left:10px;right:10px;top:calc(var(--sat,0px) + 8px);z-index:1900;display:flex;align-items:center;gap:10px;padding:10px 10px 10px 14px;border-radius:14px;background:var(--surface);color:var(--text);border:1px solid var(--border);box-shadow:0 6px 24px rgba(0,0,0,.18);font-family:\'Nunito\',sans-serif;font-size:14px;font-weight:600';
-  el.innerHTML =
-    '<span style="flex:1;line-height:1.35">' + text + '</span>' +
-    '<button onclick="' + go + '" style="border:0;border-radius:10px;padding:8px 12px;background:var(--text);color:var(--bg);font:inherit;font-weight:700">' + label + '</button>' +
-    '<button onclick="' + close + '" aria-label="Close" style="border:0;background:none;color:var(--muted);font-size:20px;line-height:1;padding:4px 6px">×</button>';
+  var goBtn = '<button class="au-go" onclick="' + go + '" style="flex:none;border:0;border-radius:10px;padding:8px 12px;background:var(--text);color:var(--bg);font:inherit;font-weight:700">' + label + '</button>';
+  var closeBtn = '<button class="au-close" onclick="' + close + '"' + (later
+    ? ' style="flex:none;border:0;background:none;color:var(--muted);font:inherit;font-weight:700;white-space:nowrap;min-height:40px;padding:8px 6px">' + later
+    : ' aria-label="Close" style="border:0;background:none;color:var(--muted);font-size:20px;line-height:1;padding:4px 6px">×') + '</button>';
+  el.innerHTML = '<span style="flex:1;line-height:1.35">' + text + '</span>' + (later ? closeBtn + goBtn : goBtn + closeBtn);
   return el;
 }
 function auShowBanner(m) {
