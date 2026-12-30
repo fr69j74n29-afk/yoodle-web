@@ -70,13 +70,11 @@ function hsRenderGrid(){
 }
 function _hsInList(){return document.getElementById('app-list')?.classList.contains('active');}
 function fsStep(s){
-  if(s==='become'&&IS_NATIVE)s='pro'; // app: no Become a PRO step (Roman, decision 1, 4 Dec 2026); the button is hidden by CSS
-  ['start','help','pro','become','svc','suggest'].forEach(x=>document.getElementById('fs-'+x)?.classList.toggle('on',x===s));
+  ['start','help','pro','svc','suggest'].forEach(x=>document.getElementById('fs-'+x)?.classList.toggle('on',x===s));
   if(s==='svc'&&window.hsvcFilterGrid)hsvcFilterGrid(); // 💲 Fixed-price services (js/home-services.js)
   if(s==='suggest'&&window.hsvcSuggestOpen)hsvcSuggestOpen(); // "Missing a service? Suggest one →" (js/home-services.js, 27 Nov 2026)
   if(s==='help')hsRenderGrid();
   if(s==='pro')psRenderGrid();
-  if(s==='become'){const g=document.getElementById('fs-go');if(g){g.disabled=false;g.textContent='Continue';}}
 }
 function hsOpen(step){
   if(window._appGuest)step='help'; // app guest mode (Step 6): helper services only
@@ -87,12 +85,13 @@ function hsOpen(step){
 function hsClose(){closeOv('hs-ov');}
 function hsToggle(){document.getElementById('hs-ov').classList.contains('open')?hsClose():hsOpen();}
 function fsClear(){if(psTrade)psPick(null);else hsPick(null);}
-// "Become a PRO" → leaves yoodle.ca for pro.yoodle.ca (tap logged as search 'pro:become', no helper count). Website only.
-async function fsBecomePro(){
-  if(IS_NATIVE)return; // app: no Pro sign-up (Apple 3.1.1; Roman, decision 1, 4 Dec 2026)
-  const g=document.getElementById('fs-go');if(g){g.disabled=true;g.textContent='Opening…';}
-  try{if(sb&&me)await Promise.race([sb.rpc('log_search',{p_category:'pro:become',p_helpers:null,p_radius:Math.round(RADIUS_KM)||0}),new Promise(r=>setTimeout(r,1200))]);}catch(e){}
-  window.location.href='https://pro.yoodle.ca/';
+// "Become a PRO" → the set-up form inside Yoodle (js/pro-setup.js), or Pro mode straight away for someone who already has a Pro profile
+// (Rhea, 29 Dec 2026; it used to leave for pro.yoodle.ca). Tap logged as search 'pro:become', no helper count. Website only.
+function fsBecomePro(){
+  if(IS_NATIVE||!me)return; // app: button hidden (Roman, decision 1, 4 Dec 2026)
+  if(sb)sb.rpc('log_search',{p_category:'pro:become',p_helpers:null,p_radius:Math.round(RADIUS_KM)||0}).then(()=>{},()=>{});
+  hsClose();
+  return pmToggle(true);
 }
 function hsPick(k){
   hsCat=k||null;hsClose();
