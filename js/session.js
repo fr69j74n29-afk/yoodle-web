@@ -125,6 +125,7 @@ async function showApp(){
   if(window.yoodiInit)yoodiInit(); // Yoodi on the map + her draft links (js/yoodi.js)
   if(!land)handleHelperLanding(); // these two open another screen, over or instead of the chat: they keep until the next start
   if(window._idvReturn)handleIdvReturn();
+  if(window._jaReturn)jaReturn(); // Job alerts payment (js/job-alerts.js)
   loadReadyIds(); // ⚡ Ready to work bolts (signed-in only)
   if(window._readyLand)handleReadyLanding();
   if(!land)handleEmailJobLanding();
