@@ -119,6 +119,7 @@ function chatLeft(){
   if(window.cpLeave)cpLeave(); // js/chat-photos.js
   if(window.tjReset)tjReset(); // the strip about a team (js/team-jobs.js)
   closeOv('chat-modal');
+  document.getElementById('chat-modal')?.classList.remove('chat-opening'); // js/chat.js chatOpening()
   _chatOpenSeq++; // js/chat.js
   activeChatConvId=null;
 }
@@ -148,21 +149,24 @@ async function openChatFromNotification(taskId,convId){
     }
   }
   nav('messages');
-  const{data:conv}=await sb.from('conversations')
-    .select('id,poster_id,applicant_id,tasks(title,type,status)')
-    .eq('id',convId).single();
-  if(!conv)return;
-  const isPoster=conv.poster_id===pid;
-  const otherId=isPoster?conv.applicant_id:conv.poster_id;
-  if(!otherId)return;
+  const cur=chatOpening(); // js/chat.js: the chat screen with a spinner; nothing of the chat is shown before the checks below
+  const[{data:conv,error},{data:held,error:heldErr}]=await Promise.all([ // together (28 Dec 2026, yoodle-docs #113): was three requests one after another
+    sb.from('conversations')
+      .select('id,poster_id,applicant_id,tasks(title,type,status),poster:profiles!conversations_poster_id_fkey(name,rating),applicant:profiles!conversations_applicant_id_fkey(name,rating)')
+      .eq('id',convId).maybeSingle(),
+    sb.rpc('my_suspended_contacts')]);
+  if(!cur())return; // closed, or another chat was opened meanwhile
+  const isPoster=conv?.poster_id===pid;
+  const otherId=isPoster?conv?.applicant_id:conv?.poster_id;
+  if(!otherId){chatLeft();return toast(error?'Check your connection and try again':'This chat isn\'t available');}
+  if(heldErr){chatLeft();return toast('Check your connection and try again');} // can't tell if they're suspended: don't open it
   // Yoodle Shield (26 Nov 2026): a push / email link to a chat with a member who is suspended now opens the
   // Shield popup instead of the chat (the inbox already hides it; this closes the deep-link way in).
-  const{data:held}=await sb.rpc('my_suspended_contacts');
-  if((held||[]).some(r=>(typeof r==='string'?r:r?.my_suspended_contacts)===otherId)){if(window.openShieldPanel)openShieldPanel(true);return;}
+  if((held||[]).some(r=>(typeof r==='string'?r:r?.my_suspended_contacts)===otherId)){chatLeft();if(window.openShieldPanel)openShieldPanel(true);return;}
   // 28 Nov 2026: a chat whose task was cancelled or expired (after the Shield check, e.g. a help request idle 21 days) is hidden from
   // the inbox; an old push / email link doesn't open it either, so its messages aren't loaded
-  if(['cancelled','expired'].includes(conv.tasks?.status))return toast('This chat has closed');
-  const{data:other}=await sb.from('profiles').select('name,rating').eq('id',otherId).single();
+  if(['cancelled','expired'].includes(conv.tasks?.status)){chatLeft();return toast('This chat has closed');}
+  const other=isPoster?conv.applicant:conv.poster;
   const isDirect=conv.tasks?.type==='direct'; // friend chat (js/contacts.js): the friend's name, not the hidden task's title
-  openChat(taskId,isDirect?(other?.name||'Contact'):(conv.tasks?.title||'Job'),other?.name||'User',conv.poster_id,otherId,other?.rating||'',convId);
+  return openChat(taskId,isDirect?(other?.name||'Contact'):(conv.tasks?.title||'Job'),other?.name||'User',conv.poster_id,otherId,other?.rating||'',convId);
 }

@@ -90,15 +90,15 @@ window.addEventListener('DOMContentLoaded', () => {
       const taskId=data?.task_id;
       const convId=data?.conversation_id;
       if(data?.chat_id){ // new chat (js/new-chats.js)
-        if(me&&sb&&window.ncOpenFromLink)await ncOpenFromLink(data.chat_id);else window._pendingChatId=data.chat_id;
+        if(me&&sb&&!_appStarting&&window.ncOpenFromLink)await ncOpenFromLink(data.chat_id);else window._pendingChatId=data.chat_id;
         return;
       }
       if(data?.group_id){ // group chat (js/groups.js)
-        if(me&&sb&&window.grOpenFromLink)await grOpenFromLink(data.group_id);else window._pendingGroupId=data.group_id;
+        if(me&&sb&&!_appStarting&&window.grOpenFromLink)await grOpenFromLink(data.group_id);else window._pendingGroupId=data.group_id;
         return;
       }
       if(!taskId)return;
-      if(me&&sb){
+      if(me&&sb&&!_appStarting){ // still starting: js/session.js opens it after the checks
         await openChatFromNotification(taskId,convId);
       }else{
         window._pendingNotifTaskId=taskId;
