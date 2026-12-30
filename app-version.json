@@ -1,6 +1,8 @@
 {
   "min": "1.0",
   "latest": "1.1",
+  "latest_ios": "1.2.1",
+  "latest_android": "1.2",
   "min_build": "8",
   "message": "",
   "store": {
