@@ -10,6 +10,7 @@
 //  * Kept in memory only, and forgotten at sign-out.
 // Classic script, same global scope as the other js/ files. Prefix cs. A chat is named 'job:<conversation id>' or 'chat:<chat id>'.
 
+const CS_WAIT=20000; // a request without an answer for this long counts as failed, so it can't hold up the messages after it
 var CS={rows:[],seen:{},live:{},last:{},work:{}};
 
 (function(){
@@ -64,17 +65,24 @@ async function _csRun(key){
   refreshUnreadCount(); // the chat may be new in the list
   maybeAskPushAfterSend();
 }
+// The answer to a request, or an error after CS_WAIT. The request itself is stopped too, so it can't arrive after a second try.
+async function _csAnswer(q){
+  const stop=window.AbortController?new AbortController():null;let t;
+  if(stop&&q&&q.abortSignal)q=q.abortSignal(stop.signal);
+  try{return await Promise.race([q,new Promise(r=>{t=setTimeout(()=>{r({data:null,error:{code:'',message:'timeout'}});if(stop)stop.abort();},CS_WAIT);})]);}
+  finally{clearTimeout(t);}
+}
 // True once the server has it
 async function _csOne(r,box){
   let e=null,d=null;
   r.state='sending';
   try{
     if(r.tried&&r.key.startsWith('chat:')){ // was the first try saved after all, and only its answer lost?
-      const{data,error}=await sb.from('chat_messages').select('id,kind,body,sender_id').eq('chat_id',r.key.slice(5)).order('created_at',{ascending:false}).limit(30);
+      const{data,error}=await _csAnswer(sb.from('chat_messages').select('id,kind,body,sender_id,created_at').eq('chat_id',r.key.slice(5)).order('created_at',{ascending:false}).limit(30));
       if(box!==CS)return false;
       if(error)e=error;else _csClaim(r.key,data||[]);
     }
-    if(!e&&box.rows.includes(r)){r.tried=true;({data:d,error:e}=await r.go(r));}
+    if(!e&&box.rows.includes(r)){if(!r.tried){r.tried=true;r.at=Date.now();}({data:d,error:e}=await _csAnswer(r.go(r)));}
   }catch(x){e=x||{};}
   if(box!==CS)return false;
   if(!box.rows.includes(r))return true; // a load of the chat found it on the server meanwhile
@@ -110,15 +118,28 @@ function _csDraw(end){
   const h=csHtml(key);if(h){el.querySelector('.empty')?.remove();el.insertAdjacentHTML('beforeend',h);}
   if(at)el.scrollTop=el.scrollHeight;
 }
-function _csAtEnd(el){return el.scrollHeight-el.scrollTop-el.clientHeight<120;} // reading older messages: don't jump
+// Reading older messages: don't jump. "At the end" is remembered (el._end), because the end also moves away by itself: the phone's
+// keyboard makes the list shorter, and cards are added to it. Only scrolling up means they left it.
+function _csAtEnd(el){return _csNear(el)||(el._end===true&&!!_csKey());}
+function _csNear(el){return el.scrollHeight-el.scrollTop-el.clientHeight<120;}
+function _csWatch(el){
+  let top=el.scrollTop;el._end=true;
+  el.addEventListener('scroll',()=>{if(_csNear(el))el._end=true;else if(el.scrollTop<top-1)el._end=false;top=el.scrollTop;},{passive:true});
+  const stay=()=>{if(el._end&&_csKey()&&!el.querySelector('.loading'))el.scrollTop=el.scrollHeight;}; // Yoodi and Contact support scroll their own way
+  if(window.ResizeObserver)new ResizeObserver(stay).observe(el);
+  if(window.MutationObserver)new MutationObserver(stay).observe(el,{childList:true});
+}
+if(document.getElementById('chat-messages'))_csWatch(document.getElementById('chat-messages'));
 
 // ---------- together with what the server has ----------
 // Mine that are in msgs are no longer waiting. By id, or (new chats, where the answer with the id isn't here yet) by text, for a message not seen before.
 function _csClaim(key,msgs){
   const ids=new Set(msgs.map(m=>m.id)),known=new Set(),seen=CS.seen[key],pid=myProfileId||me?.id;
   CS.rows=CS.rows.filter(r=>{const id=r.sid||r.id;if(r.key!==key||!ids.has(id))return true;known.add(id);return false;});
-  if(seen&&key.startsWith('chat:'))[...msgs].filter(m=>!seen.has(m.id)&&!known.has(m.id)&&m.sender_id===pid&&(m.kind||'text')==='text').forEach(m=>{
-    const r=CS.rows.find(x=>x.key===key&&x.tried&&!x.sid&&x.body===m.body);
+  // This chat never loaded before (no seen): a copy counts if it was saved after I first tried to send it (2 s for clocks that differ)
+  const mayBe=(m,r)=>seen?!seen.has(m.id):new Date(m.created_at)>=r.at-2000;
+  if(key.startsWith('chat:'))[...msgs].filter(m=>!known.has(m.id)&&m.sender_id===pid&&(m.kind||'text')==='text').forEach(m=>{
+    const r=CS.rows.find(x=>x.key===key&&x.tried&&!x.sid&&x.body===m.body&&mayBe(m,x));
     if(r)CS.rows=CS.rows.filter(x=>x!==r);
   });
   CS.seen[key]=new Set([...(seen||[]),...ids]);
