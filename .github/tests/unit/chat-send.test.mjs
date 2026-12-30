@@ -4,11 +4,11 @@ import assert from 'node:assert/strict';
 import { load } from '../load.mjs';
 
 const OFF = { code: '', message: 'TypeError: Failed to fetch' };
-function setup(key = 'chat:X') {
+function setup(key = 'chat:X', globals = {}) {
   const s = { server: [], sent: [], toasts: [], checkFails: false };
   const q = { then: (a, b) => Promise.resolve(s.checkFails ? { data: null, error: OFF } : { data: [...s.server].reverse(), error: null }).then(a, b) };
   q.select = q.eq = q.order = q.limit = () => q;
-  const yd = load(['core-config.js', 'core-state.js', 'core-ui.js', 'chat-send.js'], { setup: (ctx) => { ctx.__s = s; ctx.__q = q; } });
+  const yd = load(['core-config.js', 'core-state.js', 'core-ui.js', 'chat-send.js'], { setup: (ctx) => { ctx.__s = s; ctx.__q = q; Object.assign(ctx, globals); if (ctx.window) Object.assign(ctx.window, globals); } });
   yd[`(()=>{sb={from:()=>__q};me={id:'ME'};myProfileId='ME';activeChatOtherName='Sam';toast=m=>{__s.toasts.push(m);};_csKey=()=>'${key}';globalThis.CP_MARK='📷 ';
     loadChatMessages=refreshUnreadCount=maybeAskPushAfterSend=()=>{};})()`];
   s.yd = yd; s.rows = () => [...yd['CS.rows']].map((r) => r.body + ':' + r.state);
@@ -68,4 +68,21 @@ test('a message that arrives while an older load is on its way stays, in the rig
 test('signed out while sending: forgotten', async () => {
   const s = setup(); let free; s.yd.csSend('chat:X', 'hi', () => new Promise((r) => { free = r; })); await tick();
   s.yd.csReset(); free({ data: 'S1' }); await tick(); await tick(); assert.deepEqual(s.rows(), []); assert.deepEqual(s.toasts, []);
+});
+test('new chats: the chat never loaded, the answer was lost but the message was saved. Try again doesn\'t send it twice', async () => {
+  const old = { id: 'OLD', kind: 'text', body: 'hi', sender_id: 'ME', created_at: new Date(Date.now() - 6e5).toISOString() };
+  for (const saved of [true, false]) {
+    const s = setup(); let n = 0; s.server.push(old);
+    s.yd.csSend('chat:X', 'hi', async () => { n++; if (n > 1) return { data: s.save('hi').id }; if (saved) s.save('hi'); return { error: OFF }; }); await tick(); await tick();
+    s.yd.csRetry(s.yd['CS.rows[0].id']); await tick(); await tick();
+    assert.equal(n, saved ? 1 : 2); assert.equal(s.server.length, 2); // an older "hi" doesn't count as this one
+  }
+});
+test('no answer at all: counts as failed and stopped, and the next message still goes', async () => {
+  const s = setup('chat:X', { setTimeout: (f, ms) => setTimeout(f, ms >= 1000 ? 5 : ms), clearTimeout, AbortController }); s.merge([]); let stopped = false;
+  const never = { abortSignal: (sig) => { sig.addEventListener('abort', () => { stopped = true; }); return never; }, then: () => {} };
+  s.yd.csSend('chat:X', 'stuck', () => never);
+  s.yd.csSend('chat:X', 'next', async () => ({ data: s.save('next').id }));
+  await new Promise((r) => setTimeout(r, 60));
+  assert.deepEqual(s.rows(), ['stuck:bad', 'next:sent']); assert.equal(stopped, true); assert.match(s.yd.csHtml('chat:X'), /csRetry/);
 });

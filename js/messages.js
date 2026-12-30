@@ -150,7 +150,7 @@ async function openChatFromNotification(taskId,convId){
   }
   nav('messages');
   const cur=chatOpening(); // js/chat.js: the chat screen with a spinner; nothing of the chat is shown before the checks below
-  const[{data:conv,error},{data:held}]=await Promise.all([ // together (28 Dec 2026, yoodle-docs #113): was three requests one after another
+  const[{data:conv,error},{data:held,error:heldErr}]=await Promise.all([ // together (28 Dec 2026, yoodle-docs #113): was three requests one after another
     sb.from('conversations')
       .select('id,poster_id,applicant_id,tasks(title,type,status),poster:profiles!conversations_poster_id_fkey(name,rating),applicant:profiles!conversations_applicant_id_fkey(name,rating)')
       .eq('id',convId).maybeSingle(),
@@ -159,6 +159,7 @@ async function openChatFromNotification(taskId,convId){
   const isPoster=conv?.poster_id===pid;
   const otherId=isPoster?conv?.applicant_id:conv?.poster_id;
   if(!otherId){chatLeft();return toast(error?'Check your connection and try again':'This chat isn\'t available');}
+  if(heldErr){chatLeft();return toast('Check your connection and try again');} // can't tell if they're suspended: don't open it
   // Yoodle Shield (26 Nov 2026): a push / email link to a chat with a member who is suspended now opens the
   // Shield popup instead of the chat (the inbox already hides it; this closes the deep-link way in).
   if((held||[]).some(r=>(typeof r==='string'?r:r?.my_suspended_contacts)===otherId)){chatLeft();if(window.openShieldPanel)openShieldPanel(true);return;}

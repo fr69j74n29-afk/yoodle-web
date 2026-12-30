@@ -170,7 +170,7 @@ async function ncLoad(quiet,at){
     g?grInfo(id):null, // who is in the group (js/groups.js)
     g&&window.gjLoad?gjLoad(id):null]); // jobs shared with it (js/group-jobs.js)
   if(ncChatId()!==id||seq!==_ncLoadSeq)return false; // another chat was opened, or a newer load is on its way
-  if(error){if(!quiet)el.innerHTML=emptyState('😕','Could not load this chat','Check your connection and try again');return false;}
+  if(error){chatLoadFailed(el,quiet,'chat:'+id);return false;} // js/chat.js
   if(at)NC.chat.last_at=at;
   const pid=_ncPid();
   const msgs=csMerge('chat:'+id,(data||[]).reverse()),wait=()=>csHtml('chat:'+id); // js/chat-send.js: just arrived, and mine on their way
@@ -178,7 +178,7 @@ async function ncLoad(quiet,at){
   if(g){
     if(!await grSet(id,info,msgs)||seq!==_ncLoadSeq)return false;
     if(window.gjSet)gjSet(jobs);
-    const end=!quiet||el.scrollHeight-el.scrollTop-el.clientHeight<120||msgs[msgs.length-1]?.sender_id===pid; // reading older messages: don't jump
+    const end=!quiet||_csAtEnd(el)||msgs[msgs.length-1]?.sender_id===pid; // reading older messages: don't jump
     el.innerHTML=safetyTipHtml()+(msgs.length?msgs.map((m,i)=>ncMsgHtml(m,m.sender_id===pid,grFrom(m,msgs[i-1],m.sender_id===pid))).join('')+(window.gjRest?gjRest(msgs):''):wait()?'':grEmpty())+wait();
     if(end)el.scrollTop=el.scrollHeight;
     if(window.cpAfter)cpAfter(msgs);
@@ -245,9 +245,10 @@ async function ncOpenFromLink(id){
   if(!cur())return;
   if(NC.rows.some(c=>c.chat_id===id))return ncOpen(id);
   // Not listed: the other person is under review (Yoodle Shield popup, as for job chats), blocked, or the chat has gone quiet
-  const[{data:held},{data:mem}]=await Promise.all([sb.rpc('my_suspended_contacts'),sb.from('chat_members').select('profile_id').eq('chat_id',id)]);
+  const[{data:held,error:heldErr},{data:mem}]=await Promise.all([sb.rpc('my_suspended_contacts'),sb.from('chat_members').select('profile_id').eq('chat_id',id)]);
   if(!cur())return;
   chatLeft();
+  if(heldErr)return toast('Check your connection and try again'); // can't tell if they're suspended
   const ids=(held||[]).map(r=>typeof r==='string'?r:r?.my_suspended_contacts);
   if((mem||[]).some(m=>ids.includes(m.profile_id))&&window.openShieldPanel)return openShieldPanel(true);
   const other=(mem||[]).find(m=>m.profile_id!==(myProfileId||me.id));
