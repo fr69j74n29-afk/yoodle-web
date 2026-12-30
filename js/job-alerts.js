@@ -83,6 +83,9 @@ async function jaSave(off){
   const err=document.getElementById('ja-err'),btns=[...document.querySelectorAll('#ja-go,#ja-off')],uid=me?.id;if(!sb||!uid||btns[0].disabled)return;
   const cats=off?[]:JA.pick.slice(),km=+document.getElementById('ja-km').value;
   if(!off&&!cats.length){err.textContent='Pick at least one category.';return;}
+  // Never asked for notifications on this device: ask now, before any waiting (Safari only allows it straight from a tap).
+  // Said no before: the Push notifications card under this one says how to turn them on.
+  if(!off&&(IS_NATIVE?npPermission():window.Notification?.permission)==='default')requestNotifPermission();
   err.textContent='';btns.forEach(b=>{b.disabled=true;});
   const{error}=await sb.rpc('set_my_job_alerts',{p_categories:cats,p_radius_km:km}).then(r=>r,e=>({error:e}));
   if(me?.id!==uid)return;
@@ -90,6 +93,4 @@ async function jaSave(off){
   if(error){console.warn('[job alerts]',error);err.textContent='Couldn\u2019t save. Check your connection and try again.';return;}
   JA.cats=cats;JA.km=km;closeOv('ja-sheet');jaCard();
   toast(off?'Job alerts are off':'📣 Job alerts are on');
-  // Never asked for notifications on this device: ask now. Said no before: the Push notifications card below says how to turn them on.
-  if(!off&&(IS_NATIVE?npPermission():window.Notification?.permission)==='default')requestNotifPermission();
 }
