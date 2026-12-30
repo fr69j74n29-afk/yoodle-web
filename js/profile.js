@@ -24,6 +24,7 @@ updateProfileHelperBlock(prof);
 loadViewStats();
 renderRtwBlock(prof); // Ready to work card
 renderIdvBlock(); // ID verification card + own badge
+jaLoad(); // Job alerts card (js/job-alerts.js)
 loadEmailPref();
 loadBlockedList();
 document.getElementById('p-rating').textContent=prof?.rating?`★ ${prof.rating}`:'';
