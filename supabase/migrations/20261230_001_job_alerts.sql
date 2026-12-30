@@ -4,7 +4,7 @@
 --
 -- 1. public.job_alerts: one row per member with alerts on. Private: RLS on, no policies, no grants. Goes with the account.
 -- 2. my_job_alerts() / set_my_job_alerts(): the signed-in member's own choice. No categories = off.
--- 3. notify_job_alerts(): new trigger on tasks. A problem in it never stops a job from being posted.
+-- 3. notify_job_alerts(): new triggers on tasks (posted, or a private offer made public). A problem in it never stops a job from being posted.
 -- 4. notify_new_job() ("New job nearby", 5 km, helpers on the map): the live function of 30 Dec 2026 with one line added,
 --    marked "job alerts": someone who gets the alert doesn't get the second push for the same job.
 --
@@ -29,7 +29,7 @@ create or replace function public.my_job_alerts()
   select jsonb_build_object(
     'categories', coalesce(to_jsonb(a.categories), '[]'::jsonb),
     'radius_km', coalesce(a.radius_km, 25),
-    'has_place', p.last_lat is not null and p.last_lng is not null)
+    'has_place', coalesce(p.helper_lat, p.last_lat) is not null and coalesce(p.helper_lng, p.last_lng) is not null)
   from public.profiles p left join public.job_alerts a on a.profile_id = p.id
   where p.id = auth.uid();
 $f$;
@@ -67,7 +67,8 @@ $f$;
 revoke execute on function public.set_my_job_alerts(text[], integer) from public, anon;
 grant execute on function public.set_my_job_alerts(text[], integer) to authenticated;
 
--- Who gets the alert for a job. Server only.
+-- Who gets the alert for a job. Server only. Area: the home base (helper_lat/lng: every member's), as the contacts functions do;
+-- last_lat/lng alone is only filled in for helpers.
 create or replace function public._job_alert_people(p_poster uuid, p_category text, p_lat double precision, p_lng double precision)
  returns setof uuid language sql stable security definer set search_path = public as $f$
   select a.profile_id
@@ -75,11 +76,11 @@ create or replace function public._job_alert_people(p_poster uuid, p_category te
   where exists (select 1 from unnest(a.categories) c where lower(c) = lower(p_category))
     and p.id <> p_poster
     and coalesce(p.is_tester, false) = public.is_tester(p_poster)
-    and p.last_lat is not null and p.last_lng is not null and p_lat is not null and p_lng is not null
+    and p_lat is not null and p_lng is not null
     and 6371 * 2 * asin(least(1, sqrt(
-          power(sin((radians(p.last_lat) - radians(p_lat)) / 2), 2) +
-          cos(radians(p_lat)) * cos(radians(p.last_lat)) *
-          power(sin((radians(p.last_lng) - radians(p_lng)) / 2), 2)))) <= a.radius_km
+          power(sin((radians(coalesce(p.helper_lat, p.last_lat)) - radians(p_lat)) / 2), 2) +
+          cos(radians(p_lat)) * cos(radians(coalesce(p.helper_lat, p.last_lat))) *
+          power(sin((radians(coalesce(p.helper_lng, p.last_lng)) - radians(p_lng)) / 2), 2)))) <= a.radius_km   -- no area: null, so not sent
     and not exists (select 1 from public.suspended_users s where s.user_id = p.id)
     and not exists (select 1 from public.blocks b
                     where (b.blocker_id = p.id and b.blocked_id = p_poster) or (b.blocker_id = p_poster and b.blocked_id = p.id));
@@ -119,6 +120,10 @@ $f$;
 revoke execute on function public.notify_job_alerts() from public, anon, authenticated;
 drop trigger if exists trg_notify_job_alerts on public.tasks;
 create trigger trg_notify_job_alerts after insert on public.tasks for each row execute function public.notify_job_alerts();
+-- A private offer the poster makes public (offer_make_public) is new to everyone else. Not renewals or unclaims: those were alerted already.
+drop trigger if exists trg_notify_job_alerts_public on public.tasks;
+create trigger trg_notify_job_alerts_public after update of status on public.tasks for each row
+  when (OLD.status = 'offered' and NEW.status = 'open') execute function public.notify_job_alerts();
 
 create or replace function public.notify_new_job()
  returns trigger language plpgsql security definer set search_path = public as $function$
@@ -173,6 +178,7 @@ commit;
 
 -- Rollback: first run notify_new_job() above again without the line marked "job alerts", then:
 -- drop trigger if exists trg_notify_job_alerts on public.tasks;
+-- drop trigger if exists trg_notify_job_alerts_public on public.tasks;
 -- drop function if exists public.notify_job_alerts();
 -- drop function if exists public._job_alert_people(uuid, text, double precision, double precision);
 -- drop function if exists public.set_my_job_alerts(text[], integer);
