@@ -345,6 +345,7 @@ function auShowBanner(m) {
   AU.manifest = m;
   if (document.getElementById('au-banner')) return;
   document.body.appendChild(auBar('au-banner', 'A new version of Yoodle is available.', 'Update', 'auOpenStore()', 'auCloseBanner()'));
+  auReadyBar(); // same place on the screen: the Refresh bar goes at once
 }
 function auCloseBanner() {
   var el = document.getElementById('au-banner');
