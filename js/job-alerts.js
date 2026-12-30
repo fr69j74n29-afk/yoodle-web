@@ -63,10 +63,10 @@ async function jaOpen(){
   if(!sb||!me)return;
   const uid=me.id;
   if(!JA.all){
-    const{data}=await sb.from('helper_categories').select('name,emoji,active,sort_order').order('sort_order').then(r=>r,()=>({}));
+    const{data}=await catsLoad().catch(()=>({})); // js/find-helper.js
     if(me?.id!==uid)return;
     if(!data||!data.length)return toast('Couldn\u2019t load the categories. Check your connection and try again.');
-    JA.all=data.filter(c=>c.active!==false);
+    JA.all=data;
   }
   JA.pick=JA.cats.filter(n=>JA.all.some(c=>c.name===n));
   let ov=document.getElementById('ja-sheet');

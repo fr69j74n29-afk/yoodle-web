@@ -211,7 +211,7 @@ async function openHelperScreen(){
   if(container)container.innerHTML='<span style="font-size:13.5px;color:var(--muted)">Loading categories…</span>';
 
   // fetch categories from DB
-  const{data:cats,error:catErr}=await sb.from('helper_categories').select('*').eq('active',true).order('sort_order');
+  const{data:cats,error:catErr}=await catsLoad().catch(e=>({error:e})); // js/find-helper.js
   if(catErr){
     if(container)container.innerHTML=`<span style="font-size:13.5px;color:#DC5046">Could not load categories. Check RLS policy on helper_categories table.</span>`;
   } else if(cats&&container){
@@ -414,6 +414,7 @@ async function saveHelperProfile(){
   if(error)return toast('❌ '+error.message);
   myHomeHasAddr=!!address; // home base = helper address from now on (postJob won't overwrite it)
   toast('✅ Helper profile saved!');
+  mapStale(); // my pin moved (js/map-data.js)
   // No GPS → show jobs around the helper's address, not the Toronto default
   if(!_centerOnHome(hpLat,hpLng,1))loadJobs();
   const returnTo=helperEnteredFromFork?'browse':'profile';

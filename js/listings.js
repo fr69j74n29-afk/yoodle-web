@@ -49,7 +49,7 @@ function openJobStack(g){
   const place=(g[0].address||'').split(',')[0].trim();
   document.getElementById('stack-title').textContent=`${g.length} jobs${place?' in '+place:' here'}`;
   document.getElementById('stack-list').innerHTML=g.map(j=>listCard(j,j.profiles)).join('');
-  openOv('stack-modal');
+  openOv('stack-modal');jobTextFill(document.getElementById('stack-list'));
 }
 // Helper stack: helpers sharing one spot (usually city-only addresses). Search matches first; own row on top.
 function openHelperStack(g){
