@@ -500,6 +500,7 @@ body.theme-sage-dark .list-card,body.theme-sage-dark .list-tile{background:#000!
 .lc-budget{font-size:17px;font-weight:800;color:var(--lime);white-space:nowrap;flex-shrink:0}
 .lc-title{font-size:15px;font-weight:800;line-height:1.3;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .lc-desc{font-size:13.5px;color:var(--text2);line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:8px}
+.list-more{grid-column:1/-1;width:100%;padding:13px;border-radius:var(--radius-sm);border:1.5px solid var(--border);background:var(--surface);color:var(--text);font-family:'Nunito',sans-serif;font-size:14px;font-weight:800;cursor:pointer}
 .lc-foot{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .lc-poster{display:flex;align-items:center;gap:5px;min-width:0}
 .lc-av{width:20px;height:20px;border-radius:50%;background:var(--surface2);font-size:10.5px;display:flex;align-items:center;justify-content:center;font-weight:800;color:var(--muted);flex-shrink:0}
@@ -1971,26 +1972,26 @@ body.theme-sage-dark .safety-tip{--tip-bg:#2A2110;--tip-bd:#5A4520;--tip-tx:#F0C
 <!-- App code (25 Nov 2026): split out of this file into js/ by feature. Plain scripts, loaded in this order;
      see js/README.md. Bump a file's ?v= when you change it. -->
 <script src="js/core-config.js?v=20261130a"></script>
-<script src="js/core-state.js?v=20261211a"></script>
+<script src="js/core-state.js?v=20261230r"></script>
 <script src="js/core-ui.js?v=20261226z"></script>
 <script src="js/core-address.js?v=20261201d"></script>
-<script src="js/map.js?v=20261229q"></script>
+<script src="js/map.js?v=20261230r"></script>
 <script src="js/theme.js?v=20261229p"></script>
 <script src="js/contact.js?v=20261225z"></script>
-<script src="js/find-helper.js?v=20261229u"></script>
-<script src="js/find-pro.js?v=20261226n"></script>
+<script src="js/find-helper.js?v=20261230r"></script>
+<script src="js/find-pro.js?v=20261230r"></script>
 <script src="js/location.js?v=20261229p"></script>
 <script src="js/map-pins.js?v=20261229p"></script>
-<script src="js/listings.js?v=20261227e"></script>
+<script src="js/listings.js?v=20261230r"></script>
 <script src="js/analytics.js?v=20261125a"></script>
 <script src="js/view-counter.js?v=20261126b"></script>
-<script src="js/map-data.js?v=20261229p"></script>
-<script src="js/list-view.js?v=20261226y"></script>
+<script src="js/map-data.js?v=20261230r"></script>
+<script src="js/list-view.js?v=20261230r"></script>
 <script src="js/account-checks.js?v=20261229p"></script>
 <script src="js/home-base.js?v=20261212a"></script>
 <script src="js/report-block.js?v=20261226a"></script>
 <script src="js/other-profile.js?v=20261227a"></script>
-<script src="js/navigation.js?v=20261229q"></script>
+<script src="js/navigation.js?v=20261230r"></script>
 <script src="js/landing.js?v=20261212b"></script>
 <script src="js/guest-map.js?v=20261227e"></script>
 <script src="js/auth.js?v=20261224b"></script>
@@ -1999,14 +2000,14 @@ body.theme-sage-dark .safety-tip{--tip-bg:#2A2110;--tip-bd:#5A4520;--tip-tx:#F0C
 <script src="js/notifications.js?v=20261223v"></script>
 <script src="js/session.js?v=20261230p"></script>
 <script src="js/push-web.js?v=20261130a"></script>
-<script src="js/realtime.js?v=20261228i"></script>
-<script src="js/job-detail.js?v=20261228c"></script>
+<script src="js/realtime.js?v=20261230r"></script>
+<script src="js/job-detail.js?v=20261230r"></script>
 <script src="js/job-expiry.js?v=20261201d"></script>
 <script src="js/job-post.js?v=20261201d"></script>
-<script src="js/my-jobs.js?v=20261229p"></script>
+<script src="js/my-jobs.js?v=20261230r"></script>
 <script src="js/job-edit.js?v=20261201d"></script>
 <script src="js/profile.js?v=20261230c"></script>
-<script src="js/job-alerts.js?v=20261230p"></script>
+<script src="js/job-alerts.js?v=20261230r"></script>
 <script src="js/messages.js?v=20261230m"></script>
 <script src="js/chat.js?v=20261230m"></script>
 <script src="js/new-chats.js?v=20261230m"></script>
@@ -2014,7 +2015,7 @@ body.theme-sage-dark .safety-tip{--tip-bg:#2A2110;--tip-bd:#5A4520;--tip-tx:#F0C
 <script src="js/contacts.js?v=20261226e"></script>
 <script src="js/connect.js?v=20261227b"></script>
 <script src="js/plans.js?v=20261226h"></script>
-<script src="js/chat-photos.js?v=20261227e"></script>
+<script src="js/chat-photos.js?v=20261230r"></script>
 <script src="js/people-picker.js?v=20261226t"></script>
 <script src="js/groups.js?v=20261228h"></script>
 <script src="js/teams.js?v=20261226u"></script>
@@ -2025,12 +2026,12 @@ body.theme-sage-dark .safety-tip{--tip-bg:#2A2110;--tip-bd:#5A4520;--tip-tx:#F0C
 <script src="js/reactions.js?v=20261125a"></script>
 <script src="js/id-verification.js?v=20261227b"></script>
 <script src="js/ready-to-work.js?v=20261201d"></script>
-<script src="js/helper-profile.js?v=20261227a"></script>
+<script src="js/helper-profile.js?v=20261230r"></script>
 <script src="js/share.js?v=20261226z"></script>
 <script src="js/ratings.js?v=20261224m"></script>
 <script src="js/push-prompts.js?v=20261201d"></script>
 <script src="js/referrals.js?v=20261201d"></script>
-<script src="js/pro-mode.js?v=20261229r"></script>
+<script src="js/pro-mode.js?v=20261230r"></script>
 <script src="js/pro-map.js?v=20261229p"></script>
 <script src="js/pro-hire.js?v=20261229q"></script>
 <script src="js/pro-setup.js?v=20261229r"></script>

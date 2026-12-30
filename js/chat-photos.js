@@ -22,7 +22,8 @@
 
 var CP={on:false,owner:null,canSend:true,rows:{},shown:{},from:{},hid:null,urls:{},draft:null,seq:0,busy:false,team:null}; // from: per group, whose photos I see. hid: photos I reported (null: not asked yet)
 var CP_BUCKET='chat-photos';
-var CP_SIDE=1600;          // longest side in pixels
+var CP_SIDE=1200;          // longest side in pixels
+var CP_GOAL=300*1024;      // aim for this
 var CP_BYTES=900*1024;     // the bucket takes at most 1 MB
 var CP_MARK='📷 ';
 var CP_ICON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.500" cy="9.500" r="1.600"/><path d="M4 18l5.500-5.500 3.500 3.500 3-3 4.500 4.500"/></svg>';
@@ -258,14 +259,14 @@ async function _cpShrink(file){
   try{
     const img=new Image();img.src=url;await img.decode();
     const w0=img.naturalWidth,h0=img.naturalHeight;if(!w0||!h0)throw new Error('empty picture');
-    for(const[side,q]of[[CP_SIDE,.75],[CP_SIDE,.55],[1200,.5],[900,.45]]){
+    for(const[side,q]of[[CP_SIDE,.75],[CP_SIDE,.6],[1000,.55],[900,.45]]){
       const k=Math.min(1,side/Math.max(w0,h0)),w=Math.max(1,Math.round(w0*k)),h=Math.max(1,Math.round(h0*k)),c=document.createElement('canvas');
       c.width=w;c.height=h;
       const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,w,h);x.drawImage(img,0,0,w,h);
       const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',q));
       c.width=c.height=0; // iPhone: give the memory back now
       if(!blob||blob.type!=='image/jpeg')throw new Error('no JPEG');
-      if(blob.size<=CP_BYTES)return{blob,w,h};
+      if(blob.size<=CP_GOAL||(side===900&&blob.size<=CP_BYTES))return{blob,w,h};
     }
     throw new Error('too big');
   }finally{URL.revokeObjectURL(url);}
@@ -289,7 +290,7 @@ async function cpSend(){
   let r={};
   try{
     if(!d.up){
-      const u=await sb.storage.from(CP_BUCKET).upload(d.path,d.blob,{contentType:'image/jpeg',cacheControl:'3600',upsert:false});
+      const u=await sb.storage.from(CP_BUCKET).upload(d.path,d.blob,{contentType:'image/jpeg',cacheControl:'86400',upsert:false});
       if(u.error&&!/already exists|duplicate/i.test(u.error.message||''))r={error:/row-level|policy|unauthori/i.test(u.error.message||'')?{message:'This photo can\'t be sent here right now'}:u.error}; // already there: the answer to an earlier try was lost
       else d.up=true;
     }

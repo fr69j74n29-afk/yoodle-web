@@ -9,6 +9,7 @@ async function loadMyJobs(){
   const pid=myProfileId||me.id;
   const pro=!!(window.pmOn&&pmOn()); // Pro mode (js/pro-mode.js): Pro posts, subcontract offers and requests only
   if(!pro&&window.svLoad)svLoad(); // the Saved list above (js/saved.js)
+  loadPendingRatings(); // the "rate them" count (js/ratings.js)
   tabBegin('myjobs',g); // last list stays on screen while this reloads (js/core-state.js)
   const lid=tabCache.myjobs.seq;
   const expSince=new Date(Date.now()-30*24*60*60*1000).toISOString();

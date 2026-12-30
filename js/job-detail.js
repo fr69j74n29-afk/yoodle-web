@@ -35,7 +35,7 @@ function listCard(j,profile){
       <span class="lc-title">${esc(j.title)}${window.svIn?svIn(j.id):''}</span>
       <div style="display:flex;flex-direction:row;align-items:center;gap:4px;flex-shrink:0">${myAppliedTaskIds.has(j.id)?'<span style="font-size:11.5px;font-weight:800;color:var(--lime);letter-spacing:.5px">Applied-</span>':''}<span class="lc-budget">${jobPay(j)}</span></div>
     </div>
-    <div class="lc-desc">${esc(j.description||'')}</div>
+    <div class="lc-desc"${jobText(j)===undefined?` data-jd="${esc(j.id)}">&nbsp;`:`>${esc(jobText(j))}`}</div>
     <div class="lc-foot">
       <div class="lc-poster">
         <div class="lc-av">${avatarCircle(name,profile?.avatar_color,'20px','9px',false,color)}</div>
@@ -58,7 +58,7 @@ async function openJob(j){
     modalLocLabel=d<=1?'Less than 1 km away':`${d.toFixed(1)} km away`;
   }
   document.getElementById('m-meta').innerHTML=`${modalLocLabel?`${ICO.pin}${esc(modalLocLabel)} `:''}${locTag} &nbsp;·&nbsp; ${timeAgo(j.created_at)}`;
-  const _d=document.getElementById('m-desc');_d.textContent=(j.description||'').trim();clipText(_d,4); // pay and the button stay in view (js/core-ui.js)
+  const _d=document.getElementById('m-desc'),_txt=()=>{_d.textContent=(jobText(j)||'').trim();clipText(_d,4);};_txt(); // pay and the button stay in view (js/core-ui.js)
   const _agency=isAgencyJob(j);
   document.getElementById('m-budget').textContent=jobPay(j);
   document.getElementById('m-budget-l').textContent=_agency?'Pay':'Budget';
@@ -69,10 +69,13 @@ async function openJob(j){
   document.getElementById('m-poster').innerHTML=`<div class="spinner" style="width:16px;height:16px"></div>`;
   if(sb){
     const pid=j.poster_id;
+    const _need=j.description===undefined&&j.id; // from the map: comes without its text (js/list-view.js)
     const[{data:prof},{count:doneCount}]=await Promise.all([
       sb.from('profiles').select('name,rating,avatar_color').eq('id',pid).maybeSingle(),
-      sb.from('tasks').select('id',{count:'exact',head:true}).eq('poster_id',pid).eq('status','completed')
+      sb.from('tasks').select('id',{count:'exact',head:true}).eq('poster_id',pid).eq('status','completed'),
+      _need?jobTextLoad([j.id]).catch(()=>{}):null
     ]);
+    if(_need){j.description=jobText(j);if(activeJob===j)_txt();}
     const pname=prof?.name||'Someone';
     window._mPosterName=pname;
     const prating=prof?.rating?`<span style="color:var(--yellow);font-size:14px;font-weight:800">★ ${prof.rating}</span>`:`<span style="color:var(--muted);font-size:13.5px;font-weight:700">New</span>`;

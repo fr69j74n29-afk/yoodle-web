@@ -2275,8 +2275,8 @@ async function loadPros() {
   if (!el) return;
   el.innerHTML = '<div style="text-align:center;padding:16px;color:var(--muted)"><div class="loader-ring" style="margin:0 auto"></div></div>';
   const [{ data: pros, error }, { data: creds }] = await Promise.all([
-    sb.from('pro_profiles').select('*').order('created_at', { ascending: false }),
-    sb.from('pro_credentials').select('*')
+    sb.from('pro_profiles').select('profile_id,trades,business_name,status,licence_verified_at,insurance_verified_at,created_at,address,visible,expires_at').order('created_at', { ascending: false }),
+    sb.from('pro_credentials').select('profile_id,licence_type,licence_body,licence_number,insurer,insurance_expires')
   ]);
   if (error) { if (cnt) cnt.textContent = ''; el.innerHTML = `<div style="padding:14px 0;color:var(--muted);font-size:13px">Could not load pros: ${esc(error.message)}</div>`; return; }
   const ids = (pros || []).map(p => p.profile_id);
@@ -3143,7 +3143,7 @@ async function loadAmbassadors() {
 
   try {
     const { data, error } = await sb.from('ambassador_applications')
-      .select('*')
+      .select('id,name,email,phone,neighbourhood,tier,message,status,created_at')
       .order('created_at', { ascending: false })
       .limit(50);
 

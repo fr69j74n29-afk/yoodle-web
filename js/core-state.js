@@ -41,7 +41,9 @@ function tabClearAll(){
   Object.values(tabCache).forEach(c=>{c.at=0;c.owner=null;const el=document.getElementById(c.el);if(el){el._tabHtml=null;el.innerHTML='';}});
 }
 // Something changed elsewhere (a new message, an action on another screen): the next visit reloads. No args = both.
-function tabDirty(...ks){(ks.length?ks:Object.keys(tabCache)).forEach(k=>{if(tabCache[k])tabCache[k].at=0;});}
+function tabDirty(...ks){
+  if((!ks.length||ks.includes('myjobs'))&&typeof mapStale==='function')mapStale(); // my own job pins too (js/map-data.js)
+  (ks.length?ks:Object.keys(tabCache)).forEach(k=>{if(tabCache[k])tabCache[k].at=0;});}
 // Messages: what the list was drawn from (chat, last message time, unread). refreshUnreadCount() compares it with
 // the get_conversations result it already fetches, so a change seen by the 60 s poll marks the list for reload.
 // The get_conversations rows a member can open, for the list and the unread dot: Yoodi's chat only while she's switched
