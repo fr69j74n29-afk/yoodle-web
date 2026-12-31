@@ -136,6 +136,7 @@ function chatLeft(){
   if(window.ctChatReset)ctChatReset(); // js/contacts.js
   if(window.supportOnClose)supportOnClose(); // js/support-chat.js
   if(window.ncOnClose)ncOnClose(); // js/new-chats.js
+  if(window.mmLeave)mmLeave(); // message menu, reply (js/message-menu.js)
   if(window.cpLeave)cpLeave(); // js/chat-photos.js
   if(window.tjReset)tjReset(); // the strip about a team (js/team-jobs.js)
   closeOv('chat-modal');

@@ -43,7 +43,7 @@
      where all supabase / maplibregl use starts. Don't use either at the top level of the inline script. -->
 <!-- App only, first in the defer order: it tells the updater "this version started" (10 s limit), so it must not wait for the
      libraries below on a slow connection. It uses neither of them at load. -->
-<script src="js/native-app.js?v=20261231a" defer></script>
+<script src="js/native-app.js?v=20261231t" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0" defer></script>
 <!-- MapLibre CSS loads without blocking the first paint (preload → stylesheet; its 2nd load = applied). #map stays hidden until it
      has applied (html.ml-css), so pins/controls never show unstyled. 3 s fallback in the DOMContentLoaded handler. -->
@@ -72,9 +72,9 @@
 <script src="js/home-services.js?v=20261226u" defer></script>
 <script src="js/native-push.js?v=20261228h" defer></script>
 <!-- Yoodi Live (23 Nov 2026): Yoodi, Yoodle's AI assistant, floating on the map; own file, classic deferred script; bump ?v= on every change -->
-<script src="js/yoodi.js?v=20261228a" defer></script>
+<script src="js/yoodi.js?v=20261231t" defer></script>
 <!-- Contact support chat (26 Nov 2026): opened from Yoodi's "Contact support" button; own file, classic deferred script; bump ?v= on every change -->
-<script src="js/support-chat.js?v=20261226l" defer></script>
+<script src="js/support-chat.js?v=20261231t" defer></script>
 <!-- Landing visitors → sign-in rate (26 Nov 2026): own file, classic deferred script; bump ?v= on every change -->
 <script src="js/landing-visits.js?v=20261126a" defer></script>
 <!-- YoodleTrust device signals (29 Nov 2026): device ID + light fingerprint at sign-in / daily / on change; own file, classic deferred script; bump ?v= on every change -->
@@ -1999,7 +1999,7 @@ body.theme-sage-dark .safety-tip{--tip-bg:#2A2110;--tip-bd:#5A4520;--tip-tx:#F0C
 <script src="js/settings.js?v=20261230p"></script>
 <script src="js/tutor-link.js?v=20261125a"></script>
 <script src="js/notifications.js?v=20261223v"></script>
-<script src="js/session.js?v=20261230p"></script>
+<script src="js/session.js?v=20261231t"></script>
 <script src="js/push-web.js?v=20261130a"></script>
 <script src="js/realtime.js?v=20261231c"></script>
 <script src="js/job-detail.js?v=20261230t"></script>
@@ -2009,14 +2009,14 @@ body.theme-sage-dark .safety-tip{--tip-bg:#2A2110;--tip-bd:#5A4520;--tip-tx:#F0C
 <script src="js/job-edit.js?v=20261201d"></script>
 <script src="js/profile.js?v=20261230c"></script>
 <script src="js/job-alerts.js?v=20261230r"></script>
-<script src="js/messages.js?v=20261231c"></script>
-<script src="js/chat.js?v=20261230m"></script>
-<script src="js/new-chats.js?v=20261231c"></script>
-<script src="js/chat-send.js?v=20261230m"></script>
+<script src="js/messages.js?v=20261231t"></script>
+<script src="js/chat.js?v=20261231t"></script>
+<script src="js/new-chats.js?v=20261231t"></script>
+<script src="js/chat-send.js?v=20261231t"></script>
 <script src="js/contacts.js?v=20261226e"></script>
 <script src="js/connect.js?v=20261227b"></script>
 <script src="js/plans.js?v=20261226h"></script>
-<script src="js/chat-photos.js?v=20261230r"></script>
+<script src="js/chat-photos.js?v=20261231t"></script>
 <script src="js/people-picker.js?v=20261226t"></script>
 <script src="js/groups.js?v=20261231s"></script>
 <script src="js/teams.js?v=20261231s"></script>
@@ -2024,7 +2024,8 @@ body.theme-sage-dark .safety-tip{--tip-bg:#2A2110;--tip-bd:#5A4520;--tip-tx:#F0C
 <script src="js/team-jobs.js?v=20261226i"></script>
 <script src="js/saved.js?v=20261228a"></script>
 <script src="js/share-card.js?v=20261226r"></script>
-<script src="js/reactions.js?v=20261125a"></script>
+<script src="js/reactions.js?v=20261231t"></script>
+<script src="js/message-menu.js?v=20261231t"></script>
 <script src="js/id-verification.js?v=20261227b"></script>
 <script src="js/ready-to-work.js?v=20261201d"></script>
 <script src="js/helper-profile.js?v=20261230r"></script>

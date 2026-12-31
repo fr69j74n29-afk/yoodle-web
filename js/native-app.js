@@ -91,6 +91,8 @@ function nativeBack(App) {
     if (document.getElementById('cn-invite') && typeof cnGuestClose === 'function') { cnGuestClose(); return; }
     // Full-screen chat photo (js/chat-photos.js, z-index 20000, above the chat): close only the photo, not the chat under it
     if (document.getElementById('cp-full') && typeof cpFullClose === 'function') { cpFullClose(); return; }
+    // Message menu (js/message-menu.js): only the menu, not the chat under it
+    if (document.getElementById('mm') && typeof mmClose === 'function') { mmClose(); return; }
     // Prompts made on the fly (no .open class): push notifications, street address, paused listing. Back = tapping
     // outside them; if a prompt has no outside tap, it's just removed (as closeAllMemberOverlays does).
     var ask = ['push-ask', 'hp-area-ask', 'hsvc-resume'].map(function (id) { return document.getElementById(id); }).filter(Boolean).pop();

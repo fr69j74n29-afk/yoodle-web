@@ -23,6 +23,7 @@ async function openChat(taskId,title,otherName,posterId,otherId,otherRating,conv
   document.getElementById('chat-modal').classList.remove('chat-opening');
   if(window.ctChatReset)ctChatReset(); // Connect button (js/contacts.js): forget the previous chat
   if(window.ncOnClose)ncOnClose(); // a job, Yoodi or support chat: leave the new chat (js/new-chats.js)
+  if(window.mmLeave)mmLeave(); // message menu, reply (js/message-menu.js)
   if(window.cpLeave)cpLeave(); // photo waiting to be sent, full screen (js/chat-photos.js)
   if(window.tjReset)tjReset(); // shared with a team (js/team-jobs.js)
   if(!convId||convId!==_chatDraft)document.getElementById('chat-input').value='';
@@ -139,7 +140,7 @@ function chatMsgHtml(m){
   const lk=(window.TEAM_ID&&m.sender_id===TEAM_ID)||(window.SUPPORT_TEAM_ID&&m.sender_id===SUPPORT_TEAM_ID)?linkify:linkifyYoodle;
   const isSys=!m.body?.includes('\n')&&(m.body?.startsWith('✅')||m.body?.startsWith('↩️')||m.body?.startsWith('🚫')||m.body?.startsWith('🎉')||m.body?.startsWith('Thanks for')); // the app's own lines are one line
   if(isSys&&!isMe)return`<div style="text-align:center;margin:10px 0"><span style="font-size:13.5px;color:var(--muted);font-weight:700;background:var(--surface2);padding:5px 14px;border-radius:100px">${lk(esc(m.body||''))}</span></div>`;
-  return`<div data-mid="${esc(m.id)}" data-me="${isMe?1:0}" style="display:flex;justify-content:${isMe?'flex-end':'flex-start'};margin-bottom:10px"><div style="max-width:75%;padding:10px 14px;border-radius:${isMe?'18px 18px 4px 18px':'18px 18px 18px 4px'};background:${isMe?'var(--btn-a)':'var(--surface2)'};color:${isMe?'#fff':'var(--text)'};font-size:14px;font-weight:600;line-height:1.4"><div style="white-space:pre-wrap;overflow-wrap:anywhere">${window.ctOfferBubble?ctOfferBubble(m,isMe):lk(esc(m.body||''))}</div><div style="font-size:11.5px;opacity:.6;margin-top:4px;text-align:right">${timeAgo(m.created_at)}</div></div></div>`;
+  return`<div data-mid="${esc(m.id)}" data-me="${isMe?1:0}" style="display:flex;justify-content:${isMe?'flex-end':'flex-start'};margin-bottom:10px"><div style="max-width:75%;padding:10px 14px;border-radius:${isMe?'18px 18px 4px 18px':'18px 18px 18px 4px'};background:${isMe?'var(--btn-a)':'var(--surface2)'};color:${isMe?'#fff':'var(--text)'};font-size:14px;font-weight:600;line-height:1.4">${window.mmQuote?mmQuote(m,isMe):''}<div style="white-space:pre-wrap;overflow-wrap:anywhere">${window.ctOfferBubble?ctOfferBubble(m,isMe):lk(esc(m.body||''))}</div><div style="font-size:11.5px;opacity:.6;margin-top:4px;text-align:right">${timeAgo(m.created_at)}</div></div></div>`;
 }
 
 // The messages couldn't be loaded. A reload in the background leaves what's on screen, unless that's still the spinner: it may have
@@ -158,7 +159,7 @@ async function loadChatMessages(quiet){
   const conv=activeChatConvId,task=activeChatTaskId,load=++_chatLoadSeq;
 
   let{data,error}=await sb.from('messages')
-    .select('id,body,sender_id,created_at')
+    .select('id,body,sender_id,created_at,reply_to')
     .eq('conversation_id',activeChatConvId)
     .order('created_at',{ascending:true});
   if(activeChatConvId!==conv||load!==_chatLoadSeq)return; // another chat was opened, or a newer load is on its way
@@ -166,6 +167,7 @@ async function loadChatMessages(quiet){
   data=csMerge('job:'+conv,data||[]); // js/chat-send.js
   if(!data?.length){el.innerHTML=safetyTipHtml()+(csHtml('job:'+conv)||emptyState('💬','Start the conversation','Send a message below'));return;}
 
+  if(window.mmLoad){await mmLoad(data);if(activeChatConvId!==conv||load!==_chatLoadSeq)return;} // quoted messages (js/message-menu.js)
   if(window.cpLoad){await cpLoad(data);if(activeChatConvId!==conv||load!==_chatLoadSeq)return;} // photos (js/chat-photos.js)
   const end=!quiet||_csAtEnd(el)||[pid,me.id].includes(data[data.length-1].sender_id); // reading older messages: don't jump
   el.innerHTML=safetyTipHtml()+data.map(chatMsgHtml).join('')+csHtml('job:'+conv);
@@ -221,8 +223,9 @@ function sendMessage(){
   const receiverId=isPoster?activeChatDoerId:activeChatPosterId;
   if(!receiverId)return toast('❌ Could not determine recipient');
   const convId=activeChatConvId,taskId=activeChatTaskId,from=me.id; // now: another chat may be open by the time it's sent
+  const reply=window.mmTake?mmTake():null; // js/message-menu.js
   inp.value='';
-  csSend('job:'+convId,content,r=>sb.from('messages').insert({id:r.id,conversation_id:convId,task_id:taskId,sender_id:from,receiver_id:receiverId,body:content})); // on screen at once (js/chat-send.js)
+  csSend('job:'+convId,content,r=>sb.from('messages').insert({id:r.id,conversation_id:convId,task_id:taskId,sender_id:from,receiver_id:receiverId,body:content,...(reply?{reply_to:reply.id}:{})}),reply); // on screen at once (js/chat-send.js)
 }
 // After someone sends a message: ask them to turn on push (or, on iPhone Safari,
 // add to Home Screen) so they see the reply. At most once per 7 days per device.
