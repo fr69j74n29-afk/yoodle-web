@@ -12,6 +12,7 @@ function closeAllMemberOverlays(){
     activeChatConvId=null;
   }}catch(e){}
   try{csReset();}catch(e){} // messages on their way (js/chat-send.js)
+  try{if(window.paReset)paReset();}catch(e){} // the notifications bar (js/push-ask.js)
   try{if(window.ksStop)ksStop();}catch(e){} // chats kept on this device (js/chat-store.js)
   try{if(window.mmLeave)mmLeave();rxReset();}catch(e){} // message menu, reactions (js/message-menu.js, js/reactions.js)
   try{if(window.cpReset)cpReset();}catch(e){} // photos in chats (js/chat-photos.js)
