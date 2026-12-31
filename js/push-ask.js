@@ -8,7 +8,7 @@
 // The bar above the message box also shows when the chat of an 'apply' or 'contact' is opened.
 // It goes away with the X, on leaving the chat or screen, and for good once notifications are on.
 // The button (paState): 'ask' Turn on · 'iphone' browser, can't get push: the app · 'android' browser: the app · 'home' iPhone browser where the
-//   app isn't in the store: Add to Home Screen · 'blocked' said no before: Fix · null push is on, or this device can't have it.
+//   app isn't in the store: Add to Home Screen · 'blocked' said no before: Allow · null push is on, or this device can't have it.
 // The app is only in the Canadian and US stores; the device's time zone decides which button.
 // Classic script, same global scope as the other js/ files. Prefix pa.
 
@@ -24,7 +24,7 @@ const PA_TEXT={ // [what happened, what they'd get]
   renew:['You\'re back on the map','Know when a neighbour needs you'],
   contact:['Message sent','Know when they reply']
 };
-const PA_BTN={ask:'Turn on',iphone:'Get the app',android:'Get the app',home:'Add to Home Screen',blocked:'Fix'};
+const PA_BTN={ask:'Turn on',iphone:'Get the app',android:'Get the app',home:'Add to Home Screen',blocked:'Allow'};
 let _paChats=new Set(); // job chats I started just now and haven't closed the bar for
 
 // Canada and the US, by the device's time zone: no location permission needed. Unknown: yes, that's where nearly all members are.
