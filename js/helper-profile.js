@@ -393,10 +393,11 @@ async function saveHelperProfile(){
   const categories=Array.from(hpSelectedCategories);
   const expiresAt=new Date(Date.now()+90*24*60*60*1000).toISOString();
   // First-time setup = no helper address and no categories before this save (edits/renewals skip the share screen)
-  let firstTime=false;
+  let firstTime=false,renewed=false; // renewed: was paused or expired, back on the map with this save
   try{
-    const{data:prev}=await myProfile('helper_address,helper_categories');
+    const{data:prev}=await myProfile('helper_address,helper_categories,visible_on_map,helper_expires_at');
     firstTime=!prev?.helper_address&&!(prev?.helper_categories||[]).length;
+    renewed=!!prev&&!firstTime&&(!prev.visible_on_map||(!!prev.helper_expires_at&&new Date(prev.helper_expires_at)<new Date()));
   }catch(e){}
   if(!hpBioLoaded&&!bio&&!firstTime)return toast('Your profile didn\'t load. Please close it and open it again'); // an empty box would erase the text
   const{error}=await sb.from('profiles').update({
@@ -413,13 +414,13 @@ async function saveHelperProfile(){
   }).eq('id',myProfileId||me.id);
   if(error)return toast('❌ '+error.message);
   myHomeHasAddr=!!address; // home base = helper address from now on (postJob won't overwrite it)
-  toast('✅ Helper profile saved!');
   mapStale(); // my pin moved (js/map-data.js)
   // No GPS → show jobs around the helper's address, not the Toronto default
   if(!_centerOnHome(hpLat,hpLng,1))loadJobs();
   const returnTo=helperEnteredFromFork?'browse':'profile';
   helperEnteredFromFork=false;
   nav(returnTo);
+  if(!(renewed&&pushAsk('renew')))toast('✅ Helper profile saved!'); // js/push-ask.js
   if(firstTime)openLiveScreen({address,categories,rate,rateType:hpRateType});
 }
 

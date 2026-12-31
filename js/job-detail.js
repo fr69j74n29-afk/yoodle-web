@@ -317,6 +317,7 @@ async function applyForJob(taskId,posterId,jobTitle){
   document.getElementById('applied-chat-btn').dataset.posterName=activeJob?.profiles?.name||'Poster';
   document.getElementById('applied-chat-btn').dataset.posterRating=activeJob?.profiles?.rating||'';
   document.getElementById('applied-withdraw-btn').dataset.taskId=taskId;
+  pushAskRow('applied-push','apply',convId); // js/push-ask.js
   openOv('applied-modal');
   toast('🙋 Interest expressed!');tabDirty(); // new chat + "helping with" card
   loadJobs();

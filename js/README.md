@@ -13,6 +13,7 @@ Since 25 Nov 2026 the app's main code lives here, one file per feature, instead 
 - The theme is applied by a one-line script right after `<body>` (dark-mode users don't see a light flash while the files load). `js/theme.js` is the full theme code.
 
 - `people-picker.js` (25 Dec 2026): the full-screen contact picker for groups and teams (search, chosen people at the top). Used by `groups.js` and `teams.js`.
+- `push-ask.js` (31 Dec 2026): asks members to turn on notifications: a slim bar above the message box or the menu, or a row in the "Applied!" card and the "You're live" screen. Every time after asking about a job, posting one, contacting a helper, setting up or renewing a helper profile and a first reply, until push is on; other messages once a week. iPhone and Android browsers are pointed to the app.
 - `job-alerts.js` (30 Dec 2026): Job alerts on Profile. A push for new jobs in the categories the member picks, sent by the database. $1 a month through Stripe (Edge Functions `job-alerts-billing` and `job-alerts-webhook`).
 - `saved.js` (26 Dec 2026): Save for later and the Share card. Private list in Activity, bookmark on pins and in lists.
 - `share-card.js` (26 Dec 2026): sending a job, helper or Pro to a contact, group or team from the Share card, and the card in the chat.

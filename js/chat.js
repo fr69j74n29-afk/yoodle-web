@@ -49,6 +49,7 @@ async function openChat(taskId,title,otherName,posterId,otherId,otherRating,conv
   const otherEl=document.getElementById('chat-other');
   otherEl.innerHTML=`${esc(otherName)}${idvChip(otherId,true)}${esc(ratingStr)}<span style="font-size:11.5px;opacity:.5;margin-left:4px">›</span>`;
   openOv('chat-modal');
+  if(window.paChatOpen)paChatOpen(convId,otherName); // js/push-ask.js
   const seq=++_chatOpenSeq,cur=()=>seq===_chatOpenSeq&&activeChatTaskId===taskId&&activeChatDoerId===otherId; // still this chat? A slow answer must not land in another one
   document.getElementById('chat-messages').innerHTML=spin(); // not the previous chat's messages and buttons
   const actionsEl=document.getElementById('chat-actions');
@@ -243,44 +244,7 @@ function sendMessage(){
   inp.value='';
   csSend('job:'+convId,content,r=>sb.from('messages').insert({id:r.id,conversation_id:convId,task_id:taskId,sender_id:from,receiver_id:receiverId,body:content,...(reply?{reply_to:reply.id}:{})}),reply); // on screen at once (js/chat-send.js)
 }
-// After someone sends a message: ask them to turn on push (or, on iPhone Safari,
-// add to Home Screen) so they see the reply. At most once per 7 days per device.
-function _pushReady(){
-  if(isIos()&&!isInStandaloneMode())return false;
-  return window.Notification?.permission==='granted';
-}
-function maybeAskPushAfterSend(title){ // title: set by js/contacts.js and js/connect.js when two people connect
-  const iosBrowser=isIos()&&!isInStandaloneMode(); // always false in the app (it counts as installed)
-  try{
-    if(IS_NATIVE){if(npPermission()!=='default')return;}  // app: ask only if never asked (allowed, or Profile explains the fix)
-    else{
-      if(_pushReady())return;
-      if(!iosBrowser&&!window.Notification)return;            // browser can't do push at all
-      if(window.Notification?.permission==='denied')return;   // can't re-ask; Profile explains the fix
-    }
-    if(document.getElementById('push-ask'))return;
-    const k='yoodle_push_ask',last=+(localStorage.getItem(k)||0);
-    if(Date.now()-last<7*864e5)return;
-    localStorage.setItem(k,String(Date.now()));
-  }catch(e){return;}
-  const body=iosBrowser
-    ?'On iPhone, replies can only reach you when Yoodle is on your Home Screen. Tap <strong style="color:var(--text)">Share</strong>, then <strong style="color:var(--text)">Add to Home Screen</strong>, and open Yoodle from there.'
-    :`Turn on notifications so you don't miss ${title?'it':'their reply'}, even when Yoodle is closed.`;
-  const btns=iosBrowser
-    ?`<button id="pa-ok" style="flex:1;padding:12px;border:none;border-radius:var(--radius-sm);background:var(--btn-a);color:#fff;font-family:'Nunito',sans-serif;font-size:15px;font-weight:800;cursor:pointer">Got it</button>`
-    :`<button id="pa-no" style="flex:1;padding:12px;border:1.5px solid var(--border);border-radius:var(--radius-sm);background:transparent;color:var(--muted);font-family:'Nunito',sans-serif;font-size:15px;font-weight:800;cursor:pointer">Not now</button><button id="pa-ok" style="flex:1;padding:12px;border:none;border-radius:var(--radius-sm);background:var(--btn-a);color:#fff;font-family:'Nunito',sans-serif;font-size:15px;font-weight:800;cursor:pointer">Turn on</button>`;
-  const w=document.createElement('div');
-  w.id='push-ask';
-  w.style.cssText='position:fixed;inset:0;z-index:10050;background:rgba(0,0,0,.35);display:flex;align-items:flex-end;justify-content:center;padding:16px 16px calc(16px + var(--sab,0px))';
-  w.innerHTML=`<div style="width:100%;max-width:420px;background:var(--surface);color:var(--text);border-radius:var(--radius);padding:20px;box-shadow:0 10px 40px rgba(0,0,0,.25);font-family:'Nunito',sans-serif"><div style="font-size:28px;line-height:1;margin-bottom:8px">🔔</div><div style="font-size:18px;font-weight:800;margin-bottom:6px">${title||'Get notified when they reply'}</div><div style="font-size:14.5px;color:var(--muted);line-height:1.45;margin-bottom:16px">${body}</div><div style="display:flex;gap:10px">${btns}</div></div>`;
-  const close=()=>w.remove();
-  w.addEventListener('click',e=>{if(e.target===w)close();});
-  setTimeout(()=>{
-    document.body.appendChild(w);
-    w.querySelector('#pa-no')?.addEventListener('click',close);
-    w.querySelector('#pa-ok').addEventListener('click',()=>{close();if(!iosBrowser)requestNotifPermission();});
-  },700);
-}
+// Asking to turn on notifications after sending: js/push-ask.js
 
 async function claimFromChat(taskId){
   if(!sb||!me)return;

@@ -193,7 +193,8 @@ async function pmhSend(){
     if(error)return fail(/words/i.test(error.message)?'Your message contains words that aren\u2019t allowed on Yoodle.':'Your message didn\u2019t send. Please try again.');
   }catch(e){console.warn('[pro hire]',e);return fail('Couldn\u2019t send. Check your connection and try again.');}
   r.busy=false;if(PMH.to===r)PMH.to=null;if(here())closeOv('pmh-sheet');
-  toast(`✅ Message sent to ${r.first}. Their reply shows in Messages.`);tabDirty();
+  if(!pushAsk('contact','Message sent to '+r.first,r.conv))toast(`✅ Message sent to ${r.first}. Their reply shows in Messages.`); // js/push-ask.js
+  tabDirty();
 }
 
 // ── Day help ──
@@ -243,7 +244,8 @@ async function pmhPost(){
       :/suspend/i.test(m)?'Your account is suspended.':/Pro accounts/i.test(m)?'Only Pro accounts can post this.':'Couldn\u2019t post. Please try again.');}
     return;
   }
-  toast('🎉 Posted! It stays up until '+jobExpiryShort(d.until)+'.');_pmhDone(n);
+  _pmhDone(n);
+  if(!pushAsk('post',`Posted until ${jobExpiryShort(d.until)}`))toast('🎉 Posted! It stays up until '+jobExpiryShort(d.until)+'.'); // js/push-ask.js
 }
 function _pmhDone(n){tabDirty('myjobs');if(n===PMH.seq){closeOv('pmh-sheet');nav('myjobs');}}
 
