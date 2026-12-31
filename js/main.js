@@ -140,6 +140,6 @@ window.addEventListener('DOMContentLoaded', () => {
   });
   sb.auth.onAuthStateChange((_e,session)=>{
     if(session)_startApp(session);
-    else{me=null;_appStartedFor=null;if(window.dsSignedOut)dsSignedOut();_resetHomeState();/* last GPS + home-base state (js/location.js) */showAuthScreen();if(!(window.appGuestStart&&appGuestStart())&&window.guestPreviewInit)guestPreviewInit();}
+    else{me=null;if(window.ksNoSession)ksNoSession(_e);/* chats kept on this device (js/chat-store.js) */_appStartedFor=null;if(window.dsSignedOut)dsSignedOut();_resetHomeState();/* last GPS + home-base state (js/location.js) */showAuthScreen();if(!(window.appGuestStart&&appGuestStart())&&window.guestPreviewInit)guestPreviewInit();}
   });
 });
