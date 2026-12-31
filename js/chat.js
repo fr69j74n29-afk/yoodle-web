@@ -147,22 +147,20 @@ function chatMsgHtml(m){
 // The messages couldn't be loaded. A reload in the background leaves what's on screen, unless that's still the spinner: it may have
 // overtaken the first load, whose answer is then dropped. Also used by js/new-chats.js.
 function chatLoadFailed(el,quiet,key){
+  if(window.ceFailed)ceFailed(el);
   if(quiet&&!el.querySelector('.loading'))return;
   el.innerHTML=emptyState('😕','Could not load this chat','Check your connection and try again<br><button type="button" class="st-link" style="padding:12px;font-size:15px" onclick="loadChatMessages()">Try again</button>')+csHtml(key);
 }
 
 let _chatLoadSeq=0; // the newest load wins: a slower, older one must not draw over it
 async function loadChatMessages(quiet){
-  if(window.ncLoadHook&&ncLoadHook(quiet))return; // new chats read chat_messages (js/new-chats.js)
+  const nc=window.ncLoadHook&&ncLoadHook(quiet);if(nc)return nc; // new chats read chat_messages (js/new-chats.js)
   const el=document.getElementById('chat-messages');if(!quiet)el.innerHTML=spin();
   if(!sb||!me||!activeChatConvId)return;
   const pid=myProfileId||me.id;
   const conv=activeChatConvId,task=activeChatTaskId,load=++_chatLoadSeq;
 
-  let{data,error}=await sb.from('messages')
-    .select('id,body,sender_id,created_at,reply_to')
-    .eq('conversation_id',activeChatConvId)
-    .order('created_at',{ascending:true});
+  let{data,error}=await ceLoad('job:'+conv,'id,body,sender_id,created_at,reply_to'); // the newest 20 (js/chat-earlier.js)
   if(activeChatConvId!==conv||load!==_chatLoadSeq)return; // another chat was opened, or a newer load is on its way
   if(error){chatLoadFailed(el,quiet,'job:'+conv);return;}
   data=csMerge('job:'+conv,data||[]); // js/chat-send.js
@@ -170,14 +168,20 @@ async function loadChatMessages(quiet){
 
   if(window.mmLoad){await mmLoad(data);if(activeChatConvId!==conv||load!==_chatLoadSeq)return;} // quoted messages (js/message-menu.js)
   if(window.cpLoad){await cpLoad(data);if(activeChatConvId!==conv||load!==_chatLoadSeq)return;} // photos (js/chat-photos.js)
-  const end=!quiet||_csAtEnd(el)||[pid,me.id].includes(data[data.length-1].sender_id); // reading older messages: don't jump
-  el.innerHTML=safetyTipHtml()+data.map(chatMsgHtml).join('')+csHtml('job:'+conv);
+  const keep=ceKeep(el),end=!keep&&(!quiet||_csAtEnd(el)||[pid,me.id].includes(data[data.length-1].sender_id)); // reading older messages: don't jump
+  el.innerHTML=safetyTipHtml()+ceBtn()+data.map(chatMsgHtml).join('')+csHtml('job:'+conv);
   if(window.cpAfter)cpAfter(data);
   if(window.rxDecorate)rxDecorate(el); // 👍 👎 reactions (js/reactions.js)
   if(window.ctChatMsgs)ctChatMsgs(data); // Connect button needs both people to have written (js/contacts.js)
+  if(!(window.YOODI&&YOODI.active)&&!(window.SUPPORT&&SUPPORT.active))ceBoth(data,pid).then(both=>{ // a long chat: who wrote before what's shown (js/chat-earlier.js)
+    if(both===data||activeChatConvId!==conv||load!==_chatLoadSeq)return;
+    if(window.cpAfter)cpAfter(both);
+    if(window.ctChatMsgs)ctChatMsgs(both);
+  });
   if(end)el.scrollTop=el.scrollHeight;
   if(window.yoodiAfterRender)yoodiAfterRender(data); // Yoodi chat: intro + "thinking" (js/yoodi.js)
   if(window.supportAfterRender)supportAfterRender(data); // Contact support: intro (js/support-chat.js)
+  if(keep)keep(); // after "Show earlier messages"
 
   // lock input if task is completed
   const{data:taskStatus}=await sb.from('tasks').select('status').eq('id',task).single();

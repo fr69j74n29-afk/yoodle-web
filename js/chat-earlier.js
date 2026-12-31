@@ -1,0 +1,88 @@
+// Chats open with the newest 20 messages; "Show earlier messages" on top adds 20 more (Roman, 31 Dec 2026).
+//
+// How it fits in:
+//  * Every chat in the chat screen: job, Contact support, Yoodle team and Yoodi chats (js/chat.js, table messages), and private chats,
+//    groups and teams (js/new-chats.js, table chat_messages).
+//  * CE.from is the time of the oldest message shown. The first load asks for the newest 20; every reload after that for everything
+//    since CE.from, so nothing disappears from the top while a chat is open. Opening the chat again starts with 20.
+//  * One more than 20 is asked for, to know whether there are earlier ones.
+//  * The Photo and Connect buttons need to know if both people have written. ceBoth() looks that up when there are earlier ones.
+// Classic script, same global scope as the other js/ files. Prefix ce. A chat is named 'job:<conversation id>' or 'chat:<chat id>'.
+
+var CE_N=20;
+var CE={key:null,from:null,more:false,first:null,keep:null,busy:false};
+
+(function(){
+  const s=document.createElement('style');
+  s.textContent=`.ce-more{display:block;min-height:44px;margin:0 auto 10px;padding:0 18px;border:1.5px solid var(--border);border-radius:100px;background:var(--surface);color:var(--lime);font:800 14px 'Nunito',sans-serif;cursor:pointer}
+.ce-more:disabled{opacity:.6}`;
+  document.head.appendChild(s);
+})();
+
+// A chat is left or another one opens: js/message-menu.js mmLeave()
+function ceReset(){CE={key:null,from:null,more:false,first:null,keep:null,busy:false};}
+function _ceTable(key){return key.startsWith('chat:')?['chat_messages','chat_id',key.slice(5)]:['messages','conversation_id',key.slice(4)];}
+
+// The messages to show, oldest first: {data,error}
+async function ceLoad(key,cols){
+  if(CE.key!==key){ceReset();CE.key=key;}
+  const box=CE,from=box.from,[t,col,id]=_ceTable(key);
+  let q=sb.from(t).select(cols).eq(col,id);
+  if(from)q=q.gte('created_at',from);
+  q=q.order('created_at',{ascending:false});
+  const{data,error}=await(from?q:q.limit(CE_N+1));
+  if(error)return{data:null,error};
+  let rows=data||[];
+  if(!from){
+    const more=rows.length>CE_N;rows=rows.slice(0,CE_N);
+    if(rows.length&&!box.from){box.from=rows[rows.length-1].created_at;box.more=more;}
+  }
+  return{data:rows.slice().reverse(),error:null};
+}
+function ceBtn(){return CE.more?'<button type="button" class="ce-more" onclick="ceMore()">Show earlier messages</button>':'';}
+
+// 20 more; or, with to, everything back to that time (a tap on a quoted message). True when they're on screen.
+async function ceMore(to){
+  const box=CE,key=box.key;if(!key||!box.more||box.busy)return false;
+  const[t,col,id]=_ceTable(key),el=document.getElementById('chat-messages'),b=el.querySelector('.ce-more');
+  box.busy=true;if(b){b.disabled=true;b.textContent='Loading…';}
+  let r,older=null;
+  try{
+    const q=()=>sb.from(t).select('id,created_at').eq(col,id);
+    if(to)[r,older]=await Promise.all([q().lt('created_at',box.from).gte('created_at',to).order('created_at',{ascending:false}),q().lt('created_at',to).order('created_at',{ascending:false}).limit(1)]);
+    else r=await q().lt('created_at',box.from).order('created_at',{ascending:false}).limit(CE_N+1);
+  }catch(e){r={error:e};}
+  if(CE!==box)return false; // another chat meanwhile
+  box.busy=false;
+  if(r.error||older?.error){if(b){b.disabled=false;b.textContent='Show earlier messages';}toast('Check your connection and try again');return false;}
+  const all=r.data||[],rows=to?all:all.slice(0,CE_N);
+  box.more=to?!!older.data?.length:all.length>CE_N;
+  if(rows.length)box.from=rows[rows.length-1].created_at;
+  if(window.CS)CS.seen[key]=new Set([...(CS.seen[key]||[]),...rows.map(m=>m.id)]); // old ones, not the copy of a message on its way (js/chat-send.js)
+  box.keep=el.scrollHeight-el.scrollTop;el._end=false; // what they're looking at stays where it is
+  await loadChatMessages(true);
+  return CE===box&&box.keep===null; // still set: a newer load is on its way and uses it
+}
+// js/chat.js chatLoadFailed(): the button can be tapped again
+function ceFailed(el){
+  CE.keep=null;
+  const b=el.querySelector('.ce-more');if(b&&b.disabled){b.disabled=false;b.textContent='Show earlier messages';toast('Check your connection and try again');}
+}
+// js/chat.js and js/new-chats.js, before drawing: a function to call after it, or null when nothing earlier was asked for
+function ceKeep(el){
+  if(CE.keep===null)return null;
+  const rest=CE.keep;CE.keep=null;
+  return()=>{el._end=false;el.scrollTop=el.scrollHeight-rest;};
+}
+// msgs, plus the first and the newest message each of the two wrote, when there are earlier ones: whether both have written, and on two different
+// days or not, is what the Photo and Connect buttons in job chats go by. Asked once each time a chat is opened.
+async function ceBoth(msgs,pid){
+  const box=CE;if(!box.more&&!box.first)return msgs;
+  if(!box.first){
+    const[t,col,id]=_ceTable(box.key),q=()=>sb.from(t).select('id,body,sender_id,created_at').eq(col,id);
+    const one=(x,up)=>x.order('created_at',{ascending:up}).limit(1);
+    try{const r=await Promise.all([true,false].flatMap(up=>[one(q().eq('sender_id',pid),up),one(q().neq('sender_id',pid),up)]));if(!r.some(x=>x.error))box.first=r.flatMap(x=>x.data||[]);}catch(e){}
+  }
+  const ids=new Set(msgs.map(m=>m.id));
+  return[...(box.first||[]).filter(m=>!ids.has(m.id)&&ids.add(m.id)),...msgs];
+}

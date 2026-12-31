@@ -88,9 +88,13 @@ function mmQuoteHtml(q,isMe){
   return `<button type="button" class="mm-q${isMe?' me':''}" data-q="${esc(q.id)}" onclick="mmGo(this.dataset.q)">${q.who?`<b>${esc(q.who)}</b>`:''}<span>${esc(q.text)}</span></button>`;
 }
 function _mmRow(id){return id?document.querySelector(`#chat-messages [data-mid="${CSS.escape(id)}"]`):null;}
-function mmGo(id){ // tap on a quote: to the message it answers, if it's in the chat
-  const row=_mmRow(id);if(!row)return;
-  row.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
+async function mmGo(id){ // tap on a quote: to the message it answers, also when it's among the earlier ones
+  let row=_mmRow(id);const m=MM.msgs[id];
+  const far=!row;
+  if(far&&m&&await ceMore(m.created_at))row=_mmRow(id);
+  if(!row)return;
+  if(far)document.getElementById('chat-messages')._end=false; // js/chat-send.js: don't go back to the newest message
+  row.scrollIntoView({block:'center',behavior:far||matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
   row.classList.remove('mm-flash');void row.offsetWidth;row.classList.add('mm-flash');
   setTimeout(()=>row.classList.remove('mm-flash'),1300);
 }
@@ -107,7 +111,7 @@ function mmReplyClear(){MM.reply=null;document.getElementById('mm-bar')?.remove(
 // Sending: what this message answers, or null. js/chat.js sendMessage(), js/new-chats.js ncSend()
 function mmTake(){const r=MM.reply;mmReplyClear();return r&&r.key===_csKey()?{id:r.id,who:r.who,text:r.text}:null;}
 // Another chat opens, or this one closes: where cpLeave() is called too
-function mmLeave(){rxStop();mmClose();mmReplyClear();MM.msgs={};MM.gone=new Set();}
+function mmLeave(){rxStop();if(window.ceReset)ceReset();mmClose();mmReplyClear();MM.msgs={};MM.gone=new Set();}
 
 // ---------- the menu ----------
 function mmOpen(row,byKey){
