@@ -12,9 +12,9 @@
     "android": "https://play.google.com/store/apps/details?id=ca.yoodle.app"
   },
   "bundle": {
-    "version": "1.2.12",
-    "url": "https://github.com/fr69j74n29-afk/yoodle-web/releases/download/bundle-1.2.12/bundle.zip",
-    "checksum": "99ca72e6e172095e78db291fd8dfd7ea62e0f1e4db0f51c55f3e6a7aac2d8c55",
+    "version": "1.2.13",
+    "url": "https://github.com/fr69j74n29-afk/yoodle-web/releases/download/bundle-1.2.13/bundle.zip",
+    "checksum": "be2656f8b7aa53ac382a78909cc58b00985a77938da50029fb3562ff5e6c599d",
     "min_native": "1.2"
   }
 }
