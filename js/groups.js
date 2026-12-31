@@ -198,6 +198,7 @@ function grGone(){
 }
 // I'm out of this group, or it's gone: away from the screen and the lists
 function grDrop(id){
+  if(window.ksDrop)ksDrop('chat:'+id); // js/chat-store.js
   if(GR.set===id){GR.set=null;GR.info=null;}
   if(ncChatId()===id){ncOnClose();closeOv('chat-modal');}
   NC.rows=NC.rows.filter(c=>c.chat_id!==id);

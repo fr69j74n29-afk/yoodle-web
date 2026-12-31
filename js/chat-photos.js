@@ -167,14 +167,18 @@ function cpAfter(msgs){
   const io=CP.io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){io.unobserve(e.target);_cpFill(e.target);}}),{root:el,rootMargin:'400px'});
   todo.forEach(b=>io.observe(b));
 }
-function _cpForget(path){if(CP.urls[path]){URL.revokeObjectURL(CP.urls[path]);delete CP.urls[path];}} // the downloaded picture
+function _cpForget(path){if(window.ksPhotoDrop)ksPhotoDrop(path);if(CP.urls[path]){URL.revokeObjectURL(CP.urls[path]);delete CP.urls[path];}} // the downloaded picture
 async function _cpFill(b){
   const p=CP.rows[b.dataset.cp],who=CP.owner;if(!p)return;
   b.textContent='';
   if(!CP.urls[p.path]){
-    let r;try{r=await sb.storage.from(CP_BUCKET).download(p.path);}catch(e){r={error:e};}
+    const t=_cpThread(),chat=window.ksPhoto&&t?.kind==='chat'?t.id:null; // private chats, groups and teams: kept on this device (js/chat-store.js)
+    let r=null;
+    if(chat){const kept=await ksPhoto(p.path);if(kept)r={data:kept,kept:true};}
+    if(!r)try{r=await sb.storage.from(CP_BUCKET).download(p.path);}catch(e){r={error:e};}
     if(CP.owner!==who)return;
     if(r.error||!r.data){if(b.isConnected)b.textContent='Tap to load the photo';return;}
+    if(chat&&!r.kept&&_cpThread()?.id===chat)ksPhotoPut(p.path,chat,r.data,b.dataset.at);
     if(!CP.urls[p.path])CP.urls[p.path]=URL.createObjectURL(new Blob([r.data],{type:'image/jpeg'})); // always as a picture, whatever the file says it is
   }
   if(b.isConnected&&!b.querySelector('img')){const i=new Image();i.alt='';i.src=CP.urls[p.path];b.replaceChildren(i);}
@@ -299,6 +303,7 @@ async function cpSend(){
   if(seq!==CP.seq){tabDirty('messages');if(r.error)toast('❌ Your photo wasn\'t sent');return;} // they left the chat
   CP.busy=false;
   if(r.error){note.textContent='Not sent. Tap ↑ to try again.';if(!inp.value)inp.value=cap;toast('❌ '+(r.error.message||'Check your connection and try again'));return;}
+  if(d.t.kind==='chat'&&window.ksPhotoPut)ksPhotoPut(d.path,d.t.id,d.blob);
   if(!CP.urls[d.path]){CP.urls[d.path]=d.url;d.url='';} // shown at once, without downloading it again
   cpClear();
   tabDirty('messages');

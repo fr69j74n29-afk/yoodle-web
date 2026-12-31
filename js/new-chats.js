@@ -39,6 +39,7 @@ function ncInit(){
     tabDirty('messages');refreshUnreadCount(); // the list may have loaded before the answer came
     if(document.getElementById('app-messages')?.classList.contains('active'))loadMessages();
   },()=>{});
+  if(window.ksTidy)ksTidy(); // chats kept on this device, also with the new chats off (js/chat-store.js)
 }
 // Signed out (js/session.js closeAllMemberOverlays): forget everything of this account
 function ncReset(){
@@ -166,37 +167,47 @@ async function ncLoad(quiet,at){
   const el=document.getElementById('chat-messages');
   if(!quiet)el.innerHTML=spin();
   const g=NC.chat.kind==='group';
+  // Kept on this device (js/chat-store.js): shown while the server is asked
+  let drawn=false,answered=false;
+  const kept=window.ksGet&&ksKey()?ksGet('chat:'+id):null,now=()=>ncChatId()===id&&seq===_ncLoadSeq;
+  const show=s=>{if(s&&!drawn&&!answered&&now()&&(!quiet||el.querySelector('.loading')))try{ksDraw(el,s);drawn=true;}catch(e){console.warn('kept chat',e);}};
+  if(kept)kept.then(show); // a second load right after opening (quiet) too, while there's only the spinner
   const[{data,error},plans,info,jobs]=await Promise.all([
     ceLoad('chat:'+id,'id,kind,body,sender_id,created_at,reply_to'), // the newest 20 (js/chat-earlier.js)
     window.pnLoad&&!g?pnLoad(id):null, // Handshake plans (js/plans.js)
     g?grInfo(id):null, // who is in the group (js/groups.js)
     g&&window.gjLoad?gjLoad(id):null]); // jobs shared with it (js/group-jobs.js)
-  if(ncChatId()!==id||seq!==_ncLoadSeq)return false; // another chat was opened, or a newer load is on its way
-  if(error){chatLoadFailed(el,quiet,'chat:'+id);return false;} // js/chat.js
+  if(error&&kept)show(await kept); // no signal: that answer comes faster than the kept messages
+  answered=true;
+  if(!now())return false; // another chat was opened, or a newer load is on its way
+  if(error){if(drawn||el.querySelector('.ks-kept'))ksOffline(el);else chatLoadFailed(el,quiet,'chat:'+id);return false;} // js/chat.js
+  const all=window.ksJoin?await ksJoin(kept,data||[]):data||[];if(!now())return false;
   if(at)NC.chat.last_at=at;
   const pid=_ncPid();
-  const msgs=csMerge('chat:'+id,data||[]),wait=()=>csHtml('chat:'+id); // js/chat-send.js: just arrived, and mine on their way
+  const msgs=csMerge('chat:'+id,all),wait=()=>csHtml('chat:'+id); // js/chat-send.js: just arrived, and mine on their way
   if(window.mmLoad){await mmLoad(msgs);if(ncChatId()!==id||seq!==_ncLoadSeq)return false;} // quoted messages (js/message-menu.js)
   if(window.cpLoad){await cpLoad(msgs);if(ncChatId()!==id||seq!==_ncLoadSeq)return false;} // photos (js/chat-photos.js)
   if(g){
     if(!await grSet(id,info,msgs)||seq!==_ncLoadSeq)return false;
     if(window.gjSet)gjSet(jobs);
-    const keep=ceKeep(el),end=!keep&&(!quiet||_csAtEnd(el)||msgs[msgs.length-1]?.sender_id===pid); // reading older messages: don't jump
+    const keep=ceKeep(el),end=!keep&&(!quiet&&!drawn||_csAtEnd(el)||quiet&&msgs[msgs.length-1]?.sender_id===pid); // reading older messages: don't jump
     const rest=window.gjRest?gjRest(msgs):''; // open jobs whose message isn't shown: with the earlier messages, if there are any
     el.innerHTML=safetyTipHtml()+ceBtn()+(CE.more?rest:'')+(msgs.length?msgs.map((m,i)=>ncMsgHtml(m,m.sender_id===pid,grFrom(m,msgs[i-1],m.sender_id===pid))).join('')+(CE.more?'':rest):wait()?'':grEmpty())+wait();
     if(keep)keep();else if(end)el.scrollTop=el.scrollHeight;
     if(window.cpAfter)cpAfter(msgs);
     if(window.rxDecorate)rxDecorate(el); // 👍 👎 and the message menu (js/reactions.js)
     if(window.shAfter)shAfter();
+    if(window.ksSave)ksSave('chat:'+id,msgs);
     return true;
   }
   if(window.pnSet)pnSet(plans);
-  const plan=window.pnRest?pnRest(msgs):'',rest=(CE.more?'':plan)+wait(),keep=ceKeep(el),end=!keep&&(!quiet||_csAtEnd(el)||msgs[msgs.length-1]?.sender_id===pid);
+  const plan=window.pnRest?pnRest(msgs):'',rest=(CE.more?'':plan)+wait(),keep=ceKeep(el),end=!keep&&(!quiet&&!drawn||_csAtEnd(el)||quiet&&msgs[msgs.length-1]?.sender_id===pid);
   el.innerHTML=safetyTipHtml()+ceBtn()+(CE.more?plan:'')+(msgs.length||rest?msgs.map(m=>ncMsgHtml(m,m.sender_id===pid)).join('')+rest:emptyState('💬','Start the conversation','Send a message below'));
   if(keep)keep();else if(end)el.scrollTop=el.scrollHeight;
   if(window.cpAfter)cpAfter(msgs);
   if(window.rxDecorate)rxDecorate(el);
   if(window.shAfter)shAfter();
+  if(window.ksSave)ksSave('chat:'+id,msgs);
   return true;
 }
 function ncMsgHtml(m,isMe,from){ // from: who wrote it, in a group
@@ -228,6 +239,7 @@ async function ncDelete(id){
   if(!id||!sb||!me)return;
   const{error}=await sb.rpc('chat_clear',{p_chat:id});
   if(error)return toast('❌ '+error.message);
+  if(window.ksDrop)ksDrop('chat:'+id);
   if(ncChatId()===id){ncOnClose();closeOv('chat-modal');}
   NC.rows=NC.rows.filter(c=>c.chat_id!==id);
   toast('Chat deleted');
