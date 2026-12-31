@@ -6,6 +6,13 @@
 //                     without (plugins, permissions), or a database change old code would break on. Web-only changes
 //                     never need it: live updates (2.) deliver them.
 //    below "latest" → a "New version available" banner the user can close (once per "latest" version).
+//                     "latest_ios" / "latest_android" (30 Dec 2026): the version each store really has; used instead of "latest".
+//                     Apps from before that only read "latest": keep it at the LOWER of the two, or phones on the other store
+//                     are told about an update that isn't there (Android, 28-30 Dec 2026).
+//                     "min_ios" / "min_android" (31 Dec 2026, Roman): the same for "min". Never forced to a version that phone's own
+//                     store doesn't have: a minimum above latest_ios / latest_android (or with no latest at all) is ignored.
+//                     So raise latest_<store> only once that version can really be downloaded there.
+//                     Text for Android: "message_android" ("message" names the App Store).
 //    "store": { "ios": "https://apps.apple.com/app/id…", "android": "…" } is where the button goes. Set it before raising min.
 //    A "min" above "latest" is treated as a typo and ignored, so one wrong digit can't lock everyone out.
 //    below "min_build" (iOS, before launch: 2 Dec 2026) → the same full screen, but for TestFlight builds: every
@@ -20,6 +27,9 @@
 //    verifies the sha256 checksum) → next(): the phone switches to it the next time the app goes to the background.
 //    The new bundle must call notifyAppReady() (below) within 10 s or the plugin rolls back to the previous one; that
 //    version is then remembered as failed and not downloaded again.
+//    While an update waits, a "Yoodle has been updated" bar offers Refresh = switch now (30 Dec 2026, Rhea). Never by itself, and
+//    not while the member is in the middle of something (auBusy). Not now = the bar goes, and the update starts as it always
+//    did: when the app goes to the background, so the next time it's opened.
 //    Rollback for everyone: point app-version.json back at an older bundle; phones switch to whatever the file names.
 //    One bundle per app version (5 Dec 2026): "bundles": { "1.0": {…}, "1.1": {…} } (key = app version major.minor).
 //    A phone uses the entry for its own app version, else "bundle". Without this, the first native change after launch
@@ -31,7 +41,7 @@
 // else it does nothing, so App Store users have no hidden way to load other code (App Review guideline 2.3.1).
 // Switching back to normal updates always works.
 // Plain script (the site has no bundler), so plugins come from window.Capacitor.Plugins, not imports.
-var AU = { on: false, plugin: null, busy: false, lastCheck: 0, blocked: false, testflight: false, taps: 0, tapTimer: null };
+var AU = { on: false, plugin: null, busy: false, lastCheck: 0, blocked: false, testflight: false, taps: 0, tapTimer: null, ready: null, readyTimer: null, readyClosed: '' };
 var AU_EVERY_MS = 10 * 60 * 1000; // resume checks: at most every 10 minutes (Supabase isn't involved, but keep it light)
 
 (function () {
@@ -179,15 +189,16 @@ function auPickBundle(m, native) {
 async function auLiveUpdate(U, b, cur, native) {
   // "bundle": null (Roll back to "none"), or an update older than the installed app (Roll back to 1.0.x on app 1.1):
   // go back to the code built into the app. Without this a phone already on a bad update would keep it.
-  if (b === null || (b && b.version && auCmp(b.version, native) < 0)) return auUseBuiltIn(U, cur);
+  if (b === null || (b && b.version && auCmp(b.version, native) < 0)) { auReady(null); return auUseBuiltIn(U, cur); }
   if (!b || !b.version || !b.url) return; // nothing readable in the file: keep the bundle that's running
   if (b.min_native && auCmp(native, b.min_native) < 0) return; // made for a newer app build: this phone needs the store update first
   // Bundles are numbered <app major.minor>.<run>. One below the installed app version (e.g. 1.0.57 on app 1.1) is older
   // than the code built into this app, so it's never installed (same rule as Capgo's "no bundles below native"; above).
+  if (AU.ready && AU.ready.version !== b.version) auReady(null); // the file names another update now
   if (cur.bundle && cur.bundle.version === b.version) return; // already running it
   if (auFailed().indexOf(b.version) >= 0) return; // rolled back on this phone before
   var next = U.getNextBundle ? await U.getNextBundle() : null;
-  if (next && next.version === b.version) return; // already downloaded, waiting for the app to go to the background
+  if (next && next.version === b.version) return auReady(next); // already downloaded, waiting for the app to go to the background
   // Downloaded before (e.g. going back to an older bundle)? Reuse it instead of downloading again.
   var have = ((await U.list()).bundles || []).filter(function (x) { return x.version === b.version && x.status !== 'error' && x.status !== 'deleted' && x.status !== 'deleting' && x.status !== 'downloading'; })[0];
   if (!have) {
@@ -197,6 +208,7 @@ async function auLiveUpdate(U, b, cur, native) {
     have = await U.download(opts);
   }
   await U.next({ id: have.id });
+  auReady({ id: have.id, version: b.version });
   console.info('Live update ' + b.version + ' (' + auChannel() + ') ready; it starts the next time the app goes to the background');
 }
 
@@ -210,10 +222,71 @@ async function auUseBuiltIn(U, cur) {
   console.info('Live update removed (' + auChannel() + '): the built-in version starts the next time the app goes to the background');
 }
 
+// ---- "Yoodle has been updated" bar: switch to the waiting live update now instead of when the app goes to the background ----
+// Switching starts the page again, so the bar only shows (and Refresh only works) while nothing can be lost.
+var AU_CALM = ['app-map', 'app-list', 'app-myjobs', 'app-messages', 'app-contacts'];
+var AU_DRAFTS = ['p-title', 'p-desc', 'fb-text', 'contact-msg']; // text stays in these after leaving their screen
+function auBusy() {
+  if (typeof me === 'undefined' || !me || AU.blocked) return true; // signed out: maybe in the middle of signing in
+  var view = document.querySelector('.app-view.active');
+  if (!view || AU_CALM.indexOf(view.id) < 0 || document.querySelector(NB_SHEETS)) return true;
+  var f = document.activeElement;
+  if (f && /^(INPUT|TEXTAREA|SELECT)$/.test(f.tagName)) return true;
+  if (AU_DRAFTS.some(function (id) { var el = document.getElementById(id); return el && String(el.value || '').trim(); })) return true;
+  if (document.getElementById('pm-setup')) return true; // Pro set-up form, closed but filled in (js/pro-setup.js)
+  if (typeof CP !== 'undefined' && CP && CP.busy) return true; // photo being sent (js/chat-photos.js)
+  if (typeof CS !== 'undefined' && CS && CS.rows && CS.rows.length) return true; // message not sent yet (js/chat-send.js)
+  if (typeof _iapBusy !== 'undefined' && _iapBusy) return true; // paying for the ID check (js/id-verification.js)
+  // Anything else on top of the screen: a prompt, a full-screen photo, a menu
+  var top = document.elementFromPoint(window.innerWidth / 2, window.innerHeight / 2);
+  return !(top && view.contains(top));
+}
+// b: the downloaded update { id, version }, or null: nothing is waiting any more
+function auReady(b) {
+  AU.ready = b && b.id ? { id: b.id, version: b.version } : null;
+  if (AU.ready && !AU.readyTimer) AU.readyTimer = setInterval(auReadyBar, 2000);
+  if (!AU.ready && AU.readyTimer) { clearInterval(AU.readyTimer); AU.readyTimer = null; }
+  auReadyBar();
+}
+function auReadyBar() {
+  var el = document.getElementById('au-ready');
+  if (el && el.dataset.going) return; // Refresh was tapped
+  // One bar at a time: the store banner has the same place. The update still starts when the app goes to the background.
+  if (!AU.ready || AU.readyClosed === AU.ready.version || document.getElementById('au-banner') || auBusy()) { if (el) el.remove(); return; }
+  if (el) return;
+  document.body.appendChild(auBar('au-ready', 'Yoodle has been updated.', 'Refresh', 'auRefresh()', 'auReadyClose()', 'Not now'));
+}
+// Not now: next() already queued the update, so there's nothing to undo. Not offered again until a newer one is ready.
+function auReadyClose() {
+  AU.readyClosed = AU.ready ? AU.ready.version : '';
+  auReadyBar();
+}
+async function auRefresh() {
+  var el = document.getElementById('au-ready'), b = AU.ready;
+  if (!el || !b || !AU.plugin || el.dataset.going) return;
+  if (auBusy()) { el.remove(); return; }
+  el.dataset.going = '1';
+  var btn = el.querySelector('.au-go'), later = el.querySelector('.au-close');
+  btn.disabled = true; btn.textContent = 'Refreshing…'; later.style.display = 'none';
+  var failed = function (e) {
+    if (e) console.warn('Live update: could not switch now', e);
+    if (!el.isConnected) return;
+    el.remove(); AU.readyClosed = b.version;
+    if (typeof toast === 'function') toast('Yoodle will update when you leave the app');
+  };
+  setTimeout(failed, 12000); // the page is gone long before this if it worked
+  // set() starts the page again from the new update and never answers; the 10-second roll-back works as for next()
+  try { await AU.plugin.set({ id: b.id }); } catch (e) { failed(e); }
+}
+
 // ---- App version check: "Update required" screen and "New version available" banner ----
+function auIsAndroid() { return !!(window.Capacitor.getPlatform && window.Capacitor.getPlatform() === 'android'); }
+// "min" / "latest" for this phone's store, else the shared one
+function auForStore(m, key) { return m && (m[key + (auIsAndroid() ? '_android' : '_ios')] || m[key]); }
 function auVersionGate(m, native, build) {
-  var min = m && m.min, latest = m && m.latest;
-  if (min && latest && auCmp(min, latest) > 0) { console.warn('app-version.json: min ' + min + ' is above latest ' + latest + ', ignored'); min = ''; }
+  var min = auForStore(m, 'min'), latest = auForStore(m, 'latest');
+  // Never "Update required" for a version this phone's store doesn't have
+  if (min && (!latest || auCmp(min, latest) > 0)) { console.warn('app-version.json: min ' + min + ' is above latest ' + (latest || '(none)') + ', ignored'); min = ''; }
   var block = !!(min && auCmp(native, min) < 0);
   // TestFlight builds (iOS only): an older build than min_build, and not already sent to the store by min
   var ios = !(window.Capacitor.getPlatform && window.Capacitor.getPlatform() === 'android');
@@ -260,26 +333,32 @@ function auShowRequired(m) {
     '<div style="font-size:15.5px;line-height:1.55;color:var(--text2);max-width:340px;margin-bottom:26px">' +
       auEsc(AU.testflight
         ? ((m && m.testflight_message) || 'A newer test version of Yoodle is ready. Open TestFlight and tap Update next to Yoodle.')
-        : ((m && m.message) || 'This version of Yoodle is no longer supported. Please update the app to keep using it.')) + '</div>' +
+        : ((m && (auIsAndroid() ? m.message_android : m.message)) || 'This version of Yoodle is no longer supported. Please update the app to keep using it.')) + '</div>' +
     '<button class="btn-primary" style="max-width:340px" onclick="auOpenStore()">' + (AU.testflight ? 'Open TestFlight' : 'Update Yoodle') + '</button>';
+}
+// The bar at the top: one line, one button, and × or the words in "later" to close it. Fixed texts only (not escaped).
+function auBar(id, text, label, go, close, later) {
+  var el = document.createElement('div');
+  el.id = id;
+  el.setAttribute('role', 'status');
+  el.style.cssText = 'position:fixed;left:10px;right:10px;top:calc(var(--sat,0px) + 8px);z-index:1900;display:flex;align-items:center;gap:10px;padding:10px 10px 10px 14px;border-radius:14px;background:var(--surface);color:var(--text);border:1px solid var(--border);box-shadow:0 6px 24px rgba(0,0,0,.18);font-family:\'Nunito\',sans-serif;font-size:14px;font-weight:600';
+  var goBtn = '<button class="au-go" onclick="' + go + '" style="flex:none;border:0;border-radius:10px;padding:8px 12px;background:var(--text);color:var(--bg);font:inherit;font-weight:700">' + label + '</button>';
+  var closeBtn = '<button class="au-close" onclick="' + close + '"' + (later
+    ? ' style="flex:none;border:0;background:none;color:var(--muted);font:inherit;font-weight:700;white-space:nowrap;min-height:40px;padding:8px 6px">' + later
+    : ' aria-label="Close" style="border:0;background:none;color:var(--muted);font-size:20px;line-height:1;padding:4px 6px">×') + '</button>';
+  el.innerHTML = '<span style="flex:1;line-height:1.35">' + text + '</span>' + (later ? closeBtn + goBtn : goBtn + closeBtn);
+  return el;
 }
 function auShowBanner(m) {
   AU.manifest = m;
   if (document.getElementById('au-banner')) return;
-  var el = document.createElement('div');
-  el.id = 'au-banner';
-  el.setAttribute('role', 'status');
-  el.style.cssText = 'position:fixed;left:10px;right:10px;top:calc(var(--sat,0px) + 8px);z-index:1900;display:flex;align-items:center;gap:10px;padding:10px 10px 10px 14px;border-radius:14px;background:var(--surface);color:var(--text);border:1px solid var(--border);box-shadow:0 6px 24px rgba(0,0,0,.18);font-family:\'Nunito\',sans-serif;font-size:14px;font-weight:600';
-  el.innerHTML =
-    '<span style="flex:1;line-height:1.35">A new version of Yoodle is available.</span>' +
-    '<button onclick="auOpenStore()" style="border:0;border-radius:10px;padding:8px 12px;background:var(--text);color:var(--bg);font:inherit;font-weight:700">Update</button>' +
-    '<button onclick="auCloseBanner()" aria-label="Close" style="border:0;background:none;color:var(--muted);font-size:20px;line-height:1;padding:4px 6px">×</button>';
-  document.body.appendChild(el);
+  document.body.appendChild(auBar('au-banner', 'A new version of Yoodle is available.', 'Update', 'auOpenStore()', 'auCloseBanner()'));
+  auReadyBar(); // same place on the screen: the Refresh bar goes at once
 }
 function auCloseBanner() {
   var el = document.getElementById('au-banner');
   if (el) el.remove();
-  try { if (AU.manifest && AU.manifest.latest) localStorage.setItem('yoodle_update_banner_closed', AU.manifest.latest); } catch (e) {}
+  try { var v = auForStore(AU.manifest, 'latest'); if (v) localStorage.setItem('yoodle_update_banner_closed', v); } catch (e) {}
 }
 
 // "App version 1.0 · update 1.0.57" at the bottom of Settings (app only). Handy for support; 7 taps switch the update channel.
