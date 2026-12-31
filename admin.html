@@ -1553,7 +1553,7 @@ async function loadStats() {
 
     // Registered users = active accounts (total − suspended); detail line shows both
     animateNumber('stat-users', s.users - s.suspended);
-    put('stat-users-detail', `${s.users} ttl · ${s.suspended} susp · ${s.id_verified} ID · ${s.ios} iOS`);
+    put('stat-users-detail', `${s.users} ttl · ${s.suspended} susp · ${s.id_verified} ID · ${s.ios} iOS` + (s.android == null ? '' : ` · ${s.android} Android`));
 
     animateNumber('stat-helpers', s.helpers);
     put('stat-helpers-detail', `⚡ ${s.ready_today} ready now · 🛠 ${s.services} offer services`);
