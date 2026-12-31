@@ -3,7 +3,8 @@
 //
 // How it fits in:
 //  * Same inbox and same chat screen as the other new chats (js/new-chats.js); this file adds what only groups have.
-//    Contacts gets a "Create group" button and a list of my groups, Messages shows invitations above the list, and the people sheet opens from "4 people" in the chat.
+//    Contacts gets a "Create group" button and a list of my groups, Messages shows invitations above the list, and the people sheet (settings) opens from "4 people" in the chat,
+//    or from Contacts without the chat (grManage).
 //  * The database makes every decision (group_create, group_add, group_respond, group_remove, chat_leave, group_info,
 //    my_group_invites): everyone accepts before they join and sees messages only from then on; only the organizer adds and
 //    removes people; if they leave, the one who has been in longest takes over. Anyone in the group can change its name
@@ -14,7 +15,7 @@
 //  * Sharing a job with a group: js/group-jobs.js. Teams (public groups): js/teams.js. Not here yet: plans inside a group.
 // Classic script, same global scope as the other js/ files. Others call it through guarded hooks (if(window.grX)…). Prefix gr.
 
-var GR={invites:[],info:null,names:{},wrote:[],busy:false,seq:0};
+var GR={invites:[],info:null,set:null,names:{},wrote:[],busy:false,seq:0};
 var GR_MAX=10;
 // Two icons (Roman, 26 Dec 2026): people = a team, also on the leader's pin; people and a lock = a private group
 var GR_ICON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c0-3.900 2.900-6 6.500-6s6.500 2.100 6.500 6"/><path d="M16 4.800a3.500 3.500 0 0 1 0 6.400M18 14.500c2.200.8 3.500 2.700 3.500 5.500"/></svg>';
@@ -40,6 +41,8 @@ var GR_LOCK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-w
 
 function _grOn(){return !!(window.NC&&NC.on&&sb&&me);}
 function grActive(){return !!(window.ncActive&&ncActive()&&NC.chat.kind==='group');}
+// The group the people sheet is about: opened from Contacts (GR.set, no chat behind it), or the chat on screen
+function _grCur(){return GR.set||(grActive()?ncChatId():null);}
 function grIcon(size,team){return `<span class="gr-ic" style="width:${size};height:${size}">${team?GR_ICON:GR_LOCK}</span>`;}
 function _grIsTeam(id){return !!(window.tmIs&&tmIs(id));}
 function _grCount(n){return n===1?'1 person':n+' people';}
@@ -109,10 +112,12 @@ async function grOpenFromLink(id){
 
 // ---------- make a group, add people ----------
 function grNewBtn(){return `<button type="button" class="ct-act" onclick="grNew()">${GR_LOCK}Create group</button>`;}
-// Contacts: my groups, above the people. A tap opens the group's chat.
+// Contacts: a tap on a group or team opens its settings, the round button its chat (Roman, 31 Dec 2026)
+function grSetRow(id,name,sub,team){const q=escJs(id);return `<div class="ct-row"><button type="button" class="ct-who" onclick="grManage('${q}')">${grIcon('40px',team)}<span><span class="ct-nm">${esc(name)}</span><span class="ct-sub">${sub}</span></span></button><button type="button" class="ct-msg" aria-label="Open chat: ${esc(name)}" onclick="grChat('${q}')">${CT_CHAT}</button></div>`;}
+// Contacts: my groups, above the people
 function grContacts(){
   const g=window.NC&&NC.on?NC.rows.filter(c=>c.kind==='group'&&!(window.tmIs&&tmIs(c.chat_id))).sort((a,b)=>String(a.name).localeCompare(String(b.name))):[];
-  return g.length?`<div class="ct-sec"><h2 class="ct-h">${window._tmOn&&_tmOn()?'Your groups, private':'Your groups'}</h2>`+g.map(c=>`<div class="ct-row"><button type="button" class="ct-who" onclick="ncOpen('${escJs(c.chat_id)}')">${grIcon('40px')}<span><span class="ct-nm">${esc(c.name)}</span><span class="ct-sub">${_grCount(c.members)}</span></span><span class="tm-go" aria-hidden="true">›</span></button></div>`).join('')+'</div>':'';
+  return g.length?`<div class="ct-sec"><h2 class="ct-h">${window._tmOn&&_tmOn()?'Your groups, private':'Your groups'}</h2>`+g.map(c=>grSetRow(c.chat_id,c.name,_grCount(c.members))).join('')+'</div>':'';
 }
 function grNew(){ // js/people-picker.js: who, then the name
   const rows=CT.rows.filter(r=>r.state==='contact');
@@ -138,7 +143,7 @@ async function grCreate(){
   ncOpen(r.data,{chat_id:r.data,kind:'group',name});
 }
 function grAdd(){
-  const i=GR.info;if(!grActive()||!i||!i.i_run_it)return;
+  const i=GR.info;if(!_grCur()||!i||!i.i_run_it)return;
   const inIt=new Set(i.people.map(p=>p.id)),rows=CT.rows.filter(r=>r.state==='contact'&&!inIt.has(r.other_id)),room=GR_MAX-i.people.length;
   if(room<1)return toast(`A ${i.team?'team':'group'} can have up to 10 people`);
   ppStart('add',rows,room,i.chat_id);
@@ -149,8 +154,8 @@ async function grAddGo(){
   if(!r)return;
   ppClose();
   toast('Invitations sent');
-  if(ncChatId()!==chat)return closeOv('ct-sheet');
-  await ncLoad(true);grPeople();
+  if(_grCur()!==chat)return closeOv('ct-sheet');
+  await _grAgain();if(_grCur()===chat&&_grPeopleOpen())grPeople();
 }
 
 // ---------- the chat ----------
@@ -192,13 +197,14 @@ function grGone(){
 }
 // I'm out of this group, or it's gone: away from the screen and the lists
 function grDrop(id){
+  if(GR.set===id){GR.set=null;GR.info=null;}
   if(ncChatId()===id){ncOnClose();closeOv('chat-modal');}
   NC.rows=NC.rows.filter(c=>c.chat_id!==id);
   tabDirty('messages');loadMessages();refreshUnreadCount();
   if(window.tmIs&&tmIs(id)){TM.rows=TM.rows.filter(t=>t.chat_id!==id);tmLoad();}
   if(window._ctView&&_ctView()&&CT.loaded)ctRender();
 }
-function grClose(){if(window.gjClose)gjClose();GR.info=null;GR.names={};GR.wrote=[];}
+function grClose(){if(window.gjClose)gjClose();GR.set=null;GR.info=null;GR.names={};GR.wrote=[];}
 // "Leave group" in the chat's ⋮ menu
 function grMenu(){
   const menu=document.getElementById('chat-menu');if(!menu||menu.querySelector('.gr-menu'))return;
@@ -209,6 +215,35 @@ function grMenu(){
 // ---------- people ----------
 function grHead(){if(grActive())grPeople();} // tap on "4 people" or the picture (index.html)
 function _grPeopleOpen(){return !!document.getElementById('gr-people')&&!!document.getElementById('ct-sheet')?.classList.contains('open');}
+// From Contacts: the settings without opening the chat, so nothing is marked as read
+async function grManage(id){
+  if(!_grOn())return;
+  if(NC.chat)ncOnClose(); // a chat left behind by tapping a tab: the sheet is about this group now
+  const row=NC.rows.find(c=>c.chat_id===id),t=window._tmRow&&_tmRow(id),name=(t||row||{}).name||'Group';
+  GR.set=id;GR.info=null;
+  cnSheet(name,`<div id="gr-wait" data-id="${esc(id)}">${spin()}</div>`);
+  const info=await grInfo(id),w=document.getElementById('gr-wait');
+  if(GR.set!==id||!w||w.dataset.id!==id||!document.getElementById('ct-sheet').classList.contains('open'))return; // closed, or something else opened meanwhile
+  if(info===undefined){closeOv('ct-sheet');return toast('Check your connection and try again');}
+  if(_grSetInfo(id,info))grPeople();
+}
+function _grSetInfo(id,info){
+  if(info===null){const team=_grIsTeam(id);closeOv('ct-sheet');grDrop(id);toast(team?'This team is no longer available':'You\'re no longer in this group');return false;}
+  GR.info=info;
+  if(info.team&&_grIsTeam(id)&&!_tmRow(id).missing!==!info.team.missing)tmLoad(); // went live, or not anymore
+  return true;
+}
+// Read the group again after a change: with its chat, or alone when opened from Contacts
+async function _grAgain(){
+  const id=GR.set;if(!id)return ncLoad(true);
+  const info=await grInfo(id);
+  if(GR.set===id&&info!==undefined&&_grSetInfo(id,info))ncRows(); // the number of people in the lists
+}
+function grChat(id){
+  const row=NC.rows.find(c=>c.chat_id===id),t=window._tmRow&&_tmRow(id);
+  closeOv('ct-sheet');
+  ncOpen(id,{chat_id:id,kind:'group',name:(t||row||{}).name||'Group'});
+}
 // Who is in the group, asked again if the last try failed
 async function _grReady(){
   if(grActive()&&!GR.info)await ncLoad(!document.querySelector('#chat-messages .spinner')); // still loading: a failure must be shown
@@ -216,17 +251,17 @@ async function _grReady(){
   return grActive()&&GR.info;
 }
 async function grPeople(){
-  const i=GR.info||await _grReady();if(!grActive()||!i)return;
+  const i=GR.info||await _grReady();if(!_grCur()||!i)return;
   const pid=_ncPid(),n=i.people.filter(p=>p.state==='in').length,team=!!(i.team&&window.tmBox); // js/teams.js; also while teams are switched off for me, so I can say if I want to be shown
-  cnSheet(i.name,`<div class="ct-top" id="gr-people">${grIcon('52px',team)}<div style="min-width:0"><b>${esc(i.name)}</b>${!team||i.i_run_it?'<button type="button" class="pf-edit" onclick="grName()">Change name ›</button>':''}<span class="ct-sub">${team?'Team, ':''}${_grCount(n)}${team?tmLive(i.team.missing):''}</span></div></div>${team?tmBox(i):''}`
+  cnSheet(i.name,`<div class="ct-top" id="gr-people">${grIcon('52px',team)}<div style="min-width:0"><b>${esc(i.name)}</b>${!team||i.i_run_it?'<button type="button" class="pf-edit" onclick="grName()">Change name ›</button>':''}<span class="ct-sub">${team?'Team, ':''}${_grCount(n)}${team?tmLive(i.team.missing):''}</span></div></div>${i.i_run_it&&i.people.length<GR_MAX?'<button type="button" class="btn-primary" style="margin:0 0 14px" onclick="grAdd()">Add people</button>':''}${team?tmBox(i):''}`
     +i.people.map(p=>{const mine=p.id===pid,q=escJs(p.id),sub=[p.organizer?(team?'Leader':'Organizer'):p.state==='invited'?'Invited':'',team&&p.state==='in'?tmOnMap(i,p.id):''].filter(Boolean).join('. ');
       return `<div class="ct-row"><${mine?'div':'button type="button"'} class="ct-who"${mine?' style="cursor:default"':` onclick="openOtherProfile('${q}')"`}>${avatarCircle(p.name,null,'40px','16px',true,p.state==='in'?undefined:'#8A948C')}<span><span class="ct-nm">${esc(p.name)}${mine?' (you)':''}</span>${sub?`<span class="ct-sub">${sub}</span>`:''}</span></${mine?'div':'button'}>${i.i_run_it&&!mine?`<button type="button" class="ct-pill line" aria-label="Remove ${esc(p.name)}" onclick="tapConfirm(this,'Tap again',()=>grRemove('${q}'))">Remove</button>`:''}</div>`;}).join('')
-    +(i.i_run_it&&i.people.length<GR_MAX?`<button type="button" class="btn-primary" style="margin-top:8px" onclick="grAdd()">Add people</button>`:'')
-    +`<button type="button" class="ct-quiet bad" onclick="grLeaveAsk('${escJs(i.chat_id)}')">${team?'Leave team':'Leave group'}</button>`);
+    +`<button type="button" class="ct-quiet bad" onclick="grLeaveAsk('${escJs(i.chat_id)}')">${team?'Leave team':'Leave group'}</button>`
+    +(GR.set?`<button type="button" class="btn-primary" style="margin-top:8px" onclick="grChat('${escJs(i.chat_id)}')">Open chat</button>`:''));
 }
 // Anyone in the group; in a team only the leader
 function grName(){
-  const i=GR.info;if(!grActive()||!i)return;
+  const i=GR.info;if(!_grCur()||!i)return;
   const w=i.team?'team':'group',W=i.team?'Team':'Group';
   cnSheet(`Change ${w} name`,`<div class="modal-title">Change ${w} name</div><form onsubmit="event.preventDefault();grNameGo('${escJs(i.chat_id)}')">
     <label class="ct-h" for="gr-name">${W} name</label><input class="gr-name" id="gr-name" maxlength="40" autocomplete="off" value="${esc(i.name)}">
@@ -245,12 +280,13 @@ async function grNameGo(chat){
   if(window.tmIs&&tmIs(chat))tmLoad();
 }
 async function grRemove(id){
-  const chat=ncChatId();
+  const chat=_grCur();
   if(!await _grCall('group_remove',{p_chat:chat,p_person:id}))return;
-  if(ncChatId()!==chat)return;
+  if(_grCur()!==chat)return;
   if(GR.info)GR.info.people=GR.info.people.filter(p=>p.id!==id);
   if(_grPeopleOpen())grPeople();
-  ncLoad(true); // redraws the sheet too (grSet)
+  if(!GR.set)return ncLoad(true); // redraws the sheet too (grSet)
+  await _grAgain();if(_grCur()===chat&&_grPeopleOpen())grPeople();
 }
 // Also from the row in Messages (swipe), when the group isn't open
 function grLeaveAsk(id,info){
@@ -280,4 +316,4 @@ function grReportGo(id){
   openReport(id,GR.names[id]||'this person',null,null);
   if(_report)_report.chatId=chat;
 }
-function grReset(){GR.seq++;GR.invites=[];GR.info=null;GR.names={};GR.wrote=[];GR.busy=false;const e=document.getElementById('gr-invites');if(e){e._h='';e.innerHTML='';}} // signed out
+function grReset(){GR.seq++;GR.invites=[];GR.set=null;GR.info=null;GR.names={};GR.wrote=[];GR.busy=false;const e=document.getElementById('gr-invites');if(e){e._h='';e.innerHTML='';}} // signed out
