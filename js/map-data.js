@@ -41,6 +41,7 @@ let _mapCover=null; // {lat,lng,km,at,pid}
 let _ownCache=null; // {pid,at,me,jobs}: my own pins, kept while the map moves
 let _bizLoaded=[];  // business listings of the loaded area; only the ones inside the ring are drawn
 let _mapGen=0;      // a load that started before mapStale() may lack the change: it isn't kept as fresh
+let _mapSeq=0;      // number of the newest load: an older one that answers later is dropped
 function mapStale(){_mapGen++;_mapCover=null;_ownCache=null;}
 function mapCovered(maxAge){
   const c=_mapCover;
@@ -75,9 +76,10 @@ async function loadJobs(moved) {
     return;
   }
   if(ltc)ltc.innerHTML=spin();
-  if(!moved)_ownCache=null;
+  if(!moved)mapStale(); // something of mine may have changed
   const own=_ownCache&&_ownCache.pid===pid&&Date.now()-_ownCache.at<OWN_FRESH_MS?_ownCache:null;
-  const _at={lat:userLat,lng:userLng},_gen=_mapGen;_mapCover=null;
+  const _at={lat:userLat,lng:userLng},_gen=_mapGen,_seq=++_mapSeq;_mapCover=null;
+  const _old=()=>_seq!==_mapSeq&&_gen!==_mapGen; // a newer load asked for my own things again
 
   // Show loading state in corner card
   const _countsEl=document.getElementById('map-counts');
@@ -92,7 +94,7 @@ async function loadJobs(moved) {
   // What the map loads: jobs AND helpers within 3× the ring radius (min 30 km) so pins fill the
   // whole screen. Counts and lists still use only the ring (updateRadiusCounts → sheetJobs / sheetHelpers).
   const mapLoadKm=Math.max(30,RADIUS_KM*3);
-  const[{data:helpers,error:helpersErr},{data:bizData},_jobsRes,_meRes,_prosRes,_myJobsRes]=await Promise.all([
+  const[{data:helpers,error:helpersErr},{data:bizData,error:bizErr},_jobsRes,_meRes,_prosRes,_myJobsRes]=await Promise.all([
     // helpers for map: nearby only, closest first (get_helpers_near), so the API's 1,000-row cap can't drop
     // nearby helpers. Self excluded server-side (own pin comes from _meRes below).
     sb.rpc('get_helpers_near',{
@@ -124,14 +126,19 @@ async function loadJobs(moved) {
     own?own.jobs:pid?sb.from('tasks').select('id,poster_id,title,description,price,category,status,doer_id,claimer_id,expires_at,location_verified,completed_at,created_at,show_on_map,url,type').eq('poster_id',pid).in('status',window.ctFetch?['open','offered']:['open']).eq('show_on_map',true).limit(50).then(addTaskLocation):Promise.resolve({data:null})
   ]);
   if(window.pmOn&&pmOn())return; // Pro mode was turned on while this was loading
+  if(_seq!==_mapSeq)return; // a newer load is on its way (or done): its answer counts
   const _mp=_meRes?.data;
-  if(!own&&pid&&_gen===_mapGen&&!_meRes?.error&&!_myJobsRes?.error)_ownCache={pid,at:Date.now(),me:_meRes,jobs:_myJobsRes};
+  const _ownOk=!_meRes?.error&&!_myJobsRes?.error&&!_myJobsRes?.locError,_prosOk=!!_prosRes[1]&&!_prosRes.some(r=>r?.error);
+  const _again=()=>{if(_gen===_mapGen){_mapCover=null;_ownCache=null;}}; // a part failed: the next move asks again
+  if(!own&&pid&&_gen===_mapGen&&_ownOk)_ownCache={pid,at:Date.now(),me:_meRes,jobs:_myJobsRes};
   myIsTester=!!_mp?.is_tester; // test accounts (profiles.is_tester) are only shown to other test accounts
   allHelpers=(helpers||[]).filter(h=>!hiddenUserIds.has(h.id)&&(!h.is_tester||myIsTester));
   // own pin: same rule as other helpers' pins: active listing (not paused) with a location
   myHelperPin=(_mp&&_mp.visible_on_map&&_mp.show_on_map&&_mp.last_lat&&_mp.last_lng)?_mp:null;
   // private offers made TO me (js/contacts.js): only private_for can read them (RLS). Drawn like my own pins.
-  if(pid&&!own&&window.ctFetch)sb.from('tasks').select(TASK_COLS).eq('private_for',pid).eq('status','offered').limit(20).then(addTaskLocation).then(({data})=>{
+  if(pid&&!own&&window.ctFetch)sb.from('tasks').select(TASK_COLS).eq('private_for',pid).eq('status','offered').limit(20).then(addTaskLocation).then(({data,error,locError})=>{
+    if(_old())return;
+    if(error||locError)_again();
     offerPins=(data||[]).filter(j=>j.lat&&j.lng).map(j=>({...j,category:(j.category||'other').toLowerCase()}));
     if(offerPins.length)renderMapPins();
   },()=>{});
@@ -157,12 +164,15 @@ async function loadJobs(moved) {
   allJobs=(data||[]).map(j=>({...j,category:(j.category||'other').toLowerCase()}));
   _jobText.forEach((v,k)=>{if(Date.now()-v.at>5*60*1000)_jobText.delete(k);}); // may have been edited since (js/list-view.js)
   const _end=(rows,lim)=>rows&&rows.length>=lim?+rows[rows.length-1].distance_km||0:mapLoadKm;
-  if(!helpersErr&&_gen===_mapGen)_mapCover={..._at,pid,at:Date.now(),km:Math.min(_end(helpers,MAP_HELPERS_LIM),_end(data,MAP_JOBS_LIM))};
+  // only when every request worked: otherwise the next small move loads again and brings the missing pins
+  if(!helpersErr&&!bizErr&&_ownOk&&_prosOk&&_gen===_mapGen)_mapCover={..._at,pid,at:Date.now(),km:Math.min(_end(helpers,MAP_HELPERS_LIM),_end(data,MAP_JOBS_LIM))};
   updateRadiusCounts();
   if(sb&&me&&!own){
     // Only this user's pending applications (a short list) - no task_id=in.(...) list in the URL (log ingestion fix, 14 Nov 2026)
-    const{data:apps}=await sb.from('applications').select('task_id').eq('applicant_id',myProfileId||me.id).eq('status','pending');
-    myAppliedTaskIds=new Set((apps||[]).map(a=>a.task_id));
+    const{data:apps,error:appsErr}=await sb.from('applications').select('task_id').eq('applicant_id',myProfileId||me.id).eq('status','pending');
+    if(_old())return;
+    if(appsErr)_again();
+    else myAppliedTaskIds=new Set((apps||[]).map(a=>a.task_id));
   }
   renderListTabContent();
   renderMapPins();
