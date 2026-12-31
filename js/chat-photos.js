@@ -178,7 +178,7 @@ async function _cpFill(b){
     if(!r)try{r=await sb.storage.from(CP_BUCKET).download(p.path);}catch(e){r={error:e};}
     if(CP.owner!==who)return;
     if(r.error||!r.data){if(b.isConnected)b.textContent='Tap to load the photo';return;}
-    if(chat&&!r.kept)ksPhotoPut(p.path,chat,r.data,b.dataset.at);
+    if(chat&&!r.kept&&_cpThread()?.id===chat)ksPhotoPut(p.path,chat,r.data,b.dataset.at);
     if(!CP.urls[p.path])CP.urls[p.path]=URL.createObjectURL(new Blob([r.data],{type:'image/jpeg'})); // always as a picture, whatever the file says it is
   }
   if(b.isConnected&&!b.querySelector('img')){const i=new Image();i.alt='';i.src=CP.urls[p.path];b.replaceChildren(i);}

@@ -27,10 +27,16 @@ function _ksOpen(){
   }).catch(e=>{KS.db=null;throw e;});
   return KS.db;
 }
-// One transaction. run(store) may give a request back: its result is the answer. null if anything goes wrong.
-async function _ksDo(name,mode,run){
+// One transaction. run(store) may give a request back: its result is the answer. null if anything goes wrong, or takes longer than ms:
+// a chat never waits for the device's storage.
+function _ksDo(name,mode,run,ms){
+  let t;
+  return Promise.race([_ksTry(name,mode,run,true),new Promise(r=>{t=setTimeout(()=>r(null),ms||1000);})]).finally(()=>clearTimeout(t));
+}
+async function _ksTry(name,mode,run,again){
   try{
     const db=await _ksOpen();
+    try{db.transaction(name,'readonly');}catch(e){KS.db=null;return again?_ksTry(name,mode,run,false):null;} // the phone closed it in the background: open it again
     return await new Promise((ok,no)=>{const t=db.transaction(name,mode);let q=null;t.oncomplete=()=>ok(q?q.result:null);t.onerror=t.onabort=()=>no(t.error);q=run(t.objectStore(name))||null;});
   }catch(e){return null;}
 }
@@ -52,7 +58,8 @@ function ksSave(id,msgs){
 }
 function _ksPut(id,all){
   const who=_ksMe(),priv=id.startsWith('chat:')?id.slice(5):null;if(!who||(priv&&!NC.chat))return;
-  const msgs=all.slice(-KS_MSGS),ids=new Set(msgs.map(m=>m.id)),pick=(from,keys)=>{const o={};keys.forEach(k=>{if(from[k]!==undefined&&from[k]!==null)o[k]=from[k];});return o;};
+  try{localStorage.setItem('yoodle_ks','1');}catch(e){} // there's something to wipe
+  const msgs=all.filter(_ceOk).slice(-KS_MSGS),ids=new Set(msgs.map(m=>m.id)),pick=(from,keys)=>{const o={};keys.forEach(k=>{if(from[k]!==undefined&&from[k]!==null)o[k]=from[k];});return o;};
   const quotes=msgs.map(m=>m.reply_to).filter(q=>q&&!ids.has(q)&&MM.msgs[q]).map(q=>MM.msgs[q]);
   const photos=priv?pick(CP.rows,msgs.map(m=>m.id)):{},g=!!priv&&NC.chat.kind==='group';
   _ksDo('chats','readwrite',o=>{o.put(JSON.parse(JSON.stringify({id,owner:who,at:Date.now(),other:g?null:(priv?NC.chat.other_id:activeChatDoerId)||null,more:CE.more||all.length>msgs.length,msgs,quotes,photos,
@@ -63,7 +70,8 @@ function _ksPut(id,all){
 function ksDraw(el,s){
   const pid=_ksMe(),priv=s.id.startsWith('chat:')?s.id.slice(5):null,g=!!priv&&NC.chat.kind==='group',id=priv||'-';
   if(g)GR.names={...s.names,...GR.names};
-  [...s.msgs,...s.quotes].forEach(m=>{if(!MM.msgs[m.id])MM.msgs[m.id]=m;});
+  s={...s,msgs:s.msgs.filter(_ceOk),quotes:s.quotes.filter(_ceOk)};
+  MM.kept=[];[...s.msgs,...s.quotes].forEach(m=>{if(!MM.msgs[m.id]){MM.msgs[m.id]=m;MM.kept.push(m.id);}}); // mmLoad() forgets them: the server is asked
   Object.keys(s.rx).forEach(k=>{if(!rxBy[k])rxBy[k]=s.rx[k];});
   Object.keys(s.photos).forEach(k=>{if(!CP.rows[k])CP.rows[k]=s.photos[k];});
   const from=CP.from[id],hid=CP.hid; // for this drawing only: the server is asked again
@@ -84,9 +92,9 @@ function ksOffline(el){
 }
 // Kept messages from before the ones the server just gave, as far as it still lists them, with what came in between. Oldest first; [] if none.
 async function ksOlder(s,from){
-  const old=s.msgs.filter(m=>m.created_at<from);if(!old.length)return[]; // same format, so the text order is the time order
+  const old=s.msgs.filter(m=>m.created_at<=from);if(!old.length)return[]; // same format, so the text order is the time order
   const[t,col,cid]=_ceTable(s.id),base=()=>sb.from(t);
-  const{data,error}=await base().select('id').eq(col,cid).gte('created_at',old[0].created_at).lt('created_at',from).order('created_at',{ascending:false}).limit(400);
+  const{data,error}=await base().select('id').eq(col,cid).gte('created_at',old[0].created_at).lte('created_at',from).order('created_at',{ascending:false}).limit(400);
   if(error||!data||data.length>=400)return[];
   const have=new Map(old.map(m=>[m.id,m])),miss=data.map(m=>m.id).filter(x=>!have.has(x));
   if(miss.length>100)return[]; // away for long: start with the newest 20 again
@@ -111,9 +119,11 @@ async function ksPhotoPut(path,chat,blob,sent){
 function ksPhotoDrop(path){_ksDo('photos','readwrite',o=>{o.delete(path);});}
 
 // ---------- away with it ----------
-function _ksEach(name,f){return _ksDo(name,'readwrite',o=>{o.openCursor().onsuccess=e=>{const c=e.target.result;if(!c)return;const v=f(c.value);if(v===null)c.delete();else if(v!==c.value)c.update(v);c.continue();};});}
+function _ksEach(name,f){return _ksDo(name,'readwrite',o=>{o.openCursor().onsuccess=e=>{const c=e.target.result;if(!c)return;const v=f(c.value);if(v===null)c.delete();else if(v!==c.value)c.update(v);c.continue();};},10000);}
 function ksDrop(id){ // a chat deleted or left
-  clearTimeout(KS.timer);
+  clearTimeout(KS.timer);_ksGone(id);
+}
+function _ksGone(id){
   _ksDo('chats','readwrite',o=>{o.delete(id);});if(id.startsWith('chat:'))_ksEach('photos',p=>'chat:'+p.chat===id?null:p);
 }
 function ksBlocked(person){ // their chat with me, and their messages in groups
@@ -131,15 +141,24 @@ async function ksJoin(kept,data){
     return old;
   })();
   const old=await box.join,got=new Set(data.map(m=>m.id));
-  return[...old.filter(m=>!got.has(m.id)),...data];
+  return[...old.filter(m=>!got.has(m.id)&&_ceOk(m)),...data];
 }
 function ksStop(){KS.gen++;clearTimeout(KS.timer);} // js/session.js: signed out, or no session yet at the start
 // js/main.js (SIGNED_OUT), js/settings.js. The app may reload right away: the mark makes sure it's finished at the next start.
 async function ksWipe(){
   ksStop();if(!window.indexedDB)return;
   try{localStorage.setItem('yoodle_ks_wipe','1');}catch(e){}
-  const ok=await Promise.all(['chats','photos'].map(n=>_ksDo(n,'readwrite',o=>{o.clear();return o.count();})));
-  if(ok.every(n=>n===0))try{localStorage.removeItem('yoodle_ks_wipe');}catch(e){}
+  const ok=await Promise.all(['chats','photos'].map(n=>_ksDo(n,'readwrite',o=>{o.clear();return o.count();},10000)));
+  if(ok.every(n=>n===0))try{localStorage.removeItem('yoodle_ks_wipe');localStorage.removeItem('yoodle_ks');}catch(e){}
+}
+// js/main.js: there's no session. Signed out (here, or on another yoodle.ca page such as admin.html): wipe. A start without signal looks
+// the same, but then the session is still stored on the device: keep.
+async function ksNoSession(event){
+  if(event==='SIGNED_OUT'||_ksWipeDue())return ksWipe();
+  try{
+    if(localStorage.getItem('yoodle_ks')!=='1')return;
+    const a=sb.auth;if(a.storage&&a.storageKey&&!await a.storage.getItem(a.storageKey)&&!me)await ksWipe();
+  }catch(e){}
 }
 function _ksWipeDue(){try{return localStorage.getItem('yoodle_ks_wipe')==='1';}catch(e){return false;}}
 // Once per sign-in (js/new-chats.js ncInit): another account's things, old photos, and photos over the limit
@@ -147,6 +166,12 @@ async function ksTidy(){
   const who=_ksMe();if(!who||!window.indexedDB)return;
   if(_ksWipeDue())await ksWipe();
   await _ksEach('chats',c=>c.owner===who&&Date.now()-c.at<KS_IDLE*864e5?c:null);
+  // Chats that ended elsewhere (left on another phone, removed from a group, a job closed from Activity): only after a clear answer
+  const ids=(await _ksDo('chats','readonly',o=>o.getAllKeys(),10000))||[],chats=ids.filter(x=>x.startsWith('chat:')),jobs=ids.filter(x=>x.startsWith('job:')).map(x=>x.slice(4));
+  try{
+    for(let i=0;i<chats.length;i+=100){const part=chats.slice(i,i+100),{data,error}=await sb.from('chats').select('id').in('id',part.map(x=>x.slice(5)));if(error||!data||who!==_ksMe())break;const on=new Set(data.map(x=>'chat:'+x.id));part.filter(x=>!on.has(x)).forEach(_ksGone);} // the database lists only chats I'm in
+    for(let i=0;i<jobs.length;i+=100){const part=jobs.slice(i,i+100),{data,error}=await sb.from('conversations').select('id').in('id',part).eq('status','active');if(error||!data||who!==_ksMe())break;const on=new Set(data.map(x=>x.id));part.filter(x=>!on.has(x)).forEach(x=>_ksGone('job:'+x));}
+  }catch(e){}
   const seen=[];
   await _ksEach('photos',p=>{if(p.owner!==who||Date.now()-p.at>KS_DAYS*864e5)return null;seen.push([p.at,p.path]);return p;});
   if(seen.length>KS_PHOTOS){const out=seen.sort((a,b)=>b[0]-a[0]).slice(KS_PHOTOS).map(x=>x[1]);_ksDo('photos','readwrite',o=>{out.forEach(x=>o.delete(x));});}

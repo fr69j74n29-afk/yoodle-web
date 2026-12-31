@@ -164,12 +164,12 @@ async function loadChatMessages(quiet){
   // Kept on this device (js/chat-store.js): shown while the server is asked. Not in Yoodi's and support's chats
   let drawn=false,answered=false;
   const kept=window.ksGet&&ksKey()==='job:'+conv?ksGet('job:'+conv):null;
-  const show=s=>{if(s&&!drawn&&!answered&&now())try{ksDraw(el,s);drawn=true;}catch(e){console.warn('kept chat',e);}};
-  if(kept&&!quiet)kept.then(show);
+  const show=s=>{if(s&&!drawn&&!answered&&now()&&(!quiet||el.querySelector('.loading')))try{ksDraw(el,s);drawn=true;}catch(e){console.warn('kept chat',e);}};
+  if(kept)kept.then(show); // a second load right after opening (quiet) too, while there's only the spinner
   let{data,error}=await ceLoad('job:'+conv,'id,body,sender_id,created_at,reply_to'); // the newest 20 (js/chat-earlier.js)
-  if(error&&kept&&!quiet)show(await kept); // no signal: that answer comes faster than the kept messages
+  if(error&&kept)show(await kept); // no signal: that answer comes faster than the kept messages
   answered=true;
-  if(activeChatConvId!==conv||load!==_chatLoadSeq)return; // another chat was opened, or a newer load is on its way
+  if(!now())return; // another chat was opened, or a newer load is on its way
   if(error){if(drawn)ksOffline(el);else chatLoadFailed(el,quiet,'job:'+conv);return;}
   data=window.ksJoin?await ksJoin(kept,data||[]):data||[];if(!now())return;
   data=csMerge('job:'+conv,data); // js/chat-send.js

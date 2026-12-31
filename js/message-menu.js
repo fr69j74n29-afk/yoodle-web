@@ -56,6 +56,7 @@ body.theme-sage-dark #mm .mm-list button{border-color:#36423A}
 // ---------- what we know about the messages ----------
 // js/chat.js and js/new-chats.js, before drawing. Asks for a quoted message only when it isn't among those shown. Never fails.
 async function mmLoad(msgs){
+  (MM.kept||[]).forEach(id=>{delete MM.msgs[id];});MM.kept=null; // from the copy on this device (js/chat-store.js): the server decides
   msgs.forEach(m=>{MM.msgs[m.id]=m;});
   const miss=[...new Set(msgs.map(m=>m.reply_to).filter(id=>id&&!MM.msgs[id]&&!MM.gone.has(id)))].slice(0,100);
   if(!miss.length)return;

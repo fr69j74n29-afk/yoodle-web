@@ -10,7 +10,7 @@
 // Classic script, same global scope as the other js/ files. Prefix ce. A chat is named 'job:<conversation id>' or 'chat:<chat id>'.
 
 var CE_N=20;
-var CE={key:null,from:null,old:[],more:false,first:null,keep:null,busy:false,cols:'',join:null}; // join: js/chat-store.js
+var CE={key:null,from:null,old:[],more:false,first:null,keep:null,busy:false,cols:'',join:null,at:new Set()}; // join: js/chat-store.js
 
 (function(){
   const s=document.createElement('style');
@@ -20,10 +20,11 @@ var CE={key:null,from:null,old:[],more:false,first:null,keep:null,busy:false,col
 })();
 
 // A chat is left or another one opens: js/message-menu.js mmLeave()
-function ceReset(){CE={key:null,from:null,old:[],more:false,first:null,keep:null,busy:false,cols:'',join:null};}
+function ceReset(){CE={key:null,from:null,old:[],more:false,first:null,keep:null,busy:false,cols:'',join:null,at:new Set()};}
 function _ceTable(key){return key.startsWith('chat:')?['chat_messages','chat_id',key.slice(5)]:['messages','conversation_id',key.slice(4)];}
 
 // The messages to show, oldest first: {data,error}
+function _ceOk(m){return typeof hiddenUserIds==='undefined'||!hiddenUserIds.has(m.sender_id);} // earlier ones aren't asked for again: not from someone blocked meanwhile
 async function ceLoad(key,cols){
   if(CE.key!==key){ceReset();CE.key=key;}
   const box=CE,from=box.from,[t,col,id]=_ceTable(key);box.cols=cols;
@@ -37,8 +38,8 @@ async function ceLoad(key,cols){
     const more=rows.length>CE_N;rows=rows.slice(0,CE_N);
     if(rows.length&&!box.from){box.from=rows[rows.length-1].created_at;box.more=more;}
   }
-  const got=new Set(rows.map(m=>m.id));
-  return{data:[...box.old.filter(m=>!got.has(m.id)),...rows.slice().reverse()],error:null};
+  const got=box.at=new Set(rows.map(m=>m.id));
+  return{data:[...box.old.filter(m=>!got.has(m.id)&&_ceOk(m)),...rows.slice().reverse()],error:null};
 }
 // Earlier messages, oldest first, go before those shown. more: are there earlier ones still?
 function ceAdd(rows,more){
@@ -56,13 +57,13 @@ async function ceMore(to){
   let r,older=null;const from=box.old[0]?.created_at||box.from;
   try{
     const q=()=>sb.from(t).select(box.cols).eq(col,id);
-    if(to)[r,older]=await Promise.all([q().lt('created_at',from).gte('created_at',to).order('created_at',{ascending:false}),q().lt('created_at',to).order('created_at',{ascending:false}).limit(1)]);
-    else r=await q().lt('created_at',from).order('created_at',{ascending:false}).limit(CE_N+1);
+    if(to)[r,older]=await Promise.all([q().lte('created_at',from).gte('created_at',to).order('created_at',{ascending:false}),q().lt('created_at',to).order('created_at',{ascending:false}).limit(1)]);
+    else r=await q().lte('created_at',from).order('created_at',{ascending:false}).limit(CE_N+11); // lte: two can have the same time. 10 to spare for those shown already
   }catch(e){r={error:e};}
   if(CE!==box)return false; // another chat meanwhile
   box.busy=false;
   if(r.error||older?.error){if(b){b.disabled=false;b.textContent='Show earlier messages';}toast('Check your connection and try again');return false;}
-  const all=r.data||[],rows=to?all:all.slice(0,CE_N);
+  const have=new Set([...box.at,...box.old.map(m=>m.id)]),all=(r.data||[]).filter(m=>!have.has(m.id)),rows=to?all:all.slice(0,CE_N);
   ceAdd(rows.slice().reverse(),to?!!older.data?.length:all.length>CE_N);
   box.keep=el.scrollHeight-el.scrollTop;el._end=false; // what they're looking at stays where it is
   await loadChatMessages(true);

@@ -170,16 +170,16 @@ async function ncLoad(quiet,at){
   // Kept on this device (js/chat-store.js): shown while the server is asked
   let drawn=false,answered=false;
   const kept=window.ksGet&&ksKey()?ksGet('chat:'+id):null,now=()=>ncChatId()===id&&seq===_ncLoadSeq;
-  const show=s=>{if(s&&!drawn&&!answered&&now())try{ksDraw(el,s);drawn=true;}catch(e){console.warn('kept chat',e);}};
-  if(kept&&!quiet)kept.then(show);
+  const show=s=>{if(s&&!drawn&&!answered&&now()&&(!quiet||el.querySelector('.loading')))try{ksDraw(el,s);drawn=true;}catch(e){console.warn('kept chat',e);}};
+  if(kept)kept.then(show); // a second load right after opening (quiet) too, while there's only the spinner
   const[{data,error},plans,info,jobs]=await Promise.all([
     ceLoad('chat:'+id,'id,kind,body,sender_id,created_at,reply_to'), // the newest 20 (js/chat-earlier.js)
     window.pnLoad&&!g?pnLoad(id):null, // Handshake plans (js/plans.js)
     g?grInfo(id):null, // who is in the group (js/groups.js)
     g&&window.gjLoad?gjLoad(id):null]); // jobs shared with it (js/group-jobs.js)
-  if(ncChatId()!==id||seq!==_ncLoadSeq)return false; // another chat was opened, or a newer load is on its way
-  if(error&&kept&&!quiet)show(await kept); // no signal: that answer comes faster than the kept messages
+  if(error&&kept)show(await kept); // no signal: that answer comes faster than the kept messages
   answered=true;
+  if(!now())return false; // another chat was opened, or a newer load is on its way
   if(error){if(drawn)ksOffline(el);else chatLoadFailed(el,quiet,'chat:'+id);return false;} // js/chat.js
   const all=window.ksJoin?await ksJoin(kept,data||[]):data||[];if(!now())return false;
   if(at)NC.chat.last_at=at;
