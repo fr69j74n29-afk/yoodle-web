@@ -197,7 +197,7 @@ async function ctRespond(yes){
   closeOv('ct-sheet');
   toast(data?.result==='connected'?`You and ${r.name} are now contacts`:data?.result==='gone'?'This request is no longer available':'Request removed');
   await ctLoad();
-  if(data?.result==='connected'&&window.maybeAskPushAfterSend)maybeAskPushAfterSend('Get notified when they write'); // js/chat.js, at most once a week
+  if(data?.result==='connected'&&window.maybeAskPushAfterSend)maybeAskPushAfterSend('Get notified when they write'); // js/push-ask.js, at most once a week
 }
 async function ctNote(){
   const r=_ctRow(CT.sheet);if(!r)return;
