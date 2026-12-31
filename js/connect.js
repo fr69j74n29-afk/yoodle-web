@@ -98,7 +98,7 @@ async function cnChatAsk(btn){
 async function cnRequest(conv,name){
   if(CN.busy||!conv)return false;
   CN.busy=true;
-  const{data,error}=await sb.rpc('contact_request',{p_conversation:conv});
+  const{data,error}=await sb.rpc('contact_request',{p_conversation:conv,p_consent:'anytime'}); // js/contacts.js: can be changed on the contact's card
   CN.busy=false;
   if(error){toast('❌ '+error.message);return false;}
   const res=data?.result;
@@ -133,7 +133,7 @@ async function ctAfterRating(taskId,other,score){
 }
 // The Contacts bottom sheet (js/contacts.js) with other content
 function cnSheet(label,html){
-  CT.sheet=null;CT.pick='active';
+  CT.sheet=null;
   const el=_ctSheetEl(),box=el.querySelector('.modal-sheet');
   document.getElementById('ct-body').innerHTML=html;
   box.setAttribute('aria-label',label);box.scrollTop=0;
@@ -279,7 +279,7 @@ async function cnResume(tap){
   if(data?.result!=='ok'){_cnForget();return toast(data?.result==='own'?'That\'s your own invitation. Send it to someone else.':'This invitation has expired or was already used');}
   const n=esc(data.name);
   cnSheet(`Connect with ${data.name}`,`<div class="ct-top">${avatarCircle(data.name,null,'52px','21px')}<div style="min-width:0"><b>Connect with ${n}?</b><span class="ct-sub">${data.kind==='qr'?'You scanned their QR code':`${n} invited you`}</span></div></div>`
-    +`<p class="ct-p">Stay in touch on Yoodle for next time. Your phone, email and address are never shared.</p>`+ctOptions(data.name)
+    +`<p class="ct-p">Stay in touch on Yoodle for next time. Your phone, email and address are never shared.</p>`
     +`<button type="button" class="btn-primary" id="cn-yes" data-t="${t}">Connect</button><button type="button" class="ct-quiet" id="cn-later">Not now</button>${data.kind==='qr'?`<div class="ct-foot">${n} confirms too before you're connected.</div>`:''}`);
   document.getElementById('cn-later').onclick=()=>{_cnForget();closeOv('ct-sheet');};
   document.getElementById('cn-yes').onclick=()=>cnAccept(t,data.name);
@@ -289,7 +289,7 @@ function cnDismiss(){if(document.getElementById('cn-yes'))_cnForget();}
 async function cnAccept(t,name){
   const b=document.getElementById('cn-yes');if(!b||b.disabled)return;
   b.disabled=true;
-  const{data,error}=await sb.rpc('connect_link_accept',{p_token:t,p_consent:CT.pick});
+  const{data,error}=await sb.rpc('connect_link_accept',{p_token:t,p_consent:'anytime'});
   if(error&&error.hint==='yoodle_new_chats_off'){_cnForget();closeOv('ct-sheet');return toast('Connecting isn\'t open to everyone yet. Keep your link and try again soon.');}
   if(error){b.disabled=false;return toast('❌ '+error.message);}
   _cnForget();closeOv('ct-sheet');
