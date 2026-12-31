@@ -54,7 +54,7 @@ function _cnOn(){return !!(window.NC&&NC.on&&sb&&me);}
 function _cnHidden(id){try{return(JSON.parse(localStorage.getItem(CN_HIDE)||'[]')||[]).includes(id);}catch(e){return false;}}
 function _cnHide(id){try{const a=(JSON.parse(localStorage.getItem(CN_HIDE)||'[]')||[]).filter(x=>x!==id).slice(-199);a.push(id);localStorage.setItem(CN_HIDE,JSON.stringify(a));}catch(e){}}
 function _cnMine(id){return id===me.id||id===myProfileId;}
-function _cnAskPush(t){if(window.maybeAskPushAfterSend)maybeAskPushAfterSend(t);} // js/chat.js: at most once a week
+function _cnAskPush(t){if(window.maybeAskPushAfterSend)maybeAskPushAfterSend(t);} // js/push-ask.js: at most once a week
 
 // ---------- 1. the card in a job chat ----------
 function ctChatReset(){CN.task=null;CN.other=null;CN.both=false;CN.days=false;CN.shown=false;document.getElementById('cn-chat')?.remove();document.getElementById('cn-menu')?.remove();}

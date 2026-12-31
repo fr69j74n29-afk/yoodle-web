@@ -63,7 +63,7 @@ async function _csRun(key){
   if(_csKey()===key)loadChatMessages(true); // the server's own copy, with what belongs to it (reactions, photo button, connect card)
   else if(document.getElementById('app-messages')?.classList.contains('active')&&!_csKey())loadMessages(); // left already: the list behind shows it
   refreshUnreadCount(); // the chat may be new in the list
-  maybeAskPushAfterSend();
+  if(key.startsWith('job:')&&window.pushAskFirstReply)pushAskFirstReply(key.slice(4));else maybeAskPushAfterSend(); // js/push-ask.js
 }
 // The answer to a request, or an error after CS_WAIT. The request itself is stopped too, so it can't arrive after a second try.
 async function _csAnswer(q){

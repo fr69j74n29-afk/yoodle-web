@@ -14,6 +14,7 @@ function npSettingsPath(){
 function isInStandaloneMode(){return IS_NATIVE||window.matchMedia('(display-mode:standalone)').matches||window.navigator.standalone===true;}
 
 function updateNotifNudge(){
+  if(window.paRefresh)paRefresh(); // js/push-ask.js
   const nudge=document.getElementById('notif-nudge');
   const nudgeText=document.getElementById('notif-nudge-text');
   if(!nudge)return;
@@ -72,15 +73,18 @@ function updateNotifTip(){
   const tip=document.getElementById('notif-tip');
   const body=document.getElementById('notif-tip-body');
   if(!tip||!body)return;
+  const btn='<br><button class="btn-primary" style="margin-top:10px" onclick="requestNotifPermission()">Turn on notifications</button>';
   if(IS_NATIVE){ // app: native permission (js/native-push.js)
     const p=npPermission();
-    const btn='<br><button class="btn-primary" style="margin-top:10px" onclick="requestNotifPermission()">Turn on notifications</button>';
     if(p==='unknown'){tip.style.display='none';return;} // OneSignal still starting; shown once the real permission is known
     tip.style.display='block';
     if(p==='granted')body.innerHTML='Push notifications are on for this phone.';
     else if(p==='denied')body.innerHTML='Notifications are off for Yoodle. To get replies and alerts: '+npSettingsPath()+'.';
     else if(p==='unavailable')body.innerHTML='Install the latest Yoodle app to get notifications. Until then, new messages and alerts show up here when you open the app.';
     else body.innerHTML='Turn on notifications to hear about replies and new jobs near you, even when Yoodle is closed.'+btn;
+  } else if(paState()==='iphone'){ // js/push-ask.js: an iPhone browser, where the app is in the store
+    tip.style.display='block';
+    body.innerHTML='An iPhone browser can\'t send you notifications. The free Yoodle app can.<br><a class="btn-primary" style="display:block;box-sizing:border-box;text-align:center;text-decoration:none;margin-top:10px" href="'+esc(PA_STORE.iphone)+'" target="_blank" rel="noopener">Get the app</a>';
   } else if(isIos()&&!isInStandaloneMode()){
     tip.style.display='block';
     body.innerHTML='On iPhone, push notifications require adding Yoodle to your home screen.<br><br>Tap <strong style="color:var(--text)">Share →</strong> then <strong style="color:var(--text)">Add to Home Screen</strong>, then open the app from your home screen icon.';
@@ -95,7 +99,7 @@ function updateNotifTip(){
     body.innerHTML='Notifications are blocked. Go to your browser settings and allow notifications for yoodle.ca.';
   } else {
     tip.style.display='block';
-    body.innerHTML='Enable notifications to get alerted about new jobs and messages near you.';
+    body.innerHTML='Turn on notifications to hear about replies and new jobs near you.'+(window.Notification?btn:'');
   }
   updateNotifNudge();
 }
