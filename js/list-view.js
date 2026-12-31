@@ -11,7 +11,7 @@ function openRadiusSheet(){
 }
 
 function switchSheetTab(tab){
-  sheetTab=tab;
+  sheetTab=tab;listReset();
   const jobBtn=document.getElementById('sheet-tab-jobs');
   const helperBtn=document.getElementById('sheet-tab-helpers');
   if(tab==='jobs'){
@@ -28,10 +28,11 @@ function renderSheetContent(){
   const el=document.getElementById('sheet-content');
   if(sheetTab==='jobs'){
     if(!sheetJobs.length){el.innerHTML=emptyState('🌱','No jobs in this area','Try expanding the radius');return;}
-    el.innerHTML=`<div class="jobs-grid" style="padding-top:4px">${sheetJobs.map(j=>listCard(j,j.profiles)).join('')}</div>`;
+    el.innerHTML=`<div class="jobs-grid" style="padding-top:4px">${listPage('sheetJobs',sheetJobs).map(j=>listCard(j,j.profiles)).join('')}${listMoreBtn('sheetJobs',sheetJobs,'renderSheetContent')}</div>`;
+    jobTextFill(el);
   } else {
     if(!sheetHelpers.length){el.innerHTML=emptyState('💪','No helpers visible nearby','Helpers can enable visibility in their profile');return;}
-    el.innerHTML=`<div style="display:flex;flex-direction:column;gap:10px;padding-top:4px">${sheetHelpers.map(helperCard).join('')}</div>`;
+    el.innerHTML=`<div style="display:flex;flex-direction:column;gap:10px;padding-top:4px">${listPage('sheetHelpers',sheetHelpers).map(helperCard).join('')}${listMoreBtn('sheetHelpers',sheetHelpers,'renderSheetContent')}</div>`;
   }
 }
 // Helper list card (map sheet + helper stack sheet).
@@ -57,10 +58,39 @@ function helperCard(h){
       </div>`;
 }
 
+// ── Long lists: 20 at a time, then "Load more" (30 Dec 2026) ──
+const LIST_STEP=20;
+const listShown={}; // how many each list shows; back to 20 when the map moves or the tab or filter changes
+function listReset(){Object.keys(listShown).forEach(k=>delete listShown[k]);}
+function listPage(k,rows){return rows.slice(0,listShown[k]||LIST_STEP);}
+function listMoreBtn(k,rows,redraw){
+  const left=rows.length-(listShown[k]||LIST_STEP);
+  return left>0?`<button type="button" class="list-more" onclick="listMore('${k}',${redraw})">Load more (${left} left)</button>`:'';
+}
+function listMore(k,redraw){listShown[k]=(listShown[k]||LIST_STEP)+LIST_STEP;redraw();}
+
+// Job texts: the map's jobs come without them (js/map-data.js). Fetched for the cards on screen, and by openJob().
+const _jobText=new Map(); // job id → {text,at}
+function jobText(j){return j.description!==undefined?j.description||'':_jobText.get(j.id)?.text;}
+async function jobTextLoad(ids){
+  ids=ids.filter(id=>!(Date.now()-_jobText.get(id)?.at<5*60*1000));
+  for(let i=0;i<ids.length;i+=40){ // short request addresses
+    const{data,error}=await sb.from('tasks').select('id,description').in('id',ids.slice(i,i+40));
+    if(error){console.warn('job texts',error.message);return;}
+    data.forEach(r=>_jobText.set(r.id,{text:r.description||'',at:Date.now()}));
+  }
+}
+async function jobTextFill(el){
+  if(!sb||!el||!el.getClientRects().length)return; // not on screen: nothing to download
+  const ids=[...el.querySelectorAll('.lc-desc[data-jd]')].map(d=>d.dataset.jd);if(!ids.length)return;
+  await jobTextLoad(ids);
+  document.querySelectorAll('.lc-desc[data-jd]').forEach(d=>{const t=_jobText.get(d.dataset.jd);if(t){d.textContent=t.text;d.removeAttribute('data-jd');}});
+}
+
 let listTab='jobs';
 
 function switchListTab(tab){
-  listTab=tab;
+  listTab=tab;listReset();
   const jobBtn=document.getElementById('list-tab-jobs');
   const helpBtn=document.getElementById('list-tab-helpers');
   if(!jobBtn)return;
@@ -96,7 +126,8 @@ function renderListTabContent(){
 
   if(listTab==='jobs'){
     if(!sheetJobs.length){el.innerHTML=emptyState('🌱','No jobs in this area','Move the map or try a larger radius');return;}
-    el.innerHTML=`<div class="jobs-grid" style="padding-top:0;gap:10px">${sheetJobs.map(j=>listCard(j,j.profiles)).join('')}</div>`; // same spacing as the Helpers tab (.jobs-grid's 16px top is for Activity)
+    el.innerHTML=`<div class="jobs-grid" style="padding-top:0;gap:10px">${listPage('jobs',sheetJobs).map(j=>listCard(j,j.profiles)).join('')}${listMoreBtn('jobs',sheetJobs,'renderListTabContent')}</div>`; // same spacing as the Helpers tab (.jobs-grid's 16px top is for Activity)
+    jobTextFill(el);
   } else if(listPros){
     el.innerHTML=listPros.length
       ?`<div style="display:flex;flex-direction:column;gap:10px">${listPros.map(proListCard).join('')}</div>`
@@ -108,7 +139,7 @@ function renderListTabContent(){
         :emptyState('💪','No helpers nearby','Helpers can enable visibility in their profile');
       return;
     }
-    el.innerHTML=`<div style="display:flex;flex-direction:column;gap:10px">${listHelpers.map(h=>{
+    el.innerHTML=`<div style="display:flex;flex-direction:column;gap:10px">${listPage('helpers',listHelpers).map(h=>{
       const name=h.name||'Helper';
       const rating=h.rating?`★ ${h.rating}`:'New';
       // Find-a-helper on: matching category first + amber, so it's never cut off by the 4-tag limit
@@ -136,7 +167,7 @@ function renderListTabContent(){
         ${window.hsvcCardLine?hsvcCardLine(h.id):''}
         ${distLabel?`<div style="font-size:12.5px;color:var(--muted);font-weight:700">${esc(distLabel)}</div>`:''}
       </div>`;
-    }).join('')}</div>`;
+    }).join('')}${listMoreBtn('helpers',listHelpers,'renderListTabContent')}</div>`;
   }
 }
 
