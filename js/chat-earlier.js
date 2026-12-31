@@ -3,14 +3,14 @@
 // How it fits in:
 //  * Every chat in the chat screen: job, Contact support, Yoodle team and Yoodi chats (js/chat.js, table messages), and private chats,
 //    groups and teams (js/new-chats.js, table chat_messages).
-//  * CE.from is the time of the oldest message shown. The first load asks for the newest 20; every reload after that for everything
-//    since CE.from, so nothing disappears from the top while a chat is open. Opening the chat again starts with 20.
+//  * The first load asks for the newest 20; every reload after that for everything since the oldest of those (CE.from), so nothing
+//    disappears from the top while a chat is open. Earlier ones are asked for once and kept in CE.old. Opening the chat again starts anew.
 //  * One more than 20 is asked for, to know whether there are earlier ones.
 //  * The Photo and Connect buttons need to know if both people have written. ceBoth() looks that up when there are earlier ones.
 // Classic script, same global scope as the other js/ files. Prefix ce. A chat is named 'job:<conversation id>' or 'chat:<chat id>'.
 
 var CE_N=20;
-var CE={key:null,from:null,more:false,first:null,keep:null,busy:false};
+var CE={key:null,from:null,old:[],more:false,first:null,keep:null,busy:false,cols:'',join:null,at:new Set()}; // join: js/chat-store.js
 
 (function(){
   const s=document.createElement('style');
@@ -20,13 +20,14 @@ var CE={key:null,from:null,more:false,first:null,keep:null,busy:false};
 })();
 
 // A chat is left or another one opens: js/message-menu.js mmLeave()
-function ceReset(){CE={key:null,from:null,more:false,first:null,keep:null,busy:false};}
+function ceReset(){CE={key:null,from:null,old:[],more:false,first:null,keep:null,busy:false,cols:'',join:null,at:new Set()};}
 function _ceTable(key){return key.startsWith('chat:')?['chat_messages','chat_id',key.slice(5)]:['messages','conversation_id',key.slice(4)];}
 
 // The messages to show, oldest first: {data,error}
+function _ceOk(m){return typeof hiddenUserIds==='undefined'||!hiddenUserIds.has(m.sender_id);} // earlier ones aren't asked for again: not from someone blocked meanwhile
 async function ceLoad(key,cols){
   if(CE.key!==key){ceReset();CE.key=key;}
-  const box=CE,from=box.from,[t,col,id]=_ceTable(key);
+  const box=CE,from=box.from,[t,col,id]=_ceTable(key);box.cols=cols;
   let q=sb.from(t).select(cols).eq(col,id);
   if(from)q=q.gte('created_at',from);
   q=q.order('created_at',{ascending:false});
@@ -37,7 +38,14 @@ async function ceLoad(key,cols){
     const more=rows.length>CE_N;rows=rows.slice(0,CE_N);
     if(rows.length&&!box.from){box.from=rows[rows.length-1].created_at;box.more=more;}
   }
-  return{data:rows.slice().reverse(),error:null};
+  const got=box.at=new Set(rows.map(m=>m.id));
+  return{data:[...box.old.filter(m=>!got.has(m.id)&&_ceOk(m)),...rows.slice().reverse()],error:null};
+}
+// Earlier messages, oldest first, go before those shown. more: are there earlier ones still?
+function ceAdd(rows,more){
+  const have=new Set(CE.old.map(m=>m.id));
+  CE.old=[...rows.filter(m=>!have.has(m.id)),...CE.old];CE.more=more;
+  if(window.CS)CS.seen[CE.key]=new Set([...(CS.seen[CE.key]||[]),...rows.map(m=>m.id)]); // old ones, not the copy of a message on its way (js/chat-send.js)
 }
 function ceBtn(){return CE.more?'<button type="button" class="ce-more" onclick="ceMore()">Show earlier messages</button>':'';}
 
@@ -46,19 +54,17 @@ async function ceMore(to){
   const box=CE,key=box.key;if(!key||!box.more||box.busy)return false;
   const[t,col,id]=_ceTable(key),el=document.getElementById('chat-messages'),b=el.querySelector('.ce-more');
   box.busy=true;if(b){b.disabled=true;b.textContent='Loading…';}
-  let r,older=null;
+  let r,older=null;const from=box.old[0]?.created_at||box.from;
   try{
-    const q=()=>sb.from(t).select('id,created_at').eq(col,id);
-    if(to)[r,older]=await Promise.all([q().lt('created_at',box.from).gte('created_at',to).order('created_at',{ascending:false}),q().lt('created_at',to).order('created_at',{ascending:false}).limit(1)]);
-    else r=await q().lt('created_at',box.from).order('created_at',{ascending:false}).limit(CE_N+1);
+    const q=()=>sb.from(t).select(box.cols).eq(col,id);
+    if(to)[r,older]=await Promise.all([q().lte('created_at',from).gte('created_at',to).order('created_at',{ascending:false}),q().lt('created_at',to).order('created_at',{ascending:false}).limit(1)]);
+    else r=await q().lte('created_at',from).order('created_at',{ascending:false}).limit(CE_N+11); // lte: two can have the same time. 10 to spare for those shown already
   }catch(e){r={error:e};}
   if(CE!==box)return false; // another chat meanwhile
   box.busy=false;
   if(r.error||older?.error){if(b){b.disabled=false;b.textContent='Show earlier messages';}toast('Check your connection and try again');return false;}
-  const all=r.data||[],rows=to?all:all.slice(0,CE_N);
-  box.more=to?!!older.data?.length:all.length>CE_N;
-  if(rows.length)box.from=rows[rows.length-1].created_at;
-  if(window.CS)CS.seen[key]=new Set([...(CS.seen[key]||[]),...rows.map(m=>m.id)]); // old ones, not the copy of a message on its way (js/chat-send.js)
+  const have=new Set([...box.at,...box.old.map(m=>m.id)]),all=(r.data||[]).filter(m=>!have.has(m.id)),rows=to?all:all.slice(0,CE_N);
+  ceAdd(rows.slice().reverse(),to?!!older.data?.length:all.length>CE_N);
   box.keep=el.scrollHeight-el.scrollTop;el._end=false; // what they're looking at stays where it is
   await loadChatMessages(true);
   return CE===box&&box.keep===null; // still set: a newer load is on its way and uses it

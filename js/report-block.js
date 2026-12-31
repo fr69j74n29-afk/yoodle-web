@@ -65,6 +65,7 @@ async function doBlock(userId){
   const{error}=await sb.from('blocks').insert({blocker_id:pid,blocked_id:userId});
   if(error&&error.code!=='23505'){toast('❌ '+error.message);return false;}
   iBlockedIds.add(userId);hiddenUserIds.add(userId);
+  if(window.ksBlocked)ksBlocked(userId); // chats kept on this device (js/chat-store.js)
   // close anything showing this person and refresh lists
   if(activeChatDoerId===userId){closeOv('chat-modal');activeChatConvId=null;if(window.ncOnClose)ncOnClose();}
   const back=window.grActive&&grActive()&&(_opParentModal?.id==='chat-modal'||document.getElementById('chat-modal').classList.contains('open')); // really in the group, not just left open behind another tab

@@ -41,10 +41,14 @@ function rxReset(){rxStop();rxBy={};rxBusy=new Set();rxTurn={};} // signed out (
 function rxDecorate(el){
   if(!el)return;
   rxListen();
+  return rxLoad(rxShow(el),el);
+}
+// Only what we know already. Gives the messages' ids back.
+function rxShow(el){
   if(window.mmBind)mmBind(el); // press and hold, double tap (js/message-menu.js)
   const rows=[...el.querySelectorAll('[data-mid]')];
   rows.forEach(r=>{if(!r.querySelector('.rx'))r.insertAdjacentHTML('beforeend','<div class="rx"></div>');rxPaint(r);});
-  return rxLoad(rows.map(r=>r.dataset.mid),el);
+  return rows.map(r=>r.dataset.mid);
 }
 
 // Job chats: a private channel for the chat on screen, for as long as it's open
