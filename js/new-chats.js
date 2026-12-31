@@ -128,6 +128,7 @@ async function ncOpen(id,fallback){
   NC.chat={...row};
   if(window.pnClose)pnClose();
   if(window.grClose)grClose();
+  if(window.mmLeave)mmLeave(); // message menu, reply (js/message-menu.js)
   if(window.cpLeave)cpLeave(); // js/chat-photos.js
   if(window.tjReset)tjReset(); // js/team-jobs.js
   activeChatTaskId=null;activeChatPosterId=null;activeChatConvId=null;
@@ -149,6 +150,7 @@ async function ncOpen(id,fallback){
 // Leaving the chat: js/messages.js closeChat(), any other chat opening, sign-out
 function ncOnClose(){
   if(!NC.chat)return;
+  if(window.mmLeave)mmLeave(); // js/message-menu.js
   NC.chat=null;
   if(window.pnClose)pnClose();
   if(window.grClose)grClose();
@@ -166,7 +168,7 @@ async function ncLoad(quiet,at){
   if(!quiet)el.innerHTML=spin();
   const g=NC.chat.kind==='group';
   const[{data,error},plans,info,jobs]=await Promise.all([
-    sb.from('chat_messages').select('id,kind,body,sender_id,created_at').eq('chat_id',id).order('created_at',{ascending:false}).limit(NC_SHOW),
+    sb.from('chat_messages').select('id,kind,body,sender_id,created_at,reply_to').eq('chat_id',id).order('created_at',{ascending:false}).limit(NC_SHOW),
     window.pnLoad&&!g?pnLoad(id):null, // Handshake plans (js/plans.js)
     g?grInfo(id):null, // who is in the group (js/groups.js)
     g&&window.gjLoad?gjLoad(id):null]); // jobs shared with it (js/group-jobs.js)
@@ -175,6 +177,7 @@ async function ncLoad(quiet,at){
   if(at)NC.chat.last_at=at;
   const pid=_ncPid();
   const msgs=csMerge('chat:'+id,(data||[]).reverse()),wait=()=>csHtml('chat:'+id); // js/chat-send.js: just arrived, and mine on their way
+  if(window.mmLoad){await mmLoad(msgs);if(ncChatId()!==id||seq!==_ncLoadSeq)return false;} // quoted messages (js/message-menu.js)
   if(window.cpLoad){await cpLoad(msgs);if(ncChatId()!==id||seq!==_ncLoadSeq)return false;} // photos (js/chat-photos.js)
   if(g){
     if(!await grSet(id,info,msgs)||seq!==_ncLoadSeq)return false;
@@ -183,6 +186,7 @@ async function ncLoad(quiet,at){
     el.innerHTML=safetyTipHtml()+(msgs.length?msgs.map((m,i)=>ncMsgHtml(m,m.sender_id===pid,grFrom(m,msgs[i-1],m.sender_id===pid))).join('')+(window.gjRest?gjRest(msgs):''):wait()?'':grEmpty())+wait();
     if(end)el.scrollTop=el.scrollHeight;
     if(window.cpAfter)cpAfter(msgs);
+    if(window.rxDecorate)rxDecorate(el); // 👍 👎 and the message menu (js/reactions.js)
     if(window.shAfter)shAfter();
     return true;
   }
@@ -191,19 +195,20 @@ async function ncLoad(quiet,at){
   el.innerHTML=safetyTipHtml()+(msgs.length||rest?msgs.map(m=>ncMsgHtml(m,m.sender_id===pid)).join('')+rest:emptyState('💬','Start the conversation','Send a message below'));
   if(end)el.scrollTop=el.scrollHeight;
   if(window.cpAfter)cpAfter(msgs);
-    if(window.shAfter)shAfter();
+  if(window.rxDecorate)rxDecorate(el);
+  if(window.shAfter)shAfter();
   return true;
 }
 function ncMsgHtml(m,isMe,from){ // from: who wrote it, in a group
   if(m.kind!=='text'&&from!==undefined){const h=window.gjMsgHtml?gjMsgHtml(m,isMe):'';if(h)return h;} // a group
   else if(m.kind!=='text'&&window.pnMsgHtml){const h=pnMsgHtml(m,isMe);if(h)return h;}
   if(m.kind==='system')return `<div style="text-align:center;margin:8px 24px;font-size:12px;line-height:1.4;color:var(--text2);font-weight:600;overflow-wrap:anywhere">${esc(m.body||'')}</div>`; // small, so it doesn't interrupt the conversation
-  const ph=window.cpMsgHtml?cpMsgHtml(m,isMe,from):'';if(ph)return ph;
+  const ph=window.cpMsgHtml?cpMsgHtml(m,isMe,from,true):'';if(ph)return ph;
   const sh=window.shSplit?shSplit(m.body):null;if(sh)return shHtml(sh,isMe,from,m.created_at)+(sh.text?_ncBubble({...m,body:sh.text},isMe):''); // a job or helper someone sent (js/share-card.js)
   return _ncBubble(m,isMe,from);
 }
 function _ncBubble(m,isMe,from){
-  return `<div style="display:flex;justify-content:${isMe?'flex-end':'flex-start'};margin-bottom:10px"><div style="max-width:75%;padding:10px 14px;border-radius:${isMe?'18px 18px 4px 18px':'18px 18px 18px 4px'};background:${isMe?'var(--btn-a)':'var(--surface2)'};color:${isMe?'#fff':'var(--text)'};font-size:14px;font-weight:600;line-height:1.4">${from||''}<div style="white-space:pre-wrap;overflow-wrap:anywhere">${linkifyYoodle(esc(m.body||''))}</div><div style="font-size:11.5px;opacity:.6;margin-top:4px;text-align:right">${timeAgo(m.created_at)}</div></div></div>`;
+  return `<div data-mid="${esc(m.id)}" data-me="${isMe?1:0}" style="display:flex;justify-content:${isMe?'flex-end':'flex-start'};margin-bottom:10px"><div style="max-width:75%;padding:10px 14px;border-radius:${isMe?'18px 18px 4px 18px':'18px 18px 18px 4px'};background:${isMe?'var(--btn-a)':'var(--surface2)'};color:${isMe?'#fff':'var(--text)'};font-size:14px;font-weight:600;line-height:1.4">${from||''}${window.mmQuote?mmQuote(m,isMe):''}<div style="white-space:pre-wrap;overflow-wrap:anywhere">${linkifyYoodle(esc(m.body||''))}</div><div style="font-size:11.5px;opacity:.6;margin-top:4px;text-align:right">${timeAgo(m.created_at)}</div></div></div>`;
 }
 
 // js/chat.js: true when the new chats handled it
@@ -213,8 +218,9 @@ function ncSend(){
   const id=ncChatId(),inp=document.getElementById('chat-input');
   const text=(inp.value||'').trim();
   if(!id||!text)return;
+  const reply=window.mmTake?mmTake():null; // js/message-menu.js
   inp.value='';
-  csSend('chat:'+id,text,()=>sb.rpc('chat_send',{p_chat:id,p_body:text})); // on screen at once (js/chat-send.js)
+  csSend('chat:'+id,text,()=>reply?sb.rpc('chat_reply',{p_chat:id,p_body:text,p_reply:reply.id}):sb.rpc('chat_send',{p_chat:id,p_body:text}),reply); // on screen at once (js/chat-send.js)
 }
 
 // Delete: removes the chat and its messages for me only (chat_clear). A newer message brings it back, without the old ones.
@@ -272,7 +278,7 @@ function _ncSyncLive(){
 }
 async function _ncOnLive(id,mid){
   if(!NC.on||!mid)return;
-  const{data:m}=await sb.from('chat_messages').select('id,kind,body,sender_id,created_at').eq('id',mid).maybeSingle();
+  const{data:m}=await sb.from('chat_messages').select('id,kind,body,sender_id,created_at,reply_to').eq('id',mid).maybeSingle();
   if(!m||!NC.on)return; // not readable for me (held back)
   const mine=m.sender_id===_ncPid();
   if(!mine&&!(m.kind==='system'&&m.sender_id))playNotificationSound(); // "Mike joined" is silent
