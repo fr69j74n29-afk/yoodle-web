@@ -6,7 +6,8 @@
 //  - What people picked shows under the bubble. Tap your own pick to take it back. You can't react to your own messages.
 //  - One reaction per person per message. Job, support and Yoodle team chats: public.message_reactions (20261125_001).
 //    Private chats, groups and teams: public.chat_message_reactions (20261231_003). The database checks who may react.
-//  - Others see a new reaction the next time the chat reloads (opening it, or a new message).
+//  - Others with the chat open see it at once (migration 20261231_004): the live channel says which message, then it's read again.
+//    Private chats, groups and teams use their own channel (js/new-chats.js), job chats one for the chat on screen: rxListen().
 // Hooks: js/chat.js and js/new-chats.js put data-mid / data-me on each message row (Yoodi bubbles have none) and call
 // rxDecorate(el) after drawing. Uses globals sb, me, esc.
 
@@ -33,15 +34,33 @@ let rxTurn={};          // message id → how often I changed it: an answer that
 
 function _rxTable(){return window.ncChatId&&ncChatId()?'chat_message_reactions':'message_reactions';}
 function rxMine(id){return(me&&rxBy[id]?.[me.id])||null;}
-function rxReset(){rxBy={};rxBusy=new Set();rxTurn={};} // signed out (js/session.js)
+let rxCh=null;          // the live channel of the job chat on screen: {id,ch}
+function rxReset(){rxStop();rxBy={};rxBusy=new Set();rxTurn={};} // signed out (js/session.js)
 
 // Called right after a chat is drawn: what we know already, then the saved reactions.
 function rxDecorate(el){
   if(!el)return;
+  rxListen();
   if(window.mmBind)mmBind(el); // press and hold, double tap (js/message-menu.js)
   const rows=[...el.querySelectorAll('[data-mid]')];
   rows.forEach(r=>{if(!r.querySelector('.rx'))r.insertAdjacentHTML('beforeend','<div class="rx"></div>');rxPaint(r);});
   return rxLoad(rows.map(r=>r.dataset.mid),el);
+}
+
+// Job chats: a private channel for the chat on screen, for as long as it's open
+function rxListen(){
+  const id=window.ncChatId&&ncChatId()?null:activeChatConvId;
+  if(rxCh&&rxCh.id===id)return;
+  rxStop();if(!id||!sb)return;
+  const c=rxCh={id,ch:sb.channel('job:'+id,{config:{private:true}})};
+  c.ch.on('broadcast',{event:'reaction'},m=>{if(rxCh===c&&activeChatConvId===id)rxIn(m?.payload?.message_id);})
+    .subscribe(st=>{if(st==='CLOSED'&&rxCh===c)rxCh=null;}); // closed by the server: joined again when the chat reloads
+}
+function rxStop(){const c=rxCh;rxCh=null;if(c&&sb)sb.removeChannel(c.ch);} // the chat is left: js/message-menu.js mmLeave()
+// Someone reacted to this message, or took it back
+function rxIn(id){
+  const el=document.getElementById('chat-messages');
+  if(id&&el&&[...el.querySelectorAll('[data-mid]')].some(r=>r.dataset.mid===id))rxLoad([id],el);
 }
 
 async function rxLoad(ids,el){
