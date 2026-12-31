@@ -19,7 +19,6 @@
 var NC={on:false,ready:null,owner:null,rows:[],chat:null,live:{}};
 var NC_MAX=4000;        // characters, same limit as chat_send()
 var NC_LIVE_MAX=20;     // newest chats that get a live channel
-var NC_SHOW=200;        // newest messages shown when a chat opens
 
 function _ncPid(){return me?(myProfileId||me.id):null;}
 
@@ -168,7 +167,7 @@ async function ncLoad(quiet,at){
   if(!quiet)el.innerHTML=spin();
   const g=NC.chat.kind==='group';
   const[{data,error},plans,info,jobs]=await Promise.all([
-    sb.from('chat_messages').select('id,kind,body,sender_id,created_at,reply_to').eq('chat_id',id).order('created_at',{ascending:false}).limit(NC_SHOW),
+    ceLoad('chat:'+id,'id,kind,body,sender_id,created_at,reply_to'), // the newest 20 (js/chat-earlier.js)
     window.pnLoad&&!g?pnLoad(id):null, // Handshake plans (js/plans.js)
     g?grInfo(id):null, // who is in the group (js/groups.js)
     g&&window.gjLoad?gjLoad(id):null]); // jobs shared with it (js/group-jobs.js)
@@ -176,24 +175,25 @@ async function ncLoad(quiet,at){
   if(error){chatLoadFailed(el,quiet,'chat:'+id);return false;} // js/chat.js
   if(at)NC.chat.last_at=at;
   const pid=_ncPid();
-  const msgs=csMerge('chat:'+id,(data||[]).reverse()),wait=()=>csHtml('chat:'+id); // js/chat-send.js: just arrived, and mine on their way
+  const msgs=csMerge('chat:'+id,data||[]),wait=()=>csHtml('chat:'+id); // js/chat-send.js: just arrived, and mine on their way
   if(window.mmLoad){await mmLoad(msgs);if(ncChatId()!==id||seq!==_ncLoadSeq)return false;} // quoted messages (js/message-menu.js)
   if(window.cpLoad){await cpLoad(msgs);if(ncChatId()!==id||seq!==_ncLoadSeq)return false;} // photos (js/chat-photos.js)
   if(g){
     if(!await grSet(id,info,msgs)||seq!==_ncLoadSeq)return false;
     if(window.gjSet)gjSet(jobs);
-    const end=!quiet||_csAtEnd(el)||msgs[msgs.length-1]?.sender_id===pid; // reading older messages: don't jump
-    el.innerHTML=safetyTipHtml()+(msgs.length?msgs.map((m,i)=>ncMsgHtml(m,m.sender_id===pid,grFrom(m,msgs[i-1],m.sender_id===pid))).join('')+(window.gjRest?gjRest(msgs):''):wait()?'':grEmpty())+wait();
-    if(end)el.scrollTop=el.scrollHeight;
+    const keep=ceKeep(el),end=!keep&&(!quiet||_csAtEnd(el)||msgs[msgs.length-1]?.sender_id===pid); // reading older messages: don't jump
+    const rest=window.gjRest?gjRest(msgs):''; // open jobs whose message isn't shown: with the earlier messages, if there are any
+    el.innerHTML=safetyTipHtml()+ceBtn()+(CE.more?rest:'')+(msgs.length?msgs.map((m,i)=>ncMsgHtml(m,m.sender_id===pid,grFrom(m,msgs[i-1],m.sender_id===pid))).join('')+(CE.more?'':rest):wait()?'':grEmpty())+wait();
+    if(keep)keep();else if(end)el.scrollTop=el.scrollHeight;
     if(window.cpAfter)cpAfter(msgs);
     if(window.rxDecorate)rxDecorate(el); // 👍 👎 and the message menu (js/reactions.js)
     if(window.shAfter)shAfter();
     return true;
   }
   if(window.pnSet)pnSet(plans);
-  const rest=(window.pnRest?pnRest(msgs):'')+wait(),end=!quiet||_csAtEnd(el)||msgs[msgs.length-1]?.sender_id===pid;
-  el.innerHTML=safetyTipHtml()+(msgs.length||rest?msgs.map(m=>ncMsgHtml(m,m.sender_id===pid)).join('')+rest:emptyState('💬','Start the conversation','Send a message below'));
-  if(end)el.scrollTop=el.scrollHeight;
+  const plan=window.pnRest?pnRest(msgs):'',rest=(CE.more?'':plan)+wait(),keep=ceKeep(el),end=!keep&&(!quiet||_csAtEnd(el)||msgs[msgs.length-1]?.sender_id===pid);
+  el.innerHTML=safetyTipHtml()+ceBtn()+(CE.more?plan:'')+(msgs.length||rest?msgs.map(m=>ncMsgHtml(m,m.sender_id===pid)).join('')+rest:emptyState('💬','Start the conversation','Send a message below'));
+  if(keep)keep();else if(end)el.scrollTop=el.scrollHeight;
   if(window.cpAfter)cpAfter(msgs);
   if(window.rxDecorate)rxDecorate(el);
   if(window.shAfter)shAfter();

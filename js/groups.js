@@ -257,8 +257,7 @@ async function grPeople(){
   cnSheet(i.name,`<div class="ct-top" id="gr-people">${grIcon('52px',team)}<div style="min-width:0"><b>${esc(i.name)}</b>${!team||i.i_run_it?'<button type="button" class="pf-edit" onclick="grName()">Change name ›</button>':''}<span class="ct-sub">${team?'Team, ':''}${_grCount(n)}${team?tmLive(i.team.missing):''}</span></div></div>${i.i_run_it&&i.people.length<GR_MAX?'<button type="button" class="btn-primary" style="margin:0 0 14px" onclick="grAdd()">Add people</button>':''}${team?tmBox(i):''}`
     +i.people.map(p=>{const mine=p.id===pid,q=escJs(p.id),sub=[p.organizer?(team?'Leader':'Organizer'):p.state==='invited'?'Invited':'',team&&p.state==='in'?tmOnMap(i,p.id):''].filter(Boolean).join('. ');
       return `<div class="ct-row"><${mine?'div':'button type="button"'} class="ct-who"${mine?' style="cursor:default"':` onclick="openOtherProfile('${q}')"`}>${avatarCircle(p.name,null,'40px','16px',true,p.state==='in'?undefined:'#8A948C')}<span><span class="ct-nm">${esc(p.name)}${mine?' (you)':''}</span>${sub?`<span class="ct-sub">${sub}</span>`:''}</span></${mine?'div':'button'}>${i.i_run_it&&!mine?`<button type="button" class="ct-pill line" aria-label="Remove ${esc(p.name)}" onclick="tapConfirm(this,'Tap again',()=>grRemove('${q}'))">Remove</button>`:''}</div>`;}).join('')
-    +`<button type="button" class="ct-quiet bad" onclick="grLeaveAsk('${escJs(i.chat_id)}')">${team?'Leave team':'Leave group'}</button>`
-    +(GR.set?`<button type="button" class="btn-primary" style="margin-top:8px" onclick="grChat('${escJs(i.chat_id)}')">Open chat</button>`:''));
+    +`<button type="button" class="ct-quiet bad" onclick="grLeaveAsk('${escJs(i.chat_id)}')">${team?'Leave team':'Leave group'}</button>`);
 }
 // Anyone in the group; in a team only the leader
 function grName(){
