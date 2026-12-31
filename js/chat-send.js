@@ -102,7 +102,7 @@ function csEdit(id){
   const r=CS.rows.find(x=>x.id===id),inp=document.getElementById('chat-input');if(!r||r.key!==_csKey())return;
   if(inp.value.trim())return toast('Send or clear the text in the box first');
   csDrop(id);inp.value=r.body;inp.focus();
-  if(r.reply&&window.mmReplySet)mmReplySet(r.reply);
+  if(r.reply&&window.mmReplySet)mmReplySet(r.reply);else if(window.mmReplyClear)mmReplyClear(); // not as an answer to something else
 }
 
 // ---------- on screen ----------

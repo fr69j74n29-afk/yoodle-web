@@ -172,7 +172,8 @@ async function grSet(id,info,msgs){
   GR.wrote=[...new Set(msgs.filter(m=>m.kind!=='system'&&m.sender_id).map(m=>m.sender_id))];
   if(info&&info.team&&_grIsTeam(id)&&!_tmRow(id).missing!==!info.team.missing)tmLoad(); // went live, or not anymore: the lists say so too
   if(info){grHeader();if(_grPeopleOpen())grPeople();}
-  const miss=GR.wrote.filter(x=>!GR.names[x]);
+  const quoted=window.MM?msgs.map(m=>MM.msgs[m.reply_to]?.sender_id).filter(Boolean):[]; // also who wrote the message that a reply answers (js/message-menu.js)
+  const miss=[...new Set([...GR.wrote,...quoted])].filter(x=>!GR.names[x]);
   if(miss.length){
     const{data}=await sb.from('profiles').select('id,name').in('id',miss);
     if(ncChatId()!==id)return false; // another chat was opened meanwhile: these names aren't its

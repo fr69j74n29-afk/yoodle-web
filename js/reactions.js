@@ -12,7 +12,8 @@
 
 const RX_EMOJI={up:'👍',down:'👎'};
 let rxBy={};            // message id → {person id: 'up' | 'down'}. Kept between redraws, so nothing blinks or jumps
-let rxBusy=new Set();   // being saved: an answer that was already on its way must not overwrite them
+let rxBusy=new Set();   // being saved
+let rxTurn={};          // message id → how often I changed it: an answer that was already on its way must not overwrite that
 
 (function rxCss(){
   const s=document.createElement('style');
@@ -32,7 +33,7 @@ let rxBusy=new Set();   // being saved: an answer that was already on its way mu
 
 function _rxTable(){return window.ncChatId&&ncChatId()?'chat_message_reactions':'message_reactions';}
 function rxMine(id){return(me&&rxBy[id]?.[me.id])||null;}
-function rxReset(){rxBy={};rxBusy=new Set();} // signed out (js/session.js)
+function rxReset(){rxBy={};rxBusy=new Set();rxTurn={};} // signed out (js/session.js)
 
 // Called right after a chat is drawn: what we know already, then the saved reactions.
 function rxDecorate(el){
@@ -45,14 +46,14 @@ function rxDecorate(el){
 
 async function rxLoad(ids,el){
   if(!sb||!me||!ids.length)return;
-  const who=me.id,table=_rxTable(),found={};
+  const who=me.id,table=_rxTable(),found={},turn={...rxTurn};
   for(let i=0;i<ids.length;i+=100){   // keep the URL short in long chats
     const{data,error}=await sb.from(table).select('message_id,user_id,reaction').in('message_id',ids.slice(i,i+100));
     if(error){console.warn('reactions',error);return;}
     (data||[]).forEach(r=>{(found[r.message_id]=found[r.message_id]||{})[r.user_id]=r.reaction;});
   }
   if(!me||me.id!==who)return;         // signed out or switched account meanwhile
-  ids.forEach(id=>{if(!rxBusy.has(id))rxBy[id]=found[id]||{};});
+  ids.forEach(id=>{if(!rxBusy.has(id)&&rxTurn[id]===turn[id])rxBy[id]=found[id]||{};});
   const end=el&&window._csAtEnd&&_csAtEnd(el);
   document.querySelectorAll('#chat-messages [data-mid]').forEach(rxPaint);
   if(end)el.scrollTop=el.scrollHeight; // the newest message stays in view
@@ -74,7 +75,7 @@ async function rxSet(id,v){
   const who=me.id,before=rxMine(id),table=_rxTable();if(before===v)return;
   const put=x=>{const m={...rxBy[id]};if(x)m[who]=x;else delete m[who];rxBy[id]=m;};
   const paint=pop=>{const row=document.querySelector(`#chat-messages [data-mid="${CSS.escape(id)}"]`);if(!row)return;rxPaint(row);if(pop)row.querySelector('.rx button')?.classList.add('rx-pop');};
-  rxBusy.add(id);put(v);paint(!!v);
+  rxBusy.add(id);rxTurn[id]=(rxTurn[id]||0)+1;put(v);paint(!!v);
   let error;
   try{({error}=v
     ?await sb.from(table).upsert({message_id:id,user_id:who,reaction:v,updated_at:new Date().toISOString()},{onConflict:'message_id,user_id'})

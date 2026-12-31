@@ -150,6 +150,7 @@ async function ncOpen(id,fallback){
 // Leaving the chat: js/messages.js closeChat(), any other chat opening, sign-out
 function ncOnClose(){
   if(!NC.chat)return;
+  if(window.mmLeave)mmLeave(); // js/message-menu.js
   NC.chat=null;
   if(window.pnClose)pnClose();
   if(window.grClose)grClose();
