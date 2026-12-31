@@ -1,10 +1,12 @@
 {
   "min": "1.0",
+  "min_ios": "1.2.1",
   "latest": "1.1",
   "latest_ios": "1.2.1",
   "latest_android": "1.2",
   "min_build": "8",
-  "message": "",
+  "message": "Yoodle has a new version. Tap the button, then tap Update in the App Store. Your account and messages stay as they are.",
+  "message_android": "Yoodle has a new version. Tap the button, then tap Update in Google Play. Your account and messages stay as they are.",
   "store": {
     "ios": "https://apps.apple.com/app/id6838532207",
     "android": "https://play.google.com/store/apps/details?id=ca.yoodle.app"
