@@ -82,7 +82,7 @@ function _mmLine(m){return window.shPreview?shPreview(m.body||''):m.body||'';}
 // ---------- the quote in a bubble ----------
 function mmQuote(m,isMe){ // m: a message
   if(!m.reply_to)return'';
-  const q=MM.msgs[m.reply_to];
+  let q=MM.msgs[m.reply_to];if(q&&window.CE&&!_ceOk(q))q=null; // from someone blocked
   return mmQuoteHtml(q?{id:q.id,who:_mmWho(q),text:_mmLine(q)}:{id:'',who:'',text:'Message not available'},isMe);
 }
 function mmQuoteHtml(q,isMe){

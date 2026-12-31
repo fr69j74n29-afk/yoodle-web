@@ -34,12 +34,12 @@ function ncInit(){
     NC.on=!error&&data?.new_chats===true;
     if(window.ctBadge)ctBadge(); // address-book icon (js/contacts.js)
     if(!NC.on)return;
-    if(window.ksTidy)ksTidy(); // js/chat-store.js
     if(window.ctRefresh)ctRefresh();
     if(window.tmInit)tmInit(data); // teams, if switched on for this member (js/teams.js)
     tabDirty('messages');refreshUnreadCount(); // the list may have loaded before the answer came
     if(document.getElementById('app-messages')?.classList.contains('active'))loadMessages();
   },()=>{});
+  if(window.ksTidy)ksTidy(); // chats kept on this device, also with the new chats off (js/chat-store.js)
 }
 // Signed out (js/session.js closeAllMemberOverlays): forget everything of this account
 function ncReset(){
@@ -180,7 +180,7 @@ async function ncLoad(quiet,at){
   if(error&&kept)show(await kept); // no signal: that answer comes faster than the kept messages
   answered=true;
   if(!now())return false; // another chat was opened, or a newer load is on its way
-  if(error){if(drawn)ksOffline(el);else chatLoadFailed(el,quiet,'chat:'+id);return false;} // js/chat.js
+  if(error){if(drawn||el.querySelector('.ks-kept'))ksOffline(el);else chatLoadFailed(el,quiet,'chat:'+id);return false;} // js/chat.js
   const all=window.ksJoin?await ksJoin(kept,data||[]):data||[];if(!now())return false;
   if(at)NC.chat.last_at=at;
   const pid=_ncPid();
