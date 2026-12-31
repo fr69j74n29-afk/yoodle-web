@@ -37,13 +37,19 @@ function tabShow(k,el,html){
 // After an await in a load: false if another load of the same tab started meanwhile (its result is newer, keep it).
 function tabCurrent(k,id){return tabCache[k].seq===id;}
 function tabError(k,el,html){if(el._tabHtml==null)el.innerHTML=html;}
-function tabClearAll(){
-  Object.values(tabCache).forEach(c=>{c.at=0;c.owner=null;const el=document.getElementById(c.el);if(el){el._tabHtml=null;el.innerHTML='';}});
+function tabClearAll(){ // seq: a load still on its way is dropped, or it would be drawn for the next account
+  Object.values(tabCache).forEach(c=>{c.at=0;c.owner=null;c.kept=null;c.busy=0;c.seq=(c.seq||0)+1;const el=document.getElementById(c.el);if(el){el._tabHtml=null;el.innerHTML='';}});
 }
 // Something changed elsewhere (a new message, an action on another screen): the next visit reloads. No args = both.
 function tabDirty(...ks){
   if((!ks.length||ks.includes('myjobs'))&&typeof mapStale==='function')mapStale(); // my own job pins too (js/map-data.js)
-  (ks.length?ks:Object.keys(tabCache)).forEach(k=>{if(tabCache[k])tabCache[k].at=0;});}
+  (ks.length?ks:Object.keys(tabCache)).forEach(k=>{const c=tabCache[k];if(!c)return;c.at=0;c.dirt=(c.dirt||0)+1;if(c.kept)c.kept.at=0;});}
+// The chat list refreshUnreadCount() (js/realtime.js) downloads for the unread dot, at start-up too, is kept (31 Dec 2026):
+// opening Messages draws it instead of downloading the same list again (loadMessages(true), js/messages.js). In memory only.
+// at: when it was asked for, 0 = something changed since: still shown at once, but reloaded behind it.
+function tabKeep(k,owner,at,rows){if(owner===_tabOwner())tabCache[k].kept={owner,at,...rows};}
+// The kept rows, if they're this account's and there's no list on screen that is as new
+function tabKept(k,el){const c=tabCache[k],r=c.kept;return r&&r.owner===_tabOwner()&&(c.owner!==r.owner||el._tabHtml==null||r.at>c.at)?r:null;}
 // Messages: what the list was drawn from (chat, last message time, unread). refreshUnreadCount() compares it with
 // the get_conversations result it already fetches, so a change seen by the 60 s poll marks the list for reload.
 // The get_conversations rows a member can open, for the list and the unread dot: Yoodi's chat only while she's switched

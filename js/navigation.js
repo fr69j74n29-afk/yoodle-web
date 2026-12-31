@@ -65,7 +65,7 @@ function nav(view) {
   if(view==='myjobs'){if(!tabFresh('myjobs'))loadMyJobs();} // list and rating prompts: reload unless loaded in the last minute (js/core-state.js)
   if(view==='post'){updateForkHelperCard();updateForkIdvCard();}
   if(view==='postjob')resetPost();
-  if(view==='messages'&&!tabFresh('messages')){loadMessages();} // loadMessages() sets the unread dot from the same data (idea board #9: no second get_conversations)
+  if(view==='messages'&&!tabFresh('messages')){loadMessages(true);} // true: draws the list already downloaded for the unread dot (js/messages.js)
   if(view==='profile')loadProfile();
   if(view==='helper')openHelperScreen();
   updateNotifNudge();
