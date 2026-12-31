@@ -1145,7 +1145,9 @@ body::before {
       </div>
     </div>
 
-    <!-- NEW ACCOUNTS CHART -->
+    <!-- NEW ACCOUNTS CHART (tap to load, 31 Dec 2026) -->
+    <div class="section-title lazy-h" onclick="toggleLazy('growth')">NEW ACCOUNTS · LAST 14 DAYS <span class="lazy-hint" id="lazy-hint-growth">▸ TAP TO LOAD</span></div>
+    <div id="lazy-growth" style="display:none">
     <div class="chart-card">
       <div class="chart-card-header">
         <div>
@@ -1161,12 +1163,11 @@ body::before {
         <canvas id="growth-chart"></canvas>
       </div>
     </div>
-
-    <!-- CONVERSATION DETAILS (live only) -->
-    <div class="breakdown-card" style="margin-bottom:32px">
-      <h3 class="lazy-h" style="cursor:pointer;user-select:none;margin-bottom:0" onclick="toggleConvList()">Live conversations <span class="lazy-hint" id="conv-hint" style="float:right;font-family:var(--mono);font-size:10px;letter-spacing:1px;opacity:.7">▸ TAP TO SHOW</span></h3>
-      <div id="conv-rows" style="display:none;margin-top:12px"></div>
     </div>
+
+    <!-- CONVERSATION DETAILS (live only; tap to load, 31 Dec 2026) -->
+    <div class="section-title lazy-h" onclick="toggleLazy('conv')">LIVE CONVERSATIONS <span class="lazy-hint" id="lazy-hint-conv">▸ TAP TO LOAD</span></div>
+    <div id="lazy-conv" style="display:none"><div id="conv-rows" class="breakdown-card" style="padding:8px 20px;margin-bottom:28px"></div></div>
 
     <!-- NEW CHATS (23 Dec 2026, Yoodle Connect): chats between contacts, without a job. admin_new_chats() (is_admin checked in the database). -->
     <div class="section-title lazy-h" onclick="toggleLazy('newchats')">NEW CHATS <span class="lazy-hint" id="lazy-hint-newchats">▸ TAP TO LOAD</span></div>
@@ -1175,8 +1176,8 @@ body::before {
     <!-- KILL SWITCHES (27 Nov 2026, Rhea): feature_flags via admin_feature_flags() / admin_set_feature_flag().
          Yoodi off: hidden in the app and on the site (newer code), and the database refuses messages to and from her
          and her drafts (all builds). Migration 20261127_005. -->
-    <div class="section-title">KILL SWITCHES</div>
-    <div class="breakdown-card" id="ks-wrap" style="margin-bottom:28px"><div class="ks-note">Loading…</div></div>
+    <div class="section-title lazy-h" onclick="toggleLazy('switches')">KILL SWITCHES <span class="lazy-hint" id="lazy-hint-switches">▸ TAP TO LOAD</span></div>
+    <div id="lazy-switches" style="display:none"><div class="breakdown-card" id="ks-wrap" style="margin-bottom:28px"><div class="ks-note">Loading…</div></div></div>
 
     <!-- BLOG REVIEW (12 Dec 2026, step 3c): member articles from yoodle.ca/write waiting for review.
          admin_blog_queue() / admin_blog_decide() (is_admin checked in the database). Publishing makes it live at /blog/<address>;
@@ -1493,10 +1494,9 @@ function getSuspended(force) {
 
 // Full dashboard load: used on start-up and by ↻ Refresh (each section loads once).
 function refreshAll() {
-  getSuspended(true);
+  _suspCache = null;    // fetched again only when an open section needs it (31 Dec 2026)
   loadStats();
   loadSupportBadge();   // CONTACT SUPPORT unread count in its heading (26 Nov 2026)
-  loadKillSwitches();   // KILL SWITCHES (27 Nov 2026)
   loadFeedbackBadge();  // FEEDBACK & SUGGESTIONS new count in its heading (27 Nov 2026)
   loadBlogBadge();      // BLOG: WAITING FOR REVIEW count in its heading (12 Dec 2026)
   Object.keys(_lazyOpen).forEach(k => LAZY[k]());   // only sections that are open reload   // tap-to-load sections that are open reload too
@@ -1505,7 +1505,7 @@ function refreshAll() {
 // ── TAP-TO-LOAD SECTIONS (15 Oct 2026) ──
 // Regions (+ admin-geo.js ≈300 KB, all profiles + all job locations), onboarding, shares, taps, agency, search
 // load only when their heading is tapped: not on every open of admin.html.
-const LAZY = { newchats: loadNewChats, blog: loadBlogQueue, blogtraffic: loadBlogTraffic, feedback: loadFeedback, pinmap: loadPinMap, regions: loadRegions, onboard: loadOnboardStats, landing: loadLandingStats, webhits: loadWebHitsStats, referrers: loadReferrerStats, share: loadShareStats, yoodi: loadYoodiStats, tap: loadTapStats, protap: loadProTapStats, agency: loadAgencyStats, search: loadSearchStats, sugg: loadServiceSuggestions,
+const LAZY = { growth: loadGrowth, conv: loadConvOverview, switches: loadKillSwitches, newchats: loadNewChats, blog: loadBlogQueue, blogtraffic: loadBlogTraffic, feedback: loadFeedback, pinmap: loadPinMap, regions: loadRegions, onboard: loadOnboardStats, landing: loadLandingStats, webhits: loadWebHitsStats, referrers: loadReferrerStats, share: loadShareStats, yoodi: loadYoodiStats, tap: loadTapStats, protap: loadProTapStats, agency: loadAgencyStats, search: loadSearchStats, sugg: loadServiceSuggestions,
   reports: loadReports, support: loadSupport, pros: loadPros, idv: loadIdvList, rtw: loadRtwCats, users: loadRecentUsers, activity: loadRecentActivity, amb: loadAmbassadors, susp: loadSuspended, notify: nfCount };
 // After an admin action: reload a section only if it's open; a closed one reloads fresh the next time it's opened.
 function lazyReload(k) {
@@ -1531,128 +1531,68 @@ function loadGeoScript() {   // admin-geo.js on demand (Regions only)
   return _geoScript;
 }
 
-// Stat cards (users, helpers, open jobs, live conversations, growth chart). Regions, Recent Activity and
-// Ambassadors are no longer reloaded from here, so an admin action only refreshes what it changes.
+// Stat cards: every number comes from one small call, admin_dashboard_stats() (31 Dec 2026). No rows are downloaded,
+// so nothing is capped at 1,000 rows. The chart, conversations list and kill switches load when tapped.
 async function loadStats() {
   const btn = document.getElementById('refresh-btn');
   btn.classList.add('spinning');
   btn.textContent = '↻ Loading…';
 
-  ['stat-users','stat-helpers','stat-open-jobs','stat-conv-live'].forEach(id => {
+  const ids = ['stat-users', 'stat-helpers', 'stat-open-jobs', 'stat-conv-live', 'stat-pros-reg', 'stat-pros-ok', 'stat-pros-pay'];
+  ids.forEach(id => {
     const el = document.getElementById(id);
     el.textContent = '-';
     el.classList.add('loading-val');
   });
+  loadLiveNow();
 
   try {
-    const EXCLUDED_POSTER = 'c89896db-b2ab-4c4c-88fa-650823e63303';
-
-    const [
-      { count: userCount },
-      { data: helpers, count: helperCount },
-      { data: openTasks },
-      { data: recentProfiles },
-      { data: suspRows, error: suspErr },
-      { data: idvRows, error: idvErr },
-      { data: iosCount, error: iosErr }
-    ] = await Promise.all([
-      sb.from('profiles').select('id', { count: 'exact', head: true }),
-      sb.from('profiles').select('id, visible_on_map, show_on_map', { count: 'exact' }).eq('visible_on_map', true),
-      sb.from('tasks').select('type').eq('status', 'open').neq('poster_id', EXCLUDED_POSTER).not('type', 'in', '(admin_note,yoodi_chat,support_chat,direct)'),   // chat threads aren't jobs (26 Nov 2026); open jobs only, since Supabase sends at most 1000 rows (26 Dec 2026)
-      sb.from('profiles')
-        .select('created_at')
-        .gte('created_at', new Date(Date.now() - 15 * 24 * 60 * 60 * 1000).toISOString())   // 15: first Toronto day complete
-        .order('created_at', { ascending: true }),
-      getSuspended(),
-      sb.rpc('admin_identity_list'),   // ID verified count (live Stripe checks only), 15 Oct 2026
-      sb.rpc('admin_ios_user_count')   // members who signed in on the iOS app (admin & demo excluded), 10 Dec 2026
-    ]);
+    const { data: s, error } = await sb.rpc('admin_dashboard_stats');
+    if (error) throw error;
+    const put = (id, text) => { document.getElementById(id).textContent = text; };
 
     // Registered users = active accounts (total − suspended); detail line shows both
-    const totalUsers = userCount ?? 0;
-    const suspendedCount = suspErr ? null : (suspRows || []).length;
-    animateNumber('stat-users', suspendedCount === null ? totalUsers : totalUsers - suspendedCount);
-    const idvCount = idvErr ? null : (idvRows || []).filter(r => r.status === 'verified' && r.livemode).length;
-    const detailEl = document.getElementById('stat-users-detail');
-    detailEl.textContent = (suspendedCount === null
-      ? 'Total profiles created'
-      : `${totalUsers} ttl · ${suspendedCount} susp`) + (idvCount === null ? '' : ` · ${idvCount} ID`)
-      + (iosErr ? '' : ` · ${Number(iosCount) || 0} iOS`);
+    animateNumber('stat-users', s.users - s.suspended);
+    put('stat-users-detail', `${s.users} ttl · ${s.suspended} susp · ${s.id_verified} ID · ${s.ios} iOS`);
 
-    loadLiveNow();
+    animateNumber('stat-helpers', s.helpers);
+    put('stat-helpers-detail', `⚡ ${s.ready_today} ready now · 🛠 ${s.services} offer services`);
 
-    // Active helpers breakdown
-    const allHelpers = helpers || [];
-    animateNumber('stat-helpers', helperCount ?? allHelpers.length);
-    // "List only" was removed from the app (8 Oct 2026) → show Ready to work (⚡ today) instead (25 Oct 2026)
-    const _hd = document.getElementById('stat-helpers-detail');
-    _hd.textContent = '⚡ … ready now';
-    // + Standard services (17 Nov 2026): active helpers with at least one active service price (helper_service_offers)
-    const _helperIds = new Set(allHelpers.map(h => h.id));
-    const _readyTxt = sb.rpc('get_ready_ids').then(({ data, error }) =>
-      error ? '⚡ ready now n/a' : `⚡ ${(data || []).filter(r => r.today).length} ready now`, () => '⚡ ready now n/a');
-    const _svcTxt = sb.from('helper_service_offers').select('profile_id').eq('active', true).then(({ data, error }) =>
-      error ? '🛠 services n/a' : `🛠 ${new Set((data || []).map(r => r.profile_id).filter(id => _helperIds.has(id))).size} offer services`, () => '🛠 services n/a');
-    Promise.all([_readyTxt, _svcTxt]).then(([r, s]) => { _hd.textContent = `${r} · ${s}`; });
+    // direct = posted by members; agency = partner listings; imported = jobs-ingest; partner = sales partner pins
+    const j = s.jobs;
+    animateNumber('stat-open-jobs', j.total);
+    put('stat-open-jobs-detail', `${j.total - j.agency - j.imported - j.partner} direct · ${j.partner} partner · ${j.agency} agency · ${j.imported} imported`);
 
-    // Open jobs (same rule as the old "Open" bar: status open, admin auto-reply poster excluded)
-    // Split (Oct 2026): direct = posted by members; agency = synced partner listings (type 'agency_job')
-    // + imported (Nov 2026) = employer jobs imported by Muse via jobs-ingest (type 'community_job', poster "Yoodle Community")
-    const openRows = openTasks || [];
-    const agencyOpen = openRows.filter(t => t.type === 'agency_job').length;
-    const importedOpen = openRows.filter(t => t.type === 'community_job').length;
-    const partnerOpen = openRows.filter(t => t.type === 'partner_role').length;   // sales partner pins
-    animateNumber('stat-open-jobs', openRows.length);
-    document.getElementById('stat-open-jobs-detail').textContent = `${openRows.length - agencyOpen - importedOpen - partnerOpen} direct · ${partnerOpen} partner · ${agencyOpen} agency · ${importedOpen} imported`;
+    animateNumber('stat-conv-live', s.conv_live);
 
-    loadConvOverview();
-    loadProStats();
+    // Pros: team and tester accounts excluded. Paying = live Stripe subscription, not ended, active/trialing
+    animateNumber('stat-pros-reg', s.pros.registered);
+    animateNumber('stat-pros-ok', s.pros.approved);
+    animateNumber('stat-pros-pay', s.subs.paying);
+    put('stat-pros-ok-detail', 'Approved' + (s.pros.pending ? ` · ${s.pros.pending} pending` : ''));
+    put('stat-pros-pay-detail', 'Paying' + (s.subs.founder ? ` · ${s.subs.founder} founder` : '') + (s.subs.overdue ? ` · ${s.subs.overdue} overdue` : ''));
 
     const now = new Date();
-    document.getElementById('last-updated').textContent = 'Last updated: ' + now.toLocaleTimeString();
-    document.getElementById('dash-timestamp').textContent =
-      now.toLocaleDateString('en-CA', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
-
-    // Growth chart
-    renderGrowthChart(recentProfiles || []);
-
-
+    put('last-updated', 'Last updated: ' + now.toLocaleTimeString());
+    put('dash-timestamp', now.toLocaleDateString('en-CA', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }));
   } catch (err) {
     console.error('Stats error:', err);
+    ids.forEach(id => { const el = document.getElementById(id); el.classList.remove('loading-val'); el.textContent = 'n/a'; });
+    document.getElementById('dash-timestamp').textContent = 'Could not load the totals. Tap ↻ Refresh to try again.';
   }
 
   btn.classList.remove('spinning');
   btn.textContent = '↻ Refresh';
 }
 
-// ── YOODLE PROS CARD (30 Oct 2026) ──
-// Head-only counts (no rows downloaded). Admin reads pro_profiles / pro_subscriptions via is_admin() RLS.
-// Paying = live Stripe subscription that hasn't ended and is active/trialing (sandbox rows excluded).
-// Excludes admin/team accounts (protectedIds, e.g. "Yoodle team") and tester accounts (profiles.is_tester, e.g. "Yoodle Tester").
-async function loadProStats() {
-  const ids = ['stat-pros-reg', 'stat-pros-ok', 'stat-pros-pay'];
-  ids.forEach(id => { const el = document.getElementById(id); if (el) { el.textContent = '-'; el.classList.add('loading-val'); } });
-  const head = { count: 'exact', head: true };
-  const { data: testers } = await sb.from('profiles').select('id').eq('is_tester', true);
-  const skip = [...new Set([...protectedIds, ...(testers || []).map(t => t.id)])];
-  const ex = q => skip.length ? q.not('profile_id', 'in', '(' + skip.join(',') + ')') : q;
-  const pros = () => ex(sb.from('pro_profiles').select('*', head));
-  const live = () => ex(sb.from('pro_subscriptions').select('*', head).eq('livemode', true).eq('source', 'stripe').is('ended_at', null));
-  const [reg, ok, pend, pay, founder, overdue] = await Promise.all([
-    pros(),
-    pros().eq('status', 'approved'),
-    pros().eq('status', 'pending'),
-    live().in('status', ['active', 'trialing']),
-    live().in('status', ['active', 'trialing']).eq('is_founder', true),
-    live().in('status', ['past_due', 'unpaid'])
-  ]);
-  const show = (id, r) => { if (r.error) { const el = document.getElementById(id); el.classList.remove('loading-val'); el.textContent = 'n/a'; } else animateNumber(id, r.count ?? 0); };
-  show('stat-pros-reg', reg); show('stat-pros-ok', ok); show('stat-pros-pay', pay);
-  document.getElementById('stat-pros-ok-detail').textContent = 'Approved' + (!pend.error && pend.count ? ` · ${pend.count} pending` : '');
-  const bits = [];
-  if (!founder.error && founder.count) bits.push(`${founder.count} founder`);
-  if (!overdue.error && overdue.count) bits.push(`${overdue.count} overdue`);
-  document.getElementById('stat-pros-pay-detail').textContent = 'Paying' + (bits.length ? ' · ' + bits.join(' · ') : '');
+// New accounts chart (LAZY.growth)
+async function loadGrowth() {
+  const { data, error } = await sb.from('profiles')
+    .select('created_at')
+    .gte('created_at', new Date(Date.now() - 15 * 24 * 60 * 60 * 1000).toISOString())   // 15: first Toronto day complete
+    .order('created_at', { ascending: true });
+  if (error) { document.getElementById('chart-total').textContent = 'n/a'; return; }
+  renderGrowthChart(data || []);
 }
 
 // ── LIVE NOW (admin_live_now RPC over daily_active; active in last 15 min) ──
@@ -2276,7 +2216,8 @@ async function suspendUser(userId, suspend) {
   lazyReload('reports');
   lazyReload('susp');
   lazyReload('activity');
-  loadStats();   // stat cards (users net of suspended, helpers, open jobs) + Live conversations
+  lazyReload('conv');
+  loadStats();   // stat cards
 }
 // Suspend / Unsuspend button for activity cards (admin accounts can't be suspended: the RPC refuses)
 function suspendBtn(userId, suspendedIds) {
@@ -2299,6 +2240,7 @@ async function adminCancelJob(taskId, title) {
   const msgErr = await _notifyPosterCancelled(taskId, title, ok.reason);
   adminToast(msgErr ? '⚠️ Job cancelled, but the message to the poster failed: ' + msgErr : 'Job cancelled · poster notified');
   lazyReload('activity');
+  lazyReload('conv');
   loadStats();
 }
 // 29 Nov 2026: "Move to helper": a member posted a service they OFFER as a job. admin_move_job_to_helper cancels the job,
@@ -2316,6 +2258,7 @@ async function adminMoveToHelper(taskId, title) {
   if (error) return alert('Error: ' + error.message);
   adminToast(data && data.emailed ? 'Moved · member emailed' : '⚠️ Moved, but no email was sent (no email address?)');
   lazyReload('activity');
+  lazyReload('conv');
   loadStats();
 }
 
@@ -2569,14 +2512,6 @@ async function loadRecentUsers() {
 
 // ── CONVERSATIONS (admin-only RPC; RLS would otherwise limit to the admin's own chats) ──
 // Live = conversation active and job open (not expired) or claimed: i.e. visible in users' Messages.
-// Live conversations list: collapsed by default (15 Oct 2026). Same RPC as the Live Conversations count, so no extra call.
-function toggleConvList() {
-  const el = document.getElementById('conv-rows'), hint = document.getElementById('conv-hint');
-  if (!el) return;
-  const open = el.style.display === 'none';
-  el.style.display = open ? '' : 'none';
-  if (hint) hint.textContent = open ? '▾ HIDE' : '▸ TAP TO SHOW';
-}
 async function loadConvOverview() {
   const rowsEl = document.getElementById('conv-rows');
   const [{ data, error }, { data: suspRows }] = await Promise.all([
@@ -2586,11 +2521,8 @@ async function loadConvOverview() {
   const suspendedIds = new Set((suspRows || []).map(x => x.user_id));
   if (error) {
     if (rowsEl) rowsEl.innerHTML = `<div style="color:var(--muted);font-size:12px">Could not load conversations: ${esc(error.message)}</div>`;
-    const liveEl = document.getElementById('stat-conv-live');
-    if (liveEl) { liveEl.textContent = '-'; liveEl.classList.remove('loading-val'); }
     return;
   }
-  animateNumber('stat-conv-live', data.live || 0);
   const rows = (data.rows || []).filter(r => r.live);
   if (!rowsEl) return;
   rowsEl.innerHTML = rows.length ? rows.map(r => {
