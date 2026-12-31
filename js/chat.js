@@ -8,6 +8,7 @@ let _chatOpenSeq=0; // goes up when a chat opens or closes, so a slow answer for
 // chat up. No name, menu or message box until the checks there are done. Call it after nav(), which closes the chat screen.
 // Returns a check: is this still what's on screen? (They may have closed it, or opened another chat.) On every other way out: chatLeft().
 function chatOpening(){
+  if(window.mmLeave)mmLeave(); // js/message-menu.js
   activeChatTaskId=activeChatPosterId=activeChatDoerId=activeChatConvId=null;activeChatOtherName='this person';activeChatSafetyTip=false;
   const modal=document.getElementById('chat-modal');modal.classList.remove('team-chat');modal.classList.add('chat-opening');
   document.getElementById('chat-title').textContent='Opening chat…';
@@ -184,6 +185,7 @@ async function loadChatMessages(quiet){
   const inputBar=document.getElementById('chat-input-bar');
   if(taskStatus?.status==='completed'){
     inputBar.style.display='none';
+    if(window.mmReplyClear)mmReplyClear();
   } else {
     inputBar.style.display='flex';
   }
@@ -313,6 +315,7 @@ async function hideTeamThread(){
   if(error)return toast('❌ '+error.message);
   closeOv('chat-modal');
   activeChatConvId=null;
+  if(window.mmLeave)mmLeave();
   toast('Chat hidden');
   loadMessages();refreshUnreadCount();
 }
@@ -329,6 +332,7 @@ async function jobChatId(taskId,applicantId){
 // This job is done with: close its chat if that's the one open. Another job's chat stays.
 function jobChatDone(taskId){
   if(activeChatTaskId!==taskId)return;
+  if(window.mmLeave)mmLeave();
   closeOv('chat-modal');
   activeChatConvId=null;
 }

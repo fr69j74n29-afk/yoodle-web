@@ -111,6 +111,8 @@ function mmLeave(){mmClose();mmReplyClear();MM.msgs={};MM.gone=new Set();}
 
 // ---------- the menu ----------
 function mmOpen(row,byKey){
+  if(!row.isConnected)row=_mmRow(row.dataset.mid); // the chat was drawn again during the hold
+  if(!row)return false;
   const m=MM.msgs[row.dataset.mid],bubble=row.firstElementChild;if(!m||!bubble||!me)return false;
   mmClose();
   const mine=row.dataset.me==='1',id=m.id,p=_mmPhoto(m),text=_mmText(m);
@@ -184,7 +186,7 @@ async function _mmCopy(t){
 // ---------- press and hold, double tap ----------
 // Bound once to the list of messages
 function mmBind(el){
-  el.querySelectorAll('[data-mid]>div:first-child').forEach(b=>{b.tabIndex=0;});
+  el.querySelectorAll('[data-mid]>div:first-child').forEach(b=>{b.tabIndex=0;b.setAttribute('aria-haspopup','menu');b.setAttribute('aria-description','Press and hold, or press Enter, for options');});
   if(el._mmBound)return;el._mmBound=true;
   let timer=null,held=false,x=0,y=0,lastAt=0,lastId=null;
   const rowOf=t=>t.closest('.rx')||(t.closest('button,input,textarea')&&!t.closest('.cp-ph,.mm-q'))?null:t.closest('[data-mid]>div:first-child')?.parentElement||null;
@@ -206,10 +208,12 @@ function mmBind(el){
     else{lastAt=now;lastId=id;}
   });
   el.addEventListener('click',e=>{
-    if(held){held=false;e.preventDefault();e.stopPropagation();return;} // letting go of a photo or link must not open it
+    if(held&&e.detail!==0){held=false;e.preventDefault();e.stopPropagation();return;} // letting go of a photo or link must not open it
     const b=e.target.closest('.rx button[data-rxv]');
-    if(b)rxSet(b.closest('[data-mid]').dataset.mid,null);
+    if(b){rxSet(b.closest('[data-mid]').dataset.mid,null);return;}
+    if(e.detail===0&&!e.target.closest('a,button')){const row=rowOf(e.target);if(row)mmOpen(row,true);} // a click without a finger or mouse: screen readers
   },true);
+  el.addEventListener('mousedown',e=>{if(e.button===0&&rowOf(e.target))e.preventDefault();}); // tapping a message while typing: the box keeps the keyboard
   el.addEventListener('contextmenu',e=>{
     const row=rowOf(e.target);if(!row)return;
     e.preventDefault();stop();
