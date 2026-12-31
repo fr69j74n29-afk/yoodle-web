@@ -9,6 +9,10 @@
 //                     "latest_ios" / "latest_android" (30 Dec 2026): the version each store really has; used instead of "latest".
 //                     Apps from before that only read "latest": keep it at the LOWER of the two, or phones on the other store
 //                     are told about an update that isn't there (Android, 28-30 Dec 2026).
+//                     "min_ios" / "min_android" (31 Dec 2026, Roman): the same for "min". Never forced to a version that phone's own
+//                     store doesn't have: a minimum above latest_ios / latest_android (or with no latest at all) is ignored.
+//                     So raise latest_<store> only once that version can really be downloaded there.
+//                     Text for Android: "message_android" ("message" names the App Store).
 //    "store": { "ios": "https://apps.apple.com/app/id…", "android": "…" } is where the button goes. Set it before raising min.
 //    A "min" above "latest" is treated as a typo and ignored, so one wrong digit can't lock everyone out.
 //    below "min_build" (iOS, before launch: 2 Dec 2026) → the same full screen, but for TestFlight builds: every
@@ -276,13 +280,13 @@ async function auRefresh() {
 }
 
 // ---- App version check: "Update required" screen and "New version available" banner ----
-function auLatest(m) {
-  var android = window.Capacitor.getPlatform && window.Capacitor.getPlatform() === 'android';
-  return m && (m[android ? 'latest_android' : 'latest_ios'] || m.latest);
-}
+function auIsAndroid() { return !!(window.Capacitor.getPlatform && window.Capacitor.getPlatform() === 'android'); }
+// "min" / "latest" for this phone's store, else the shared one
+function auForStore(m, key) { return m && (m[key + (auIsAndroid() ? '_android' : '_ios')] || m[key]); }
 function auVersionGate(m, native, build) {
-  var min = m && m.min, latest = auLatest(m);
-  if (min && latest && auCmp(min, latest) > 0) { console.warn('app-version.json: min ' + min + ' is above latest ' + latest + ', ignored'); min = ''; }
+  var min = auForStore(m, 'min'), latest = auForStore(m, 'latest');
+  // Never "Update required" for a version this phone's store doesn't have
+  if (min && (!latest || auCmp(min, latest) > 0)) { console.warn('app-version.json: min ' + min + ' is above latest ' + (latest || '(none)') + ', ignored'); min = ''; }
   var block = !!(min && auCmp(native, min) < 0);
   // TestFlight builds (iOS only): an older build than min_build, and not already sent to the store by min
   var ios = !(window.Capacitor.getPlatform && window.Capacitor.getPlatform() === 'android');
@@ -329,7 +333,7 @@ function auShowRequired(m) {
     '<div style="font-size:15.5px;line-height:1.55;color:var(--text2);max-width:340px;margin-bottom:26px">' +
       auEsc(AU.testflight
         ? ((m && m.testflight_message) || 'A newer test version of Yoodle is ready. Open TestFlight and tap Update next to Yoodle.')
-        : ((m && m.message) || 'This version of Yoodle is no longer supported. Please update the app to keep using it.')) + '</div>' +
+        : ((m && (auIsAndroid() ? m.message_android : m.message)) || 'This version of Yoodle is no longer supported. Please update the app to keep using it.')) + '</div>' +
     '<button class="btn-primary" style="max-width:340px" onclick="auOpenStore()">' + (AU.testflight ? 'Open TestFlight' : 'Update Yoodle') + '</button>';
 }
 // The bar at the top: one line, one button, and × or the words in "later" to close it. Fixed texts only (not escaped).
@@ -354,7 +358,7 @@ function auShowBanner(m) {
 function auCloseBanner() {
   var el = document.getElementById('au-banner');
   if (el) el.remove();
-  try { if (auLatest(AU.manifest)) localStorage.setItem('yoodle_update_banner_closed', auLatest(AU.manifest)); } catch (e) {}
+  try { var v = auForStore(AU.manifest, 'latest'); if (v) localStorage.setItem('yoodle_update_banner_closed', v); } catch (e) {}
 }
 
 // "App version 1.0 · update 1.0.57" at the bottom of Settings (app only). Handy for support; 7 taps switch the update channel.
