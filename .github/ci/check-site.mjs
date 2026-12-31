@@ -95,8 +95,15 @@ for (const f of rootFiles.filter((x) => x.endsWith('.json'))) {
   // Read by the iOS/Android app (js/native-app.js on mobile-app; yoodle-docs app/capacitor-build.md §2.7)
   const ver = /^\d+(\.\d+){1,2}$/;
   const cmp = (a, b) => { const x = a.split('.'), y = b.split('.'); for (let i = 0; i < 3; i++) { const d = (+x[i] || 0) - (+y[i] || 0); if (d) return d; } return 0; };
-  for (const k of ['min', 'latest', 'latest_ios', 'latest_android']) if (j[k] != null && !ver.test(j[k])) err(f, 1, `"${k}" must look like 1.0 or 1.0.0, got ${JSON.stringify(j[k])}`);
+  for (const k of ['min', 'min_ios', 'min_android', 'latest', 'latest_ios', 'latest_android']) if (j[k] != null && !ver.test(j[k])) err(f, 1, `"${k}" must look like 1.0 or 1.0.0, got ${JSON.stringify(j[k])}`);
   if (ver.test(j.min || '') && ver.test(j.latest || '') && cmp(j.min, j.latest) > 0) err(f, 1, `"min" ${j.min} is above "latest" ${j.latest} (the app ignores it; probably a typo)`);
+  // Nobody may be forced to a version their store doesn't have (min_<store> / latest_<store>, else the shared one, as js/native-app.js reads them)
+  for (const s of ['ios', 'android']) {
+    const min = j['min_' + s] || j.min, latest = j['latest_' + s] || j.latest;
+    if (ver.test(min || '') && (!ver.test(latest || '') || cmp(min, latest) > 0)) err(f, 1, `${s}: minimum ${min} is above the newest version in that store (${latest || 'none given'})`);
+  }
+  // Older apps read only "min", on both stores
+  for (const s of ['ios', 'android']) if (ver.test(j.min || '') && ver.test(j['latest_' + s] || '') && cmp(j.min, j['latest_' + s]) > 0) err(f, 1, `"min" ${j.min} is above "latest_${s}" ${j['latest_' + s]}: older apps on that store would be locked out`);
   // Older apps read only "latest", on both stores: above either store's version it announces an update that isn't there
   for (const k of ['latest_ios', 'latest_android']) if (ver.test(j[k] || '') && ver.test(j.latest || '') && cmp(j.latest, j[k]) > 0) err(f, 1, `"latest" ${j.latest} is above "${k}" ${j[k]}: keep "latest" at the lower of the two stores`);
   if (j.store && j.store.ios && !/^https:\/\/apps\.apple\.com\/.*id\d+/.test(j.store.ios)) err(f, 1, 'store.ios must be an https://apps.apple.com/…/id<number> link');
