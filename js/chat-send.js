@@ -78,7 +78,7 @@ async function _csOne(r,box){
   r.state='sending';
   try{
     if(r.tried&&r.key.startsWith('chat:')){ // was the first try saved after all, and only its answer lost?
-      const{data,error}=await _csAnswer(sb.from('chat_messages').select('id,kind,body,sender_id,created_at').eq('chat_id',r.key.slice(5)).order('created_at',{ascending:false}).limit(30));
+      const{data,error}=await _csAnswer(sb.from('chat_messages').select('id,kind,body,sender_id,created_at').eq('chat_id',r.key.slice(5)).order('created_at',{ascending:false}).limit(window.CE_N||20)); // never more than a chat opens with (js/chat-earlier.js): an older one with the same words would look new
       if(box!==CS)return false;
       if(error)e=error;else _csClaim(r.key,data||[]);
     }
