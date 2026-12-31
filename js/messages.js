@@ -9,16 +9,22 @@ async function loadMessages(opened){
   if(!sb||!me){el._tabHtml=null;el.innerHTML=emptyState('🔌','Connect Supabase','Add credentials to see messages');return;}
   const pid=myProfileId||me.id;
   tabBegin('messages',el); // last list stays on screen while this reloads (js/core-state.js)
-  const lid=tabCache.messages.seq;
+  const c=tabCache.messages,lid=c.seq;
+  // A direct call means something changed: the kept rows, and an unread check on its way, no longer count as new. Else a tap
+  // before this load answers (or after it failed) would show the list from before the change, and leave it there.
+  if(opened!==true){c.dirt=(c.dirt||0)+1;if(c.kept)c.kept.at=0;}
   const kept=opened===true?tabKept('messages',el):null;
   if(kept){
     await drawMessages(el,pid,lid,kept.data,kept.nc); // no unread dot here: refreshUnreadCount() has set it from these rows
     if(!tabCurrent('messages',lid))return;
-    tabCache.messages.at=kept.at; // as old as the download, not as the drawing
+    c.at=kept.at; // as old as the download, not as the drawing
     if(tabFresh('messages'))return;
   }
 
-  let[{data,error},nc]=await Promise.all([sb.rpc('get_conversations',{user_id:pid}),window.ncRows?ncRows():[]]); // nc: new chats (js/new-chats.js), [] while switched off
+  c.busy=lid; // downloading: refreshUnreadCount() doesn't start another one
+  let data,error,nc;
+  try{[{data,error},nc]=await Promise.all([sb.rpc('get_conversations',{user_id:pid}),window.ncRows?ncRows():[]]);} // nc: new chats (js/new-chats.js), [] while switched off
+  finally{if(c.busy===lid)c.busy=0;}
   if(!tabCurrent('messages',lid))return; // a newer load started meanwhile: its result wins
   if(error){tabError('messages',el,emptyState('😕','Error loading messages',esc(error.message)));return;}
   data=data||[];
