@@ -12,13 +12,14 @@ async function loadMyJobs(){
   tabBegin('myjobs',g); // last list stays on screen while this reloads (js/core-state.js)
   const lid=tabCache.myjobs.seq;
   const expSince=new Date(Date.now()-30*24*60*60*1000).toISOString();
+  // No locations here: the cards don't show them, and each lookup was one more wait (31 Dec 2026). Edit gets its own (js/job-edit.js).
   const[postedRes,appRes,hoRes,_vs]=await Promise.all([
     // open/paused/claimed + jobs that expired in the last 30 days (so the poster can still see applicants, renew or archive)
-    sb.from('tasks').select(TASK_COLS).eq('poster_id',pid).or(`status.in.(open,paused,claimed,offered),and(status.eq.expired,expires_at.gte.${expSince})`).not('type','in','(admin_note,direct,support_chat,yoodi_chat)').order('created_at',{ascending:false}).then(addTaskLocation), // chat threads aren't jobs
+    sb.from('tasks').select(TASK_COLS).eq('poster_id',pid).or(`status.in.(open,paused,claimed,offered),and(status.eq.expired,expires_at.gte.${expSince})`).not('type','in','(admin_note,direct,support_chat,yoodi_chat)').order('created_at',{ascending:false}), // chat threads aren't jobs
     // applications by this user with task details
     sb.from('applications').select(`id,status,created_at,tasks!inner(${TASK_COLS},profiles!tasks_poster_id_fkey(id,name,rating,avatar_color))`).eq('applicant_id',pid).in('status',['pending','assigned']).in('tasks.status',['open','paused','claimed']).order('created_at',{ascending:false}),
     // help_offer tasks where I'm the doer
-    sb.from('tasks').select(TASK_COLS+',profiles!tasks_poster_id_fkey(id,name,rating,avatar_color)').eq('doer_id',pid).eq('type','help_offer').in('status',['claimed']).order('created_at',{ascending:false}).then(addTaskLocation),
+    sb.from('tasks').select(TASK_COLS+',profiles!tasks_poster_id_fkey(id,name,rating,avatar_color)').eq('doer_id',pid).eq('type','help_offer').in('status',['claimed']).order('created_at',{ascending:false}),
     loadViewStats() // views per posted job (also refreshes the top-bar badge)
   ]);
   if(!tabCurrent('myjobs',lid))return; // a newer load started meanwhile: its result wins
@@ -31,8 +32,6 @@ async function loadMyJobs(){
     .filter(j=>j.status!=='offered'||window.ctPickContact) // private offers need js/contacts.js (held back on the live site)
     .sort((a,b)=>(a.status==='expired')-(b.status==='expired'));
   const apps=appRes.data||[], helpOfferTasks=hoRes.data||[];
-  await addTaskLocation({data:apps.map(a=>a.tasks).filter(Boolean)}); // jobs I applied to: exact once assigned, else the map's spot and area
-  if(!tabCurrent('myjobs',lid))return;
 
   if(!posted.length&&!apps.length&&!helpOfferTasks.length){tabShow('myjobs',g,`<div class="mj-none">${emptyState('📋','Nothing here yet','Post a job, or browse the map to find one to help with.')}</div>`);return;}
 
