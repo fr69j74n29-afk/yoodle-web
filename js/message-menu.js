@@ -107,7 +107,7 @@ function mmReplyClear(){MM.reply=null;document.getElementById('mm-bar')?.remove(
 // Sending: what this message answers, or null. js/chat.js sendMessage(), js/new-chats.js ncSend()
 function mmTake(){const r=MM.reply;mmReplyClear();return r&&r.key===_csKey()?{id:r.id,who:r.who,text:r.text}:null;}
 // Another chat opens, or this one closes: where cpLeave() is called too
-function mmLeave(){mmClose();mmReplyClear();MM.msgs={};MM.gone=new Set();}
+function mmLeave(){rxStop();mmClose();mmReplyClear();MM.msgs={};MM.gone=new Set();}
 
 // ---------- the menu ----------
 function mmOpen(row,byKey){
