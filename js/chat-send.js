@@ -18,7 +18,7 @@ var CS={rows:[],seen:{},live:{},last:{},work:{}};
   s.textContent=`
 .cs-row{display:flex;flex-direction:column;align-items:flex-end;margin-bottom:10px}
 .cs-b{max-width:75%;padding:10px 14px;border-radius:18px 18px 4px 18px;background:var(--btn-a);color:#fff;font-size:14px;font-weight:600;line-height:1.4}
-.cs-b>div:first-child{white-space:pre-wrap;overflow-wrap:anywhere}
+.cs-b>.cs-tx{white-space:pre-wrap;overflow-wrap:anywhere}
 .cs-at{font-size:11.5px;opacity:.6;margin-top:4px;text-align:right}
 .cs-row.cs-wait .cs-b{opacity:.7}
 .cs-row.cs-bad .cs-b{background:var(--surface2);color:var(--text)}
@@ -42,9 +42,9 @@ function _csId(){
 }
 
 // ---------- sending ----------
-// go(row): the request itself; it gives {data,error} back
-function csSend(key,body,go){
-  CS.rows.push({id:_csId(),key,body,go,name:activeChatOtherName,state:'wait',tried:false,sid:null,why:'',fix:false});
+// go(row): the request itself; it gives {data,error} back. reply: the message it answers, {id,who,text} (js/message-menu.js)
+function csSend(key,body,go,reply){
+  CS.rows.push({id:_csId(),key,body,go,reply:reply||null,name:activeChatOtherName,state:'wait',tried:false,sid:null,why:'',fix:false});
   _csDraw(true);
   return _csRun(key);
 }
@@ -102,13 +102,14 @@ function csEdit(id){
   const r=CS.rows.find(x=>x.id===id),inp=document.getElementById('chat-input');if(!r||r.key!==_csKey())return;
   if(inp.value.trim())return toast('Send or clear the text in the box first');
   csDrop(id);inp.value=r.body;inp.focus();
+  if(r.reply&&window.mmReplySet)mmReplySet(r.reply);
 }
 
 // ---------- on screen ----------
 function csHtml(key){
   return CS.rows.filter(r=>r.key===key).map(r=>{
     const bad=r.state==='bad',b=(f,t)=>`<button type="button" onclick="${f}('${r.id}')">${t}</button>`;
-    return `<div class="cs-row${bad?' cs-bad':r.state==='sent'?'':' cs-wait'}"><div class="cs-b"><div>${linkifyYoodle(esc(r.body))}</div>${bad?'':`<div class="cs-at">${r.state==='sent'?'just now':'Sending…'}</div>`}</div>${bad?`<div class="cs-why" role="alert">Not sent. ${esc(r.why)}<br>${r.fix?b('csEdit','Edit'):b('csRetry','Try again')}${b('csDrop','Delete')}</div>`:''}</div>`;
+    return `<div class="cs-row${bad?' cs-bad':r.state==='sent'?'':' cs-wait'}"><div class="cs-b">${r.reply&&window.mmQuoteHtml?mmQuoteHtml(r.reply,!bad):''}<div class="cs-tx">${linkifyYoodle(esc(r.body))}</div>${bad?'':`<div class="cs-at">${r.state==='sent'?'just now':'Sending…'}</div>`}</div>${bad?`<div class="cs-why" role="alert">Not sent. ${esc(r.why)}<br>${r.fix?b('csEdit','Edit'):b('csRetry','Try again')}${b('csDrop','Delete')}</div>`:''}</div>`;
   }).join('');
 }
 function _csDraw(end){

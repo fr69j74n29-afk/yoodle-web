@@ -12,7 +12,8 @@
 //  * Job chats: the button comes once both have written, and photos from the other person stay hidden (not even
 //    downloaded) until "Show photos in this chat". Private chats, and messages from the Yoodle team: right away. Yoodi: no photos.
 //  * Groups and teams: right away from my contacts, from anyone else after "Show photos from …" (Rhea, 26 Dec 2026).
-//  * "Report photo" is on every photo someone else sent. It reports exactly that one (chat_photo_report()) and hides it for me.
+//  * "Report photo" is there for every photo someone else sent: in its menu (press and hold, js/message-menu.js), on the photo full
+//    screen, and on the card of a photo that isn't shown yet. Not under the photo any more (Roman, 31 Dec 2026). It reports exactly that one (chat_photo_report()) and hides it for me.
 //    Admins see it in admin.html → REPORTS → Photos. Migration 20261226_001_photo_reports.
 //  * No public links: files are downloaded with the member's own sign-in and shown from memory.
 //  * iPhone app before 1.2.1: photos are shown, but there's no button to send them. Apple hasn't seen sending photos in those
@@ -53,8 +54,6 @@ var CP_ICON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-w
 .cp-hide button{display:block;width:100%;min-height:44px;border:none;border-radius:12px;font:800 14px 'Nunito',sans-serif;cursor:pointer}
 .cp-hide .cp-show{background:var(--btn-a);color:#fff}
 .cp-hide .cp-rep{margin-top:4px;background:transparent;color:#DC5046}
-.cp-foot{display:flex;align-items:center;justify-content:space-between;gap:12px}
-.cp-foot button{min-height:36px;padding:0 6px 0 2px;border:none;background:none;color:var(--text2);font:700 12.5px 'Nunito',sans-serif;text-decoration:underline;cursor:pointer}
 #cp-full{position:fixed;inset:0;z-index:20000;background:#000;color:#fff;display:flex;flex-direction:column;font-family:'Nunito',sans-serif;padding-top:var(--sat,0px);padding-bottom:var(--sab,0px)}
 #cp-full .cp-top{display:flex;align-items:center;gap:12px;padding:14px 16px}
 #cp-full .cp-top>div{min-width:0;flex:1}
@@ -132,7 +131,7 @@ async function cpLoad(msgs){
     ids.forEach(id=>{if(!(id in CP.rows))CP.rows[id]=null;}); // someone typed "📷" themselves
   }catch(e){console.warn('photos',e);}
 }
-// One message with a photo, or '' for the ordinary bubble. from: who wrote it, in a group. mid: job chats have 👍 👎 (js/reactions.js)
+// One message with a photo, or '' for the ordinary bubble. from: who wrote it, in a group. mid: with 👍 👎 and the message menu (js/reactions.js)
 function cpMsgHtml(m,isMe,from,mid){
   const p=CP.on&&CP.rows[m.id];if(!p)return'';
   const t=_cpThread();if(!t)return'';
@@ -149,7 +148,7 @@ function cpMsgHtml(m,isMe,from,mid){
     const u=CP.urls[p.path],r=p.width/p.height,w=Math.round(Math.min(270,320*r)); // the whole photo, never cropped: at most 270 wide and 320 high (Roman, 25 Dec 2026)
     h=`<button type="button" class="cp-ph" style="width:${w}px;aspect-ratio:${p.width}/${p.height}" aria-label="Open photo" data-cp="${esc(m.id)}" data-me="${isMe?1:0}" data-by="${esc(m.sender_id||'')}" data-at="${esc(m.created_at)}" onclick="cpOpen(this)">${u?`<img src="${u}" alt="">`:''}</button>`;
   }
-  return `<div${mid?` data-mid="${esc(m.id)}" data-me="${isMe?1:0}"`:''} style="display:flex;justify-content:${isMe?'flex-end':'flex-start'};margin-bottom:10px"><div class="cp-b${bare?' cp-bare':''}" style="max-width:75%;${bare?'color:var(--text)':`border-radius:${isMe?'18px 18px 4px 18px':'18px 18px 18px 4px'};background:${isMe?'var(--btn-a)':'var(--surface2)'};color:${isMe?'#fff':'var(--text)'}`};font-size:14px;font-weight:600;line-height:1.4">${from||''}${h}${cap}${bare&&!isMe&&!_cpYoodle()?`<div class="cp-foot"><button type="button" data-cp="${esc(m.id)}" onclick="cpReport(this)">Report photo</button><span style="font-size:11.5px;opacity:.6;padding-right:2px">${timeAgo(m.created_at)}</span></div>`:`<div style="font-size:11.5px;opacity:.6;margin-top:4px;padding-right:${bare?2:9}px;text-align:right">${timeAgo(m.created_at)}</div>`}</div></div>`;
+  return `<div${mid?` data-mid="${esc(m.id)}" data-me="${isMe?1:0}"`:''} style="display:flex;justify-content:${isMe?'flex-end':'flex-start'};margin-bottom:10px"><div class="cp-b${bare?' cp-bare':''}" style="max-width:75%;${bare?'color:var(--text)':`border-radius:${isMe?'18px 18px 4px 18px':'18px 18px 18px 4px'};background:${isMe?'var(--btn-a)':'var(--surface2)'};color:${isMe?'#fff':'var(--text)'}`};font-size:14px;font-weight:600;line-height:1.4">${from||''}${h}${cap}<div style="font-size:11.5px;opacity:.6;margin-top:4px;padding-right:${bare?2:9}px;text-align:right">${timeAgo(m.created_at)}</div></div></div>`;
 }
 // js/chat.js: the chat on screen is one we started as the Yoodle team. Photos right away, as the database allows (Roman, 27 Dec 2026)
 function cpTeam(){
@@ -248,6 +247,7 @@ async function cpPicked(file){
   try{d=await _cpShrink(file);}catch(e){console.warn('photo',e);return toast('This photo can\'t be opened. Try another one');}
   if(seq!==CP.seq)return; // another chat was opened meanwhile
   cpClear();
+  if(window.mmReplyClear)mmReplyClear(); // a photo is sent on its own, not as a reply
   CP.draft={...d,t,url:URL.createObjectURL(d.blob),path:`${CP.owner}/${t.kind}/${t.id}/${crypto.randomUUID()}.jpg`,up:false};
   const el=document.createElement('div');el.id='cp-draft';
   el.innerHTML=`<div class="cp-th"><img src="${CP.draft.url}" alt="Your photo"><button type="button" class="cp-x" aria-label="Remove photo" onclick="cpClear()">✕</button></div><p>Photos are deleted after 3 to 4 weeks.</p>`;
