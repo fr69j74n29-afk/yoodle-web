@@ -2,21 +2,34 @@
 // Part of the app's main code (split out of index.html, 25 Nov 2026). Classic script, same global scope as the
 // other js/ files: see js/README.md for the load order and how to add code.
 
-async function loadMessages(){
+// opened: the tab was tapped (js/navigation.js). The list kept from the unread check is drawn at once; under a minute old, there's
+// no download at all. Every other call always downloads.
+async function loadMessages(opened){
   const el=document.getElementById('conversations-list');
   if(!sb||!me){el._tabHtml=null;el.innerHTML=emptyState('🔌','Connect Supabase','Add credentials to see messages');return;}
   const pid=myProfileId||me.id;
   tabBegin('messages',el); // last list stays on screen while this reloads (js/core-state.js)
   const lid=tabCache.messages.seq;
+  const kept=opened===true?tabKept('messages',el):null;
+  if(kept){
+    await drawMessages(el,pid,lid,kept.data,kept.nc); // no unread dot here: refreshUnreadCount() has set it from these rows
+    if(!tabCurrent('messages',lid))return;
+    tabCache.messages.at=kept.at; // as old as the download, not as the drawing
+    if(tabFresh('messages'))return;
+  }
 
   let[{data,error},nc]=await Promise.all([sb.rpc('get_conversations',{user_id:pid}),window.ncRows?ncRows():[]]); // nc: new chats (js/new-chats.js), [] while switched off
   if(!tabCurrent('messages',lid))return; // a newer load started meanwhile: its result wins
   if(error){tabError('messages',el,emptyState('😕','Error loading messages',esc(error.message)));return;}
   data=data||[];
+  // nav dot from the same data, every listed chat counted (contact chats too), also when there are no chats, or a stale dot stays on.
+  _setMessageBadge(convReachable(data).some(c=>c.has_unread)||nc.some(c=>c.has_unread));
+  await drawMessages(el,pid,lid,data,nc);
+}
+// The list from get_conversations rows (data) and new chats (nc)
+async function drawMessages(el,pid,lid,data,nc){
   tabCache.messages.sig=tabConvSig(data)+(nc.length?ncSig(nc):''); // all rows, as refreshUnreadCount() compares (js/core-state.js)
   data=convReachable(data); // Yoodi switched off by an admin (js/yoodi.js): her chat isn't listed or counted
-  // nav dot from the same data, every listed chat counted (contact chats too). Set before the "no chats" return, or a stale dot stays on.
-  _setMessageBadge(data.some(c=>c.has_unread)||nc.some(c=>c.has_unread));
 
   // Contact chats (task_type 'direct') aren't in Chats: they're shown in the Contacts tab (js/contacts.js), which
   // loads its friend list only when tapped (Rhea, 27 Nov; idea board #9). task_type comes from get_conversations

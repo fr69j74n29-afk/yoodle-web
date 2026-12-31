@@ -1,0 +1,74 @@
+// Messages opens from the chat list already downloaded for the unread dot: tabKeep (js/core-state.js), refreshUnreadCount
+// (js/realtime.js), loadMessages(true) (js/messages.js). One download less, and never an old list left standing.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { load } from '../load.mjs';
+
+const row = (id, over = {}) => ({ conversation_id: id, task_id: 't' + id, poster_id: 'ME', other_id: 'O', other_name: 'Ann', title: 'Job ' + id, task_type: 'job', last_msg_body: 'hi', last_msg_created_at: '2026-12-31T15:00:00Z', has_unread: false, ...over });
+const tick = () => new Promise((r) => setImmediate(r));
+
+function setup(rows) {
+  const s = { calls: 0, rows, nc: [], gate: null, fail: false, now: 1e12, badge: null, html: '', drawn: [] };
+  const el = { _tabHtml: null, get innerHTML() { return s.html; }, set innerHTML(v) { s.html = v; s.drawn.push(v === 'SPIN' ? 'SPIN' : 'list'); }, querySelectorAll: () => [] };
+  const yd = load(['core-config.js', 'core-state.js', 'core-ui.js', 'realtime.js', 'messages.js'], {
+    setup: (ctx) => {
+      const get = ctx.document.getElementById;
+      ctx.document.getElementById = (id) => (id === 'conversations-list' ? el : get(id));
+      ctx.__s = s; ctx.ncRows = async () => s.nc; ctx.ncSig = (r) => JSON.stringify(r); ctx.ncMerge = (jobs, nc) => jobs.map((j) => j.html).join('') + nc.map((n) => n.id).join('');
+    },
+  });
+  yd[`(()=>{Date.now=()=>__s.now;me={id:'ME'};myProfileId='ME';spin=()=>'SPIN';idvChip=()=>'';_setMessageBadge=v=>{__s.badge=v;};globalThis._notifs=[];askTitle=t=>t;
+    sb={rpc:async()=>{__s.calls++;const d=__s.rows;if(__s.gate)await __s.gate;return __s.fail?{data:null,error:{message:'off'}}:{data:d,error:null};}};})()`];
+  s.yd = yd; s.has = (id) => s.html.includes(`data-conv="${id}"`);
+  s.open = () => yd["tabFresh('messages')||loadMessages(true)"]; // as nav() does
+  return s;
+}
+
+test('first tap after the start-up check: the list at once, no second download, no spinner left', async () => {
+  const s = setup([row('A', { has_unread: true })]);
+  await s.yd.refreshUnreadCount(); assert.equal(s.badge, true);
+  s.now += 20000; const p = s.open(); assert.ok(s.has('A')); await p; // drawn before anything is waited for
+  assert.equal(s.calls, 1);
+  s.now += 39000; assert.equal(s.yd["tabFresh('messages')"], true);
+  s.now += 2000; assert.equal(s.yd["tabFresh('messages')"], false); // its minute counts from the download, not from the tap
+});
+test('kept list older than a minute: shown at once, then reloaded behind it', async () => {
+  const s = setup([row('A')]); await s.yd.refreshUnreadCount();
+  s.now += 120000; s.rows = [row('B')]; const p = s.open(); assert.ok(s.has('A')); await p;
+  assert.equal(s.calls, 2); assert.ok(s.has('B') && !s.has('A'));
+  assert.equal(s.drawn.filter((d) => d === 'SPIN').length, 1); // replaced in the same step, never painted
+});
+test('something changed after the check: reloaded', async () => {
+  const s = setup([row('A')]); await s.yd.refreshUnreadCount(); s.yd["tabDirty('messages')"];
+  s.rows = [row('B')]; await s.open(); assert.equal(s.calls, 2); assert.ok(s.has('B'));
+});
+test('something changed while the check was on its way: its rows don\'t count as new', async () => {
+  const s = setup([row('A')]); let free; s.gate = new Promise((r) => { free = r; });
+  const p = s.yd.refreshUnreadCount(); await tick(); s.yd["tabDirty('messages')"]; free(); await p; s.gate = null;
+  s.rows = [row('B')]; await s.open(); assert.equal(s.calls, 2); assert.ok(s.has('B'));
+});
+test('a later check that found something new is used on the next visit', async () => {
+  const s = setup([row('A')]); await s.open(); assert.equal(s.calls, 1);
+  s.now += 5000; s.rows = [row('B')]; await s.yd.refreshUnreadCount(); await s.open(); assert.equal(s.calls, 2); assert.ok(s.has('B') && !s.has('A'));
+});
+test('an older check never replaces a newer list', async () => {
+  const s = setup([row('A')]); await s.yd.refreshUnreadCount(); s.now += 1000; s.rows = [row('B')]; await s.yd.loadMessages();
+  s.now += 61000; s.fail = true; await s.open(); assert.ok(s.has('B') && !s.has('A'));
+});
+test('direct calls (after an action) always download', async () => {
+  const s = setup([row('A')]); await s.yd.refreshUnreadCount(); await s.yd.loadMessages(); assert.equal(s.calls, 2);
+});
+test('signed out, or another account: nothing of the last one is shown', async () => {
+  const s = setup([row('A')]); await s.yd.refreshUnreadCount(); s.yd['tabClearAll()']; s.rows = [row('B')]; await s.open(); assert.ok(!s.has('A') && s.has('B'));
+  const t = setup([row('A')]); await t.yd.refreshUnreadCount(); t.yd["(()=>{me={id:'YOU'};myProfileId='YOU';})()"]; t.rows = [row('B')];
+  const p = t.open(); assert.ok(!t.has('A')); await p; assert.ok(t.has('B'));
+  const u = setup([row('A')]); let free; u.gate = new Promise((r) => { free = r; }); const q = u.yd.refreshUnreadCount(); await tick();
+  u.yd["(()=>{tabClearAll();me={id:'YOU'};myProfileId='YOU';})()"]; free(); await q; assert.equal(u.yd["tabKept('messages',{_tabHtml:null})"], null); // answer after the switch
+});
+test('the check failed: a normal load, with its error', async () => {
+  const s = setup([row('A')]); s.fail = true; await s.yd.refreshUnreadCount(); await s.open(); assert.equal(s.calls, 2); assert.match(s.html, /Error loading messages/);
+});
+test('no chats at all, and private and group chats in the kept list', async () => {
+  const s = setup([]); await s.yd.refreshUnreadCount(); await s.open(); assert.equal(s.calls, 1); assert.equal(s.html, '');
+  const t = setup([row('A')]); t.nc = [{ id: 'GROUP1' }]; await t.yd.refreshUnreadCount(); await t.open(); assert.equal(t.calls, 1); assert.match(t.html, /GROUP1/);
+});
