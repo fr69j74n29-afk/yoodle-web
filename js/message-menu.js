@@ -90,9 +90,11 @@ function mmQuoteHtml(q,isMe){
 function _mmRow(id){return id?document.querySelector(`#chat-messages [data-mid="${CSS.escape(id)}"]`):null;}
 async function mmGo(id){ // tap on a quote: to the message it answers, also when it's among the earlier ones
   let row=_mmRow(id);const m=MM.msgs[id];
-  if(!row&&m&&await ceMore(m.created_at))row=_mmRow(id);
+  const far=!row;
+  if(far&&m&&await ceMore(m.created_at))row=_mmRow(id);
   if(!row)return;
-  row.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
+  if(far)document.getElementById('chat-messages')._end=false; // js/chat-send.js: don't go back to the newest message
+  row.scrollIntoView({block:'center',behavior:far||matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
   row.classList.remove('mm-flash');void row.offsetWidth;row.classList.add('mm-flash');
   setTimeout(()=>row.classList.remove('mm-flash'),1300);
 }

@@ -61,9 +61,12 @@ async function ceMore(to){
   if(window.CS)CS.seen[key]=new Set([...(CS.seen[key]||[]),...rows.map(m=>m.id)]); // old ones, not the copy of a message on its way (js/chat-send.js)
   box.keep=el.scrollHeight-el.scrollTop;el._end=false; // what they're looking at stays where it is
   await loadChatMessages(true);
-  if(CE!==box)return false;
-  const ok=box.keep===null;box.keep=null; // still set: the messages couldn't be loaded
-  return ok;
+  return CE===box&&box.keep===null; // still set: a newer load is on its way and uses it
+}
+// js/chat.js chatLoadFailed(): the button can be tapped again
+function ceFailed(el){
+  CE.keep=null;
+  const b=el.querySelector('.ce-more');if(b&&b.disabled){b.disabled=false;b.textContent='Show earlier messages';toast('Check your connection and try again');}
 }
 // js/chat.js and js/new-chats.js, before drawing: a function to call after it, or null when nothing earlier was asked for
 function ceKeep(el){
@@ -71,15 +74,15 @@ function ceKeep(el){
   const rest=CE.keep;CE.keep=null;
   return()=>{el._end=false;el.scrollTop=el.scrollHeight-rest;};
 }
-// msgs, plus the first message each of the two wrote, when there are earlier ones: whether both have written, and on two different
+// msgs, plus the first and the newest message each of the two wrote, when there are earlier ones: whether both have written, and on two different
 // days or not, is what the Photo and Connect buttons in job chats go by. Asked once each time a chat is opened.
 async function ceBoth(msgs,pid){
   const box=CE;if(!box.more&&!box.first)return msgs;
   if(!box.first){
     const[t,col,id]=_ceTable(box.key),q=()=>sb.from(t).select('id,body,sender_id,created_at').eq(col,id);
-    const one=x=>x.order('created_at',{ascending:true}).limit(1);
-    try{const r=await Promise.all([one(q().eq('sender_id',pid)),one(q().neq('sender_id',pid))]);if(!r.some(x=>x.error))box.first=r.flatMap(x=>x.data||[]);}catch(e){}
+    const one=(x,up)=>x.order('created_at',{ascending:up}).limit(1);
+    try{const r=await Promise.all([true,false].flatMap(up=>[one(q().eq('sender_id',pid),up),one(q().neq('sender_id',pid),up)]));if(!r.some(x=>x.error))box.first=r.flatMap(x=>x.data||[]);}catch(e){}
   }
   const ids=new Set(msgs.map(m=>m.id));
-  return[...(box.first||[]).filter(m=>!ids.has(m.id)),...msgs];
+  return[...(box.first||[]).filter(m=>!ids.has(m.id)&&ids.add(m.id)),...msgs];
 }

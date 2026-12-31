@@ -212,7 +212,7 @@ function _ncBubble(m,isMe,from){
 }
 
 // js/chat.js: true when the new chats handled it
-function ncLoadHook(quiet){if(!ncActive())return false;ncLoad(quiet);return true;}
+function ncLoadHook(quiet){return ncActive()?ncLoad(quiet):false;} // a promise: true once it's on screen
 function ncSendHook(){if(!ncActive())return false;ncSend();return true;}
 function ncSend(){
   const id=ncChatId(),inp=document.getElementById('chat-input');
