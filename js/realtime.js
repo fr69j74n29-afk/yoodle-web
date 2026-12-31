@@ -23,13 +23,15 @@ function _setMessageBadge(hasUnread){
 let _unreadSeq=0; // the newest question wins: an older, slower answer (from before a chat was marked as read) must not turn the dot on again
 async function refreshUnreadCount(){
   if(!sb||!me)return;
-  const pid=myProfileId||me.id,seq=++_unreadSeq;
+  const pid=myProfileId||me.id,seq=++_unreadSeq,at=Date.now(),dirt=tabCache.messages.dirt;
   const[{data},nc]=await Promise.all([sb.rpc('get_conversations',{user_id:pid}),window.ncRows?ncRows():[]]); // nc: new chats (js/new-chats.js), [] while switched off
   if(seq!==_unreadSeq)return;
   const hasAny=convReachable(data).some(c=>c.has_unread)||nc.some(c=>c.has_unread); // only chats the member can open (js/core-state.js), or the dot could never clear
   _setMessageBadge(hasAny);
   if(window.ctStale)ctStale();
+  const same=tabCache.messages.dirt===dirt; // nothing changed while this was on its way
   if(data&&tabConvSig(data)+(nc.length?ncSig(nc):'')!==tabCache.messages.sig)tabDirty('messages'); // Messages list is out of date: reload on the next visit
+  if(data)tabKeep('messages',pid,same?at:0,{data,nc}); // for the next visit to Messages (js/core-state.js)
 }
 function clearMessageBadge(){_setMessageBadge(false);}
 
