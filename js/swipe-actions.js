@@ -23,7 +23,9 @@ const swIsDesktop=()=>window.matchMedia('(hover:hover) and (pointer:fine)').matc
   const s=document.createElement('style');
   s.textContent=`
 .sw-wrap{position:relative;margin-bottom:8px;border-radius:var(--radius-sm);overflow:hidden}
-.sw-wrap>.conv-row{margin-bottom:0;position:relative;z-index:1;touch-action:pan-y;will-change:transform}
+.sw-wrap>.conv-row{margin-bottom:0;position:relative;z-index:1;touch-action:pan-y;transition:none} /* not .conv-row's .15s: it restarted on every finger movement, so the row trailed behind */
+.sw-wrap>.conv-row:active{transform:none} /* no press shrink here: it jumped when a swipe started */
+.sw-wrap.sw-live>.conv-row{will-change:transform} /* a graphics layer only for the row that moves */
 .sw-wrap>.conv-row.sw-anim{transition:transform .22s ease}
 .sw-actions{position:absolute;top:0;right:0;bottom:0;display:flex;z-index:0;clip-path:inset(0 0 0 100%)}
 .sw-actions button{width:${SW_BTN_W}px;border:none;color:#fff;font-family:'Nunito',sans-serif;font-size:13px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;line-height:1.15;text-align:center;padding:0 6px}
@@ -79,17 +81,27 @@ document.addEventListener('mousedown',e=>{if(swOpenWrap&&!swOpenWrap.contains(e.
 
 function swSetX(wrap,x,anim){
   const row=wrap.firstElementChild, acts=wrap.querySelector('.sw-actions');
+  wrap._swX=x;
   row.classList.toggle('sw-anim',!!anim);
   row.style.transform=x?`translateX(${-x}px)`:'';
-  const w=acts.offsetWidth||0;
   acts.style.transition=anim?'clip-path .22s ease':'none';
-  acts.style.clipPath=`inset(0 0 0 ${Math.max(0,w-x)}px)`;
+  swClip(wrap,acts);
 }
+// Only the part of the buttons the row has uncovered (unread rows are see-through). Width from the button count:
+// measuring the page here made the phone lay it out again on every finger movement.
+function swClip(wrap,acts){acts.style.clipPath=`inset(0 0 0 ${Math.max(0,swWidth(wrap)-(wrap._swX||0))}px)`;}
 function swWidth(wrap){return (wrap.querySelector('.sw-actions').children.length||1)*SW_BTN_W;}
+// The row gets its own graphics layer while it moves or is open; it's dropped once the closing animation is done.
+function swLive(wrap,on){
+  clearTimeout(wrap._swLiveT);
+  if(on)wrap.classList.add('sw-live');
+  else wrap._swLiveT=setTimeout(()=>wrap.classList.remove('sw-live'),300);
+}
 
 async function swOpen(wrap){
   if(swOpenWrap&&swOpenWrap!==wrap)swClose(swOpenWrap);
   swOpenWrap=wrap;
+  swLive(wrap,true);
   await swLoadActions(wrap);
   if(swOpenWrap!==wrap)return;
   const n=wrap.querySelector('.sw-actions').children.length;
@@ -102,12 +114,15 @@ function swClose(wrap){
   wrap.querySelectorAll('.sw-actions button').forEach(b=>{if(window.tapConfirmReset)tapConfirmReset(b);});
   wrap.classList.remove('sw-open');
   swSetX(wrap,0,true);
+  swLive(wrap,false);
   wrap._swLoading=null; // re-check the job's status next time it opens
   if(swOpenWrap===wrap)swOpenWrap=null;
 }
 
 function swBindTouch(wrap,row){
-  let x0=0,y0=0,dx=0,lock=null,base=0,active=false;
+  let x0=0,y0=0,dx=0,lock=null,base=0,active=false,raf=0;
+  const draw=()=>{raf=0;swSetX(wrap,dx,false);}; // at most once per screen refresh
+  const stop=()=>{if(raf){cancelAnimationFrame(raf);raf=0;}}; // finger up: a late draw would cut off the open / close animation
   row.addEventListener('touchstart',e=>{
     if(e.touches.length!==1)return;
     const t=e.touches[0];
@@ -123,21 +138,23 @@ function swBindTouch(wrap,row){
       lock=Math.abs(mx)>Math.abs(my)?'x':'y';
       if(lock==='y'){active=false;return;} // vertical: let the list scroll
       if(swOpenWrap&&swOpenWrap!==wrap)swClose(swOpenWrap);
+      swLive(wrap,true);
       swLoadActions(wrap); // start fetching while the finger moves
     }
     e.preventDefault();
     const max=swWidth(wrap);
     dx=Math.max(0,base+mx);
     if(dx>max)dx=max+(dx-max)*.25; // rubber band past the buttons
-    swSetX(wrap,dx,false);
+    if(!raf)raf=requestAnimationFrame(draw);
   },{passive:false});
   row.addEventListener('touchend',()=>{
+    stop();
     if(!active||lock!=='x'){active=false;return;}
     active=false;
     wrap._swJustDragged=true;setTimeout(()=>{wrap._swJustDragged=false;},350);
     if(dx>Math.min(60,swWidth(wrap)/2))swOpen(wrap);else swClose(wrap);
   });
-  row.addEventListener('touchcancel',()=>{if(active){active=false;swClose(wrap);}});
+  row.addEventListener('touchcancel',()=>{stop();if(active){active=false;swClose(wrap);}});
 }
 
 // Fetch the job's live status once per render and build the buttons (mirrors openChat's chat-screen buttons).
@@ -155,6 +172,7 @@ function swLoadActions(wrap){
       el.onclick=e=>{e.stopPropagation();tapConfirm(el,'Tap again',async()=>{el.disabled=true;await b.run();});};
       acts.appendChild(el);
     });
+    swClip(wrap,acts); // the real buttons can be wider than the "…": uncover only as much as the row has moved
   })();
   return wrap._swLoading;
 }
