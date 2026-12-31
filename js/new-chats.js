@@ -60,6 +60,7 @@ async function ncRows(){
   if(window._tmOn&&_tmOn())tmStale(); // live or not (js/teams.js)
   const{data,error}=await sb.rpc('my_chats');
   if(NC.owner!==pid)return[];
+  NC.miss=!!error; // js/realtime.js: these rows may be old
   if(error){console.warn('new chats',error.message);return NC.rows;}
   NC.rows=(data||[]).filter(c=>c.kind==='direct'||(c.kind==='group'&&window.grActive));
   _ncSyncLive();
