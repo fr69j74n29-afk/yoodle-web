@@ -37,8 +37,8 @@ function tabShow(k,el,html){
 // After an await in a load: false if another load of the same tab started meanwhile (its result is newer, keep it).
 function tabCurrent(k,id){return tabCache[k].seq===id;}
 function tabError(k,el,html){if(el._tabHtml==null)el.innerHTML=html;}
-function tabClearAll(){
-  Object.values(tabCache).forEach(c=>{c.at=0;c.owner=null;c.kept=null;const el=document.getElementById(c.el);if(el){el._tabHtml=null;el.innerHTML='';}});
+function tabClearAll(){ // seq: a load still on its way is dropped, or it would be drawn for the next account
+  Object.values(tabCache).forEach(c=>{c.at=0;c.owner=null;c.kept=null;c.busy=0;c.seq=(c.seq||0)+1;const el=document.getElementById(c.el);if(el){el._tabHtml=null;el.innerHTML='';}});
 }
 // Something changed elsewhere (a new message, an action on another screen): the next visit reloads. No args = both.
 function tabDirty(...ks){

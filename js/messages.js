@@ -10,9 +10,9 @@ async function loadMessages(opened){
   const pid=myProfileId||me.id;
   tabBegin('messages',el); // last list stays on screen while this reloads (js/core-state.js)
   const c=tabCache.messages,lid=c.seq;
-  // A direct call means something changed: the kept rows, and an unread check on its way, no longer count as new. Else a tap
-  // before this load answers (or after it failed) would show the list from before the change, and leave it there.
-  if(opened!==true){c.dirt=(c.dirt||0)+1;if(c.kept)c.kept.at=0;}
+  // A direct call means something changed: the kept rows no longer count as new. Else a tap before this load answers (or after
+  // it failed) would show the list from before the change, and leave it there.
+  if(opened!==true&&c.kept)c.kept.at=0;
   const kept=opened===true?tabKept('messages',el):null;
   if(kept){
     await drawMessages(el,pid,lid,kept.data,kept.nc); // no unread dot here: refreshUnreadCount() has set it from these rows
@@ -21,6 +21,7 @@ async function loadMessages(opened){
     if(tabFresh('messages'))return;
   }
 
+  c.dirt=(c.dirt||0)+1; // an unread check already on its way is older than this download: its rows never count as new
   c.busy=lid; // downloading: refreshUnreadCount() doesn't start another one
   let data,error,nc;
   try{[{data,error},nc]=await Promise.all([sb.rpc('get_conversations',{user_id:pid}),window.ncRows?ncRows():[]]);} // nc: new chats (js/new-chats.js), [] while switched off
