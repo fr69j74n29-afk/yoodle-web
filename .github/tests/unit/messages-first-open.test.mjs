@@ -108,3 +108,16 @@ test('nav() opens Messages from the kept list', () => {
   const nav = readFileSync(new URL('../../../js/navigation.js', import.meta.url), 'utf8');
   assert.match(nav, /view==='messages'&&!tabFresh\('messages'\)\)\{loadMessages\(true\);\}/);
 });
+test('a check asked before the tap and answered after it never replaces the newer list', async () => {
+  const s = setup([row('A')]); s.active = true; const free = gated(s); const check = s.yd.refreshUnreadCount(); await tick(); s.gate = null;
+  s.rows = [row('A'), row('B')]; await s.open(); assert.ok(s.has('B')); free(); await check; await tick(); await tick(); assert.ok(s.has('B'));
+});
+test('a load still on its way at sign-out is never drawn for the next account', async () => {
+  const s = setup([row('A')]); const free = gated(s); const old = s.yd.loadMessages(); await tick(); s.gate = null;
+  s.yd["(()=>{tabClearAll();me={id:'YOU'};myProfileId='YOU';})()"]; free(); await old;
+  assert.ok(!s.has('A')); assert.equal(s.yd["tabFresh('messages')"], false); s.rows = [row('B')]; await s.open(); assert.ok(s.has('B') && !s.has('A'));
+});
+test('a check answered after sign-out does nothing', async () => {
+  const s = setup([row('A', { has_unread: true })]); s.active = true; const free = gated(s); const check = s.yd.refreshUnreadCount(); await tick();
+  s.yd['(()=>{tabClearAll();me=null;myProfileId=null;})()']; free(); await check; await tick(); assert.equal(s.html, ''); assert.equal(s.badge, null);
+});
