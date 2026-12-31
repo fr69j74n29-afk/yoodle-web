@@ -8,6 +8,7 @@ async function loadMyJobs(){
   if(!sb||!me){g._tabHtml=null;g.innerHTML=emptyState('🔌','Connect Supabase','Add credentials to see your jobs');return;}
   const pid=myProfileId||me.id;
   if(window.svLoad)svLoad(); // the Saved list above (js/saved.js)
+  loadPendingRatings(); // the "rate them" count (js/ratings.js)
   tabBegin('myjobs',g); // last list stays on screen while this reloads (js/core-state.js)
   const lid=tabCache.myjobs.seq;
   const expSince=new Date(Date.now()-30*24*60*60*1000).toISOString();

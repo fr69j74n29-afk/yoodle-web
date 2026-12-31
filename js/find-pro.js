@@ -36,6 +36,7 @@ function psSetBtn(){
   else if(!hsCat){btn.classList.remove('on','pro-on');lbl.textContent='Filter';btn.title='';x.style.display='none';}
 }
 function psPick(k){
+  listReset(); // js/list-view.js
   psTrade=k||null;psClose();
   if(psTrade&&hsCat)hsPick(null); // one filter at a time: a pro pick clears the helper category
   psSetBtn();

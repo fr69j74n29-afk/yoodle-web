@@ -35,7 +35,7 @@ function listCard(j,profile){
       <span class="lc-title">${esc(j.title)}${window.svIn?svIn(j.id):''}</span>
       <div style="display:flex;flex-direction:row;align-items:center;gap:4px;flex-shrink:0">${myAppliedTaskIds.has(j.id)?'<span style="font-size:11.5px;font-weight:800;color:var(--lime);letter-spacing:.5px">Applied-</span>':''}<span class="lc-budget">${jobPay(j)}</span></div>
     </div>
-    <div class="lc-desc">${esc(j.description||'')}</div>
+    <div class="lc-desc"${jobText(j)===undefined?` data-jd="${esc(j.id)}">&nbsp;`:`>${esc(jobText(j))}`}</div>
     <div class="lc-foot">
       <div class="lc-poster">
         <div class="lc-av">${avatarCircle(name,profile?.avatar_color,'20px','9px',false,color)}</div>
@@ -47,7 +47,7 @@ function listCard(j,profile){
   </div>`;
 }
 
-async function openJob(j){
+async function openJob(j,again){ // again: Try again was tapped, not a new visit
   activeJob=j;const color=CAT_COLOR[j.category]||'#3D6B50';
   document.getElementById('m-title').textContent=j.title;
   if(window.svBtn)svBtn('m-save','job',j.id,j.status==='offered'?null:j.poster_id); // Save (js/saved.js)
@@ -58,21 +58,42 @@ async function openJob(j){
     modalLocLabel=d<=1?'Less than 1 km away':`${d.toFixed(1)} km away`;
   }
   document.getElementById('m-meta').innerHTML=`${modalLocLabel?`${ICO.pin}${esc(modalLocLabel)} `:''}${locTag} &nbsp;·&nbsp; ${timeAgo(j.created_at)}`;
-  const _d=document.getElementById('m-desc');_d.textContent=(j.description||'').trim();clipText(_d,4); // pay and the button stay in view (js/core-ui.js)
+  const _d=document.getElementById('m-desc'),_txt=()=>{_d.textContent=(jobText(j)||'').trim();clipText(_d,4);};_txt(); // pay and the button stay in view (js/core-ui.js)
   const _agency=isAgencyJob(j);
   document.getElementById('m-budget').textContent=jobPay(j);
   document.getElementById('m-budget-l').textContent=_agency?'Pay':'Budget';
   const _an=document.getElementById('m-agency-note');_an.style.display='none';_an.textContent='';
-  if(_agency)logAgency(j.id,'open'); // agency + imported (community) jobs → agency_events (Nov 2026: imported jobs tracked too)
+  if(_agency&&!again)logAgency(j.id,'open'); // agency + imported (community) jobs → agency_events (Nov 2026: imported jobs tracked too)
 
   // fetch poster profile for trust signals
   document.getElementById('m-poster').innerHTML=`<div class="spinner" style="width:16px;height:16px"></div>`;
   if(sb){
     const pid=j.poster_id;
+    const _need=j.description===undefined&&j.id; // from the map: comes without its text (js/list-view.js)
     const[{data:prof},{count:doneCount}]=await Promise.all([
       sb.from('profiles').select('name,rating,avatar_color').eq('id',pid).maybeSingle(),
-      sb.from('tasks').select('id',{count:'exact',head:true}).eq('poster_id',pid).eq('status','completed')
+      sb.from('tasks').select('id',{count:'exact',head:true}).eq('poster_id',pid).eq('status','completed'),
+      _need?jobTextLoad([j.id]).catch(()=>{}):null
     ]);
+    if(_need){
+      j.description=jobText(j);
+      if(activeJob===j){
+        _txt();
+        if(j.description===undefined){ // didn't load: say so, with a way to try again
+          _d.textContent='Couldn\u2019t load the description. ';
+          const b=document.createElement('button');b.type='button';b.className='desc-retry';b.textContent='Try again';
+          b.onclick=async()=>{
+            b.disabled=true;b.textContent='Loading\u2026';
+            await jobTextLoad([j.id]).catch(()=>{});
+            const t=jobText(j);
+            if(activeJob!==j||!b.isConnected)return;
+            if(t===undefined){b.disabled=false;b.textContent='Try again';return;}
+            openJob(j,true); // draws it all again: an imported job's employer name comes from the text
+          };
+          _d.append(b);clipText(_d,4);
+        }
+      }
+    }
     const pname=prof?.name||'Someone';
     window._mPosterName=pname;
     const prating=prof?.rating?`<span style="color:var(--yellow);font-size:14px;font-weight:800">★ ${prof.rating}</span>`:`<span style="color:var(--muted);font-size:13.5px;font-weight:700">New</span>`;
