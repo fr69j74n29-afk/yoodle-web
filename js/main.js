@@ -138,6 +138,6 @@ window.addEventListener('DOMContentLoaded', () => {
   });
   sb.auth.onAuthStateChange((_e,session)=>{
     if(session)_startApp(session);
-    else{me=null;_appStartedFor=null;if(window.dsSignedOut)dsSignedOut();_resetHomeState();/* last GPS + home-base state (js/location.js) */showAuthScreen();if(!(window.appGuestStart&&appGuestStart())&&window.guestPreviewInit)guestPreviewInit();}
+    else{if(window.ksWipe&&(_e==='SIGNED_OUT'||_ksWipeDue()))ksWipe();/* chats kept on this device; not when a start without signal finds no session (js/chat-store.js) */me=null;_appStartedFor=null;if(window.dsSignedOut)dsSignedOut();_resetHomeState();/* last GPS + home-base state (js/location.js) */showAuthScreen();if(!(window.appGuestStart&&appGuestStart())&&window.guestPreviewInit)guestPreviewInit();}
   });
 });
