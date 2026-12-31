@@ -120,7 +120,7 @@ function swClose(wrap){
 }
 
 function swBindTouch(wrap,row){
-  let x0=0,y0=0,dx=0,lock=null,base=0,active=false,raf=0;
+  let x0=0,y0=0,dx=0,lock=null,base=0,max=0,active=false,raf=0;
   const draw=()=>{raf=0;swSetX(wrap,dx,false);}; // at most once per screen refresh
   const stop=()=>{if(raf){cancelAnimationFrame(raf);raf=0;}}; // finger up: a late draw would cut off the open / close animation
   row.addEventListener('touchstart',e=>{
@@ -132,7 +132,7 @@ function swBindTouch(wrap,row){
   },{passive:true});
   row.addEventListener('touchmove',e=>{
     if(!active)return;
-    const t=e.touches[0],mx=x0-t.clientX,my=t.clientY-y0;
+    const t=e.touches[0],my=t.clientY-y0;let mx=x0-t.clientX;
     if(!lock){
       if(Math.abs(mx)<8&&Math.abs(my)<8)return;
       lock=Math.abs(mx)>Math.abs(my)?'x':'y';
@@ -140,9 +140,11 @@ function swBindTouch(wrap,row){
       if(swOpenWrap&&swOpenWrap!==wrap)swClose(swOpenWrap);
       swLive(wrap,true);
       swLoadActions(wrap); // start fetching while the finger moves
+      x0=t.clientX;mx=0;max=swWidth(wrap); // start from here: no jump over the first few pixels
     }
     e.preventDefault();
-    const max=swWidth(wrap);
+    const w=swWidth(wrap);
+    if(w!==max){if(dx>max)base=dx-mx;max=w;} // the buttons arrived and need more room: go on from where the row is, don't snap to the finger
     dx=Math.max(0,base+mx);
     if(dx>max)dx=max+(dx-max)*.25; // rubber band past the buttons
     if(!raf)raf=requestAnimationFrame(draw);
