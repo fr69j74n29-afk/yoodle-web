@@ -57,10 +57,10 @@ function ksSave(id,msgs){
   go();KS.timer=setTimeout(go,1500);
 }
 function _ksPut(id,all){
-  const who=_ksMe(),priv=id.startsWith('chat:')?id.slice(5):null;if(!who||(priv&&!NC.chat))return;
+  const who=_ksMe(),priv=id.startsWith('chat:')?id.slice(5):null;if(!who||(priv&&!NC.chat)||CE.short)return; // short: the older kept ones couldn't be checked, so don't write over them
   try{localStorage.setItem('yoodle_ks','1');}catch(e){} // there's something to wipe
   const msgs=all.filter(_ceOk).slice(-KS_MSGS),ids=new Set(msgs.map(m=>m.id)),pick=(from,keys)=>{const o={};keys.forEach(k=>{if(from[k]!==undefined&&from[k]!==null)o[k]=from[k];});return o;};
-  const quotes=msgs.map(m=>m.reply_to).filter(q=>q&&!ids.has(q)&&MM.msgs[q]).map(q=>MM.msgs[q]);
+  const quotes=msgs.map(m=>m.reply_to).filter(q=>q&&!ids.has(q)&&MM.msgs[q]).map(q=>MM.msgs[q]).filter(_ceOk);
   const photos=priv?pick(CP.rows,msgs.map(m=>m.id)):{},g=!!priv&&NC.chat.kind==='group';
   _ksDo('chats','readwrite',o=>{o.put(JSON.parse(JSON.stringify({id,owner:who,at:Date.now(),other:g?null:(priv?NC.chat.other_id:activeChatDoerId)||null,more:CE.more||all.length>msgs.length,msgs,quotes,photos,
     names:g?pick(GR.names,[...msgs,...quotes].map(m=>m.sender_id)):{},rx:pick(rxBy,msgs.map(m=>m.id)),
@@ -79,7 +79,7 @@ function ksDraw(el,s){
   if(!hid)CP.hid=new Set(s.hid);
   let h;try{h=s.msgs.map((m,i)=>!priv?chatMsgHtml(m):g?ncMsgHtml(m,m.sender_id===pid,grFrom(m,s.msgs[i-1],m.sender_id===pid)):ncMsgHtml(m,m.sender_id===pid)).join('');}
   finally{CP.hid=hid;if(from)CP.from[id]=from;else delete CP.from[id];}
-  el.innerHTML=safetyTipHtml()+h+csHtml(s.id);
+  el.innerHTML=safetyTipHtml()+'<i class="ks-kept" hidden></i>'+h+csHtml(s.id); // the mark goes when the server's answer is drawn
   el.scrollTop=el.scrollHeight;
   cpAfter(s.msgs);rxShow(el);
 }
@@ -90,17 +90,18 @@ function ksOffline(el){
   el.insertAdjacentHTML('beforeend','<div class="ks-off" role="status" style="margin:10px 0;text-align:center;font-size:13.5px;font-weight:700;color:var(--text2)">No connection. These are the messages saved on this device.<br><button type="button" class="st-link" style="padding:12px;font-size:15px" onclick="loadChatMessages()">Try again</button></div>');
   if(at)el.scrollTop=el.scrollHeight;
 }
-// Kept messages from before the ones the server just gave, as far as it still lists them, with what came in between. Oldest first; [] if none.
+// Kept messages from before the ones the server just gave, as far as it still lists them, with what came in between. Oldest first; [] if none, null if it didn't answer.
 async function ksOlder(s,from){
   const old=s.msgs.filter(m=>m.created_at<=from);if(!old.length)return[]; // same format, so the text order is the time order
   const[t,col,cid]=_ceTable(s.id),base=()=>sb.from(t);
   const{data,error}=await base().select('id').eq(col,cid).gte('created_at',old[0].created_at).lte('created_at',from).order('created_at',{ascending:false}).limit(400);
-  if(error||!data||data.length>=400)return[];
+  if(error||!data)return null;
+  if(data.length>=400)return[];
   const have=new Map(old.map(m=>[m.id,m])),miss=data.map(m=>m.id).filter(x=>!have.has(x));
   if(miss.length>100)return[]; // away for long: start with the newest 20 again
   if(miss.length){
     const r=await base().select(CE.cols).in('id',miss);
-    if(r.error)return[];
+    if(r.error)return null;
     r.data.forEach(m=>have.set(m.id,m));
   }
   return data.map(m=>have.get(m.id)).filter(Boolean).reverse();
@@ -135,8 +136,10 @@ function ksBlocked(person){ // their chat with me, and their messages in groups
 // opens; a second load meanwhile waits for the same answer.
 async function ksJoin(kept,data){
   const box=CE;if(!kept)return data;
+  box.short=false;
   if(!box.join)box.join=(async()=>{
-    const s=box.more?await kept:null,old=s?await ksOlder(s,box.from).catch(()=>[]):[];
+    const s=box.more?await kept:null,old=s?await ksOlder(s,box.from).catch(()=>null):[];
+    if(!old){box.join=null;box.short=true;return[];} // asked again at the next load
     if(CE===box&&old.length)ceAdd(old,s.more);
     return old;
   })();

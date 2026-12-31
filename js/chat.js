@@ -170,16 +170,16 @@ async function loadChatMessages(quiet){
   if(error&&kept)show(await kept); // no signal: that answer comes faster than the kept messages
   answered=true;
   if(!now())return; // another chat was opened, or a newer load is on its way
-  if(error){if(drawn)ksOffline(el);else chatLoadFailed(el,quiet,'job:'+conv);return;}
+  if(error){if(drawn||el.querySelector('.ks-kept'))ksOffline(el);else chatLoadFailed(el,quiet,'job:'+conv);return;}
   data=window.ksJoin?await ksJoin(kept,data||[]):data||[];if(!now())return;
   data=csMerge('job:'+conv,data); // js/chat-send.js
-  if(kept)ksSave('job:'+conv,data);
-  if(!data?.length){el.innerHTML=safetyTipHtml()+(csHtml('job:'+conv)||emptyState('💬','Start the conversation','Send a message below'));return;}
+  if(!data?.length){if(kept)ksSave('job:'+conv,[]);el.innerHTML=safetyTipHtml()+(csHtml('job:'+conv)||emptyState('💬','Start the conversation','Send a message below'));return;}
 
   if(window.mmLoad){await mmLoad(data);if(activeChatConvId!==conv||load!==_chatLoadSeq)return;} // quoted messages (js/message-menu.js)
   if(window.cpLoad){await cpLoad(data);if(activeChatConvId!==conv||load!==_chatLoadSeq)return;} // photos (js/chat-photos.js)
   const keep=ceKeep(el),end=!keep&&(!quiet&&!drawn||_csAtEnd(el)||quiet&&[pid,me.id].includes(data[data.length-1].sender_id)); // reading older messages: don't jump
   el.innerHTML=safetyTipHtml()+ceBtn()+data.map(chatMsgHtml).join('')+csHtml('job:'+conv);
+  if(kept)ksSave('job:'+conv,data);
   if(window.cpAfter)cpAfter(data);
   if(window.rxDecorate)rxDecorate(el); // 👍 👎 reactions (js/reactions.js)
   if(window.ctChatMsgs)ctChatMsgs(data); // Connect button needs both people to have written (js/contacts.js)
