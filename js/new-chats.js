@@ -274,7 +274,7 @@ function _ncSyncLive(){
     if(NC.live[id])return;
     const ch=NC.live[id]=sb.channel('chat:'+id,{config:{private:true}}).on('broadcast',{event:'new_message'},m=>_ncOnLive(id,m?.payload?.message_id))
       .on('broadcast',{event:'reaction'},m=>{if(ncChatId()===id&&window.rxIn)rxIn(m?.payload?.message_id);}); // 👍 👎 (js/reactions.js)
-    ch.subscribe(st=>{if(st==='CLOSED'&&NC.live[id]===ch)delete NC.live[id];}); // closed by the server: joined again at the next check
+    ch.subscribe(st=>{if(st==='SUBSCRIBED'&&ncChatId()===id&&window.rxAgain)rxAgain();if(st==='CLOSED'&&NC.live[id]===ch)delete NC.live[id];}); // closed by the server: joined again at the next check
   });
 }
 async function _ncOnLive(id,mid){
