@@ -29,9 +29,13 @@ async function refreshUnreadCount(){
   const hasAny=convReachable(data).some(c=>c.has_unread)||nc.some(c=>c.has_unread); // only chats the member can open (js/core-state.js), or the dot could never clear
   _setMessageBadge(hasAny);
   if(window.ctStale)ctStale();
-  const same=tabCache.messages.dirt===dirt; // nothing changed while this was on its way
-  if(data&&tabConvSig(data)+(nc.length?ncSig(nc):'')!==tabCache.messages.sig)tabDirty('messages'); // Messages list is out of date: reload on the next visit
+  // Nothing changed while this was on its way, and the new chats came too (NC.miss: that call failed, the last rows were used)
+  const same=tabCache.messages.dirt===dirt&&!(window.NC&&NC.miss);
+  const diff=!!data&&tabConvSig(data)+(nc.length?ncSig(nc):'')!==tabCache.messages.sig;
+  if(diff)tabDirty('messages'); // Messages list is out of date: reload on the next visit
   if(data)tabKeep('messages',pid,same?at:0,{data,nc}); // for the next visit to Messages (js/core-state.js)
+  // Messages is open and shows something older: draw these rows now, or the dot would be on with nothing new in the list
+  if(diff&&!tabCache.messages.busy&&document.getElementById('app-messages')?.classList.contains('active'))loadMessages(true);
 }
 function clearMessageBadge(){_setMessageBadge(false);}
 
