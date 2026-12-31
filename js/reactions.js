@@ -14,7 +14,7 @@
 const RX_EMOJI={up:'👍',down:'👎'};
 let rxBy={};            // message id → {person id: 'up' | 'down'}. Kept between redraws, so nothing blinks or jumps
 let rxBusy=new Set();   // being saved
-let rxTurn={};          // message id → how often I changed it: an answer that was already on its way must not overwrite that
+let rxTurn={};          // message id → goes up with every change of mine and every read: only the newest answer counts
 
 (function rxCss(){
   const s=document.createElement('style');
@@ -54,9 +54,18 @@ function rxListen(){
   rxStop();if(!id||!sb)return;
   const c=rxCh={id,ch:sb.channel('job:'+id,{config:{private:true}})};
   c.ch.on('broadcast',{event:'reaction'},m=>{if(rxCh===c&&activeChatConvId===id)rxIn(m?.payload?.message_id);})
-    .subscribe(st=>{if(st==='CLOSED'&&rxCh===c)rxCh=null;}); // closed by the server: joined again when the chat reloads
+    .subscribe(st=>{
+      if(rxCh!==c)return;
+      if(st==='SUBSCRIBED')rxAgain(); // (re)joined: what happened in between
+      else if(st==='CLOSED'){rxCh=null;setTimeout(()=>{if(!rxCh&&activeChatConvId===id)rxListen();},5000);} // closed by the server
+    });
 }
 function rxStop(){const c=rxCh;rxCh=null;if(c&&sb)sb.removeChannel(c.ch);} // the chat is left: js/message-menu.js mmLeave()
+// Read the reactions on screen again
+function rxAgain(){
+  const el=document.getElementById('chat-messages');if(!el)return;
+  rxLoad([...el.querySelectorAll('[data-mid]')].map(r=>r.dataset.mid),el);
+}
 // Someone reacted to this message, or took it back
 function rxIn(id){
   const el=document.getElementById('chat-messages');
@@ -65,7 +74,8 @@ function rxIn(id){
 
 async function rxLoad(ids,el){
   if(!sb||!me||!ids.length)return;
-  const who=me.id,table=_rxTable(),found={},turn={...rxTurn};
+  const who=me.id,table=_rxTable(),found={},turn={};
+  ids.forEach(id=>{turn[id]=rxTurn[id]=(rxTurn[id]||0)+1;});
   for(let i=0;i<ids.length;i+=100){   // keep the URL short in long chats
     const{data,error}=await sb.from(table).select('message_id,user_id,reaction').in('message_id',ids.slice(i,i+100));
     if(error){console.warn('reactions',error);return;}
@@ -100,6 +110,6 @@ async function rxSet(id,v){
     ?await sb.from(table).upsert({message_id:id,user_id:who,reaction:v,updated_at:new Date().toISOString()},{onConflict:'message_id,user_id'})
     :await sb.from(table).delete().eq('message_id',id).eq('user_id',who));}catch(e){error=e;}
   if(!me||me.id!==who)return;
-  rxBusy.delete(id);
+  rxBusy.delete(id);rxTurn[id]=(rxTurn[id]||0)+1; // a read from before the save is out of date
   if(error){console.warn('reaction',error);put(before);paint();toast('❌ Could not save your reaction');}
 }
