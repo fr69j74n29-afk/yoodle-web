@@ -272,7 +272,8 @@ function _ncSyncLive(){
   Object.keys(NC.live).forEach(id=>{if(!want.includes(id))_ncStopLive(id);});
   want.forEach(id=>{
     if(NC.live[id])return;
-    const ch=NC.live[id]=sb.channel('chat:'+id,{config:{private:true}}).on('broadcast',{event:'new_message'},m=>_ncOnLive(id,m?.payload?.message_id));
+    const ch=NC.live[id]=sb.channel('chat:'+id,{config:{private:true}}).on('broadcast',{event:'new_message'},m=>_ncOnLive(id,m?.payload?.message_id))
+      .on('broadcast',{event:'reaction'},m=>{if(ncChatId()===id&&window.rxIn)rxIn(m?.payload?.message_id);}); // 👍 👎 (js/reactions.js)
     ch.subscribe(st=>{if(st==='CLOSED'&&NC.live[id]===ch)delete NC.live[id];}); // closed by the server: joined again at the next check
   });
 }
