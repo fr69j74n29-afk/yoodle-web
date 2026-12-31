@@ -88,11 +88,12 @@ async function addTaskLocation(res){
   if(!ids.length)return res;
   const loc={};
   try{
-    const{data:mine}=me?await sb.rpc('task_location',{p_ids:ids}):{data:[]};
+    const{data:mine,error:e1}=me?await sb.rpc('task_location',{p_ids:ids}):{data:[]};
+    if(e1)res.locError=true; // js/map-data.js: don't keep these rows as fresh
     (mine||[]).forEach(l=>{loc[l.id]=l;});
     const rest=ids.filter(id=>!loc[id]);
-    if(rest.length){const{data:pub}=await sb.rpc('task_public_location',{p_ids:rest});(pub||[]).forEach(l=>{loc[l.id]=l;});}
-  }catch(e){console.warn('task location',e);}
+    if(rest.length){const{data:pub,error:e2}=await sb.rpc('task_public_location',{p_ids:rest});if(e2)res.locError=true;(pub||[]).forEach(l=>{loc[l.id]=l;});}
+  }catch(e){res.locError=true;console.warn('task location',e);}
   rows.forEach(r=>{if(!r)return;const l=loc[r.id];r.lat=l?l.lat:null;r.lng=l?l.lng:null;r.address=l?l.address:null;});
   return res;
 }

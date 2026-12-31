@@ -47,7 +47,7 @@ function listCard(j,profile){
   </div>`;
 }
 
-async function openJob(j){
+async function openJob(j,again){ // again: Try again was tapped, not a new visit
   activeJob=j;const color=CAT_COLOR[j.category]||'#3D6B50';
   document.getElementById('m-title').textContent=j.title;
   if(window.svBtn)svBtn('m-save','job',j.id,j.status==='offered'?null:j.poster_id); // Save (js/saved.js)
@@ -63,7 +63,7 @@ async function openJob(j){
   document.getElementById('m-budget').textContent=jobPay(j);
   document.getElementById('m-budget-l').textContent=_agency?'Pay':'Budget';
   const _an=document.getElementById('m-agency-note');_an.style.display='none';_an.textContent='';
-  if(_agency)logAgency(j.id,'open'); // agency + imported (community) jobs → agency_events (Nov 2026: imported jobs tracked too)
+  if(_agency&&!again)logAgency(j.id,'open'); // agency + imported (community) jobs → agency_events (Nov 2026: imported jobs tracked too)
 
   // fetch poster profile for trust signals
   document.getElementById('m-poster').innerHTML=`<div class="spinner" style="width:16px;height:16px"></div>`;
@@ -75,7 +75,25 @@ async function openJob(j){
       sb.from('tasks').select('id',{count:'exact',head:true}).eq('poster_id',pid).eq('status','completed'),
       _need?jobTextLoad([j.id]).catch(()=>{}):null
     ]);
-    if(_need){j.description=jobText(j);if(activeJob===j)_txt();}
+    if(_need){
+      j.description=jobText(j);
+      if(activeJob===j){
+        _txt();
+        if(j.description===undefined){ // didn't load: say so, with a way to try again
+          _d.textContent='Couldn\u2019t load the description. ';
+          const b=document.createElement('button');b.type='button';b.className='desc-retry';b.textContent='Try again';
+          b.onclick=async()=>{
+            b.disabled=true;b.textContent='Loading\u2026';
+            await jobTextLoad([j.id]).catch(()=>{});
+            const t=jobText(j);
+            if(activeJob!==j||!b.isConnected)return;
+            if(t===undefined){b.disabled=false;b.textContent='Try again';return;}
+            openJob(j,true); // draws it all again: an imported job's employer name comes from the text
+          };
+          _d.append(b);clipText(_d,4);
+        }
+      }
+    }
     const pname=prof?.name||'Someone';
     window._mPosterName=pname;
     const prating=prof?.rating?`<span style="color:var(--yellow);font-size:14px;font-weight:800">★ ${prof.rating}</span>`:`<span style="color:var(--muted);font-size:13.5px;font-weight:700">New</span>`;
