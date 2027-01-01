@@ -256,7 +256,7 @@ textarea{width:100%;height:132px;resize:vertical;max-height:34dvh;font:400 16px/
     $('b-load').hidden = true; if (error || !data) return bizErr("The businesses didn't load. Close this and try again.");
     $('b-body').hidden = false;
     $('b-list').replaceChildren(...data.businesses.map(x => {
-      const d = el('div', 'b-row'), t = el('div'); t.append(el('span', 't', bizName(x)), el('span', 'small', [{ link: 'Used the link', code: 'Typed the code', admin: 'Added by ' + (x.by || 'an admin') }[x.via] + ' on ' + full(x.at), x.paid ? 'paid plan' : 'no paid plan', !x.live && '3 months passed, open to any partner'].filter(Boolean).join(' · '))); d.append(t);
+      const d = el('div', 'b-row'), t = el('div'); t.append(el('span', 't', bizName(x)), el('span', 'small', [{ link: 'Used the link', code: 'Typed the code', admin: 'Added by ' + (x.by || 'an admin') }[x.via] + ' on ' + full(x.at), x.free_until ? 'free month until ' + day(x.free_until) : x.paid ? 'paid plan' : 'no paid plan', x.earned > 0 && '$' + (x.earned / 100).toFixed(2) + ' earned', !x.live && '3 months passed, open to any partner'].filter(Boolean).join(' · '))); d.append(t);
       if (x.via === 'admin') { const b = el('button', '', 'Undo'); b.type = 'button'; b.setAttribute('aria-label', 'Undo adding ' + bizName(x)); b.onclick = () => bizDo('admin_remove_partner_business', x, 'Removed ' + bizName(x) + '.'); d.append(b); }
       return d; }));
     if (!data.businesses.length) $('b-list').append(el('p', 'muted', 'None yet.'));
