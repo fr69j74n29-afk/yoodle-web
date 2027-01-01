@@ -237,7 +237,7 @@ input{width:100%;min-height:50px;font:400 17px 'Nunito',sans-serif;color:var(--t
       } catch (e) { if (kitCode !== code) return; text.textContent = "The QR code didn't load. Check your connection."; get.textContent = 'Try again'; get.onclick = draw; }
       get.hidden = false;
     };
-    box.append(el('h2', '', 'Your code, link and QR code'), el('p', 'small', 'A business that uses any of these gets its first month free on the monthly plan, or 20% off its first year on the annual plan.'),
+    box.append(el('h2', '', 'Your code, link and QR code'), el('p', 'small', 'A business that uses any of these gets its first month free, on the monthly or the annual plan.'),
       row('code', code, 'Your code', btn('Copy code', copy(code, 'Code'), true)), row('url', url, 'Your link', ...linkBtns), pic, said,
       el('p', 'small', 'Whenever you share them, say that you earn a commission. They are only for you, and not for your own business.'));
     draw();
