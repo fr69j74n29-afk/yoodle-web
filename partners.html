@@ -258,7 +258,7 @@ input{width:100%;min-height:50px;font:400 17px 'Nunito',sans-serif;color:var(--t
       ['Test', passed, passed ? 'Passed on ' + day(st.passed_at) : tried ? 'Last try: ' + st.last_score + ' of ' + st.total + '. You need 12 to pass.' : 'After the lessons', 'Study again', TRAIN + '?study=1'],
       ['Sales partner agreement', agreed, agreed ? 'Accepted on ' + day(st.agreed_at) : 'Read and accept', agreed ? 'Read it again' : 'Read the agreement', 'partners?agreement=1'],
       ['Set up payouts', paid, ...payStep],
-      ['Your code, link and QR code', !!code, code ? 'Your code is ' + code : paid ? 'Coming soon. We\'ll message you when it\'s ready.' : 'You get these once Stripe says you\'re ready'],
+      ['Your code, link and QR code', !!code, code ? 'Your code is ' + code : paid ? 'We\'re getting it ready. We\'ll message you on Yoodle.' : 'You get these once Stripe says you\'re ready'],
       ['Share and get paid', false, code ? 'Share them with local businesses. Your sales and balance will show here soon.' : 'Your sales and balance will show here']];
     const now = list.findIndex(x => !x[1]);
     $('p-count').textContent = now + ' of ' + list.length + ' steps done';
