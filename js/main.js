@@ -28,6 +28,8 @@ window.addEventListener('DOMContentLoaded', () => {
   // Back from Stripe (ID verification): ?idv=paid|cancel|done: handled in handleIdvReturn() once signed in
   const _idvRet = _notifParams.get('idv');
   if(_idvRet==='paid'||_idvRet==='cancel'||_idvRet==='done') window._idvReturn = _idvRet;
+  const _jaRet = _notifParams.get('ja'); // back from Stripe (Job alerts): jaReturn() in js/job-alerts.js, once signed in
+  if(_jaRet==='done'||_jaRet==='cancel'||_jaRet==='back') window._jaReturn = _jaRet;
   if(_openEmail) window._openEmailSettings = true;
   // Admin notification push (6 Dec 2026): ?nt=1 → open the notifications bell once signed in (js/session.js)
   if(_notifParams.get('nt')==='1') window._openBell = true;
@@ -69,7 +71,7 @@ window.addEventListener('DOMContentLoaded', () => {
     window._pendingGroupId = _groupId;
     try{localStorage.setItem('yoodle_chat_land', JSON.stringify({g:_groupId, ts:Date.now()}));}catch(e){}
   }
-  if(_notifTaskId || _chatId || _groupId || _refCode || _openEmail || _landHelper || window._idvReturn || window._renewToken || window._readyLand || _editLand || _postLand){
+  if(_notifTaskId || _chatId || _groupId || _refCode || _openEmail || _landHelper || window._idvReturn || window._jaReturn || window._renewToken || window._readyLand || _editLand || _postLand){
     window.history.replaceState({}, '', '/');
   }
   if(window.navigator.standalone===true||window.matchMedia('(display-mode:standalone)').matches){
@@ -138,6 +140,6 @@ window.addEventListener('DOMContentLoaded', () => {
   });
   sb.auth.onAuthStateChange((_e,session)=>{
     if(session)_startApp(session);
-    else{me=null;_appStartedFor=null;if(window.dsSignedOut)dsSignedOut();_resetHomeState();/* last GPS + home-base state (js/location.js) */showAuthScreen();if(!(window.appGuestStart&&appGuestStart())&&window.guestPreviewInit)guestPreviewInit();}
+    else{me=null;if(window.ksNoSession)ksNoSession(_e);/* chats kept on this device (js/chat-store.js) */_appStartedFor=null;if(window.dsSignedOut)dsSignedOut();_resetHomeState();/* last GPS + home-base state (js/location.js) */showAuthScreen();if(!(window.appGuestStart&&appGuestStart())&&window.guestPreviewInit)guestPreviewInit();}
   });
 });

@@ -12,7 +12,8 @@
 //  * Job chats: the button comes once both have written, and photos from the other person stay hidden (not even
 //    downloaded) until "Show photos in this chat". Private chats, and messages from the Yoodle team: right away. Yoodi: no photos.
 //  * Groups and teams: right away from my contacts, from anyone else after "Show photos from …" (Rhea, 26 Dec 2026).
-//  * "Report photo" is on every photo someone else sent. It reports exactly that one (chat_photo_report()) and hides it for me.
+//  * "Report photo" is there for every photo someone else sent: in its menu (press and hold, js/message-menu.js), on the photo full
+//    screen, and on the card of a photo that isn't shown yet. Not under the photo any more (Roman, 31 Dec 2026). It reports exactly that one (chat_photo_report()) and hides it for me.
 //    Admins see it in admin.html → REPORTS → Photos. Migration 20261226_001_photo_reports.
 //  * No public links: files are downloaded with the member's own sign-in and shown from memory.
 //  * iPhone app before 1.2: Apple's photo menu offers "Take Photo", and without the camera text in the app that closes
@@ -22,7 +23,8 @@
 
 var CP={on:false,owner:null,canSend:true,rows:{},shown:{},from:{},hid:null,urls:{},draft:null,seq:0,busy:false,team:null}; // from: per group, whose photos I see. hid: photos I reported (null: not asked yet)
 var CP_BUCKET='chat-photos';
-var CP_SIDE=1600;          // longest side in pixels
+var CP_SIDE=1200;          // longest side in pixels
+var CP_GOAL=300*1024;      // aim for this
 var CP_BYTES=900*1024;     // the bucket takes at most 1 MB
 var CP_MARK='📷 ';
 var CP_ICON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.500" cy="9.500" r="1.600"/><path d="M4 18l5.500-5.500 3.500 3.500 3-3 4.500 4.500"/></svg>';
@@ -52,8 +54,6 @@ var CP_ICON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-w
 .cp-hide button{display:block;width:100%;min-height:44px;border:none;border-radius:12px;font:800 14px 'Nunito',sans-serif;cursor:pointer}
 .cp-hide .cp-show{background:var(--btn-a);color:#fff}
 .cp-hide .cp-rep{margin-top:4px;background:transparent;color:#DC5046}
-.cp-foot{display:flex;align-items:center;justify-content:space-between;gap:12px}
-.cp-foot button{min-height:36px;padding:0 6px 0 2px;border:none;background:none;color:var(--text2);font:700 12.5px 'Nunito',sans-serif;text-decoration:underline;cursor:pointer}
 #cp-full{position:fixed;inset:0;z-index:20000;background:#000;color:#fff;display:flex;flex-direction:column;font-family:'Nunito',sans-serif;padding-top:var(--sat,0px);padding-bottom:var(--sab,0px)}
 #cp-full .cp-top{display:flex;align-items:center;gap:12px;padding:14px 16px}
 #cp-full .cp-top>div{min-width:0;flex:1}
@@ -131,7 +131,7 @@ async function cpLoad(msgs){
     ids.forEach(id=>{if(!(id in CP.rows))CP.rows[id]=null;}); // someone typed "📷" themselves
   }catch(e){console.warn('photos',e);}
 }
-// One message with a photo, or '' for the ordinary bubble. from: who wrote it, in a group. mid: job chats have 👍 👎 (js/reactions.js)
+// One message with a photo, or '' for the ordinary bubble. from: who wrote it, in a group. mid: with 👍 👎 and the message menu (js/reactions.js)
 function cpMsgHtml(m,isMe,from,mid){
   const p=CP.on&&CP.rows[m.id];if(!p)return'';
   const t=_cpThread();if(!t)return'';
@@ -148,7 +148,7 @@ function cpMsgHtml(m,isMe,from,mid){
     const u=CP.urls[p.path],r=p.width/p.height,w=Math.round(Math.min(270,320*r)); // the whole photo, never cropped: at most 270 wide and 320 high (Roman, 25 Dec 2026)
     h=`<button type="button" class="cp-ph" style="width:${w}px;aspect-ratio:${p.width}/${p.height}" aria-label="Open photo" data-cp="${esc(m.id)}" data-me="${isMe?1:0}" data-by="${esc(m.sender_id||'')}" data-at="${esc(m.created_at)}" onclick="cpOpen(this)">${u?`<img src="${u}" alt="">`:''}</button>`;
   }
-  return `<div${mid?` data-mid="${esc(m.id)}" data-me="${isMe?1:0}"`:''} style="display:flex;justify-content:${isMe?'flex-end':'flex-start'};margin-bottom:10px"><div class="cp-b${bare?' cp-bare':''}" style="max-width:75%;${bare?'color:var(--text)':`border-radius:${isMe?'18px 18px 4px 18px':'18px 18px 18px 4px'};background:${isMe?'var(--btn-a)':'var(--surface2)'};color:${isMe?'#fff':'var(--text)'}`};font-size:14px;font-weight:600;line-height:1.4">${from||''}${h}${cap}${bare&&!isMe&&!_cpYoodle()?`<div class="cp-foot"><button type="button" data-cp="${esc(m.id)}" onclick="cpReport(this)">Report photo</button><span style="font-size:11.5px;opacity:.6;padding-right:2px">${timeAgo(m.created_at)}</span></div>`:`<div style="font-size:11.5px;opacity:.6;margin-top:4px;padding-right:${bare?2:9}px;text-align:right">${timeAgo(m.created_at)}</div>`}</div></div>`;
+  return `<div${mid?` data-mid="${esc(m.id)}" data-me="${isMe?1:0}"`:''} style="display:flex;justify-content:${isMe?'flex-end':'flex-start'};margin-bottom:10px"><div class="cp-b${bare?' cp-bare':''}" style="max-width:75%;${bare?'color:var(--text)':`border-radius:${isMe?'18px 18px 4px 18px':'18px 18px 18px 4px'};background:${isMe?'var(--btn-a)':'var(--surface2)'};color:${isMe?'#fff':'var(--text)'}`};font-size:14px;font-weight:600;line-height:1.4">${from||''}${h}${cap}<div style="font-size:11.5px;opacity:.6;margin-top:4px;padding-right:${bare?2:9}px;text-align:right">${timeAgo(m.created_at)}</div></div></div>`;
 }
 // js/chat.js: the chat on screen is one we started as the Yoodle team. Photos right away, as the database allows (Roman, 27 Dec 2026)
 function cpTeam(){
@@ -167,14 +167,18 @@ function cpAfter(msgs){
   const io=CP.io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){io.unobserve(e.target);_cpFill(e.target);}}),{root:el,rootMargin:'400px'});
   todo.forEach(b=>io.observe(b));
 }
-function _cpForget(path){if(CP.urls[path]){URL.revokeObjectURL(CP.urls[path]);delete CP.urls[path];}} // the downloaded picture
+function _cpForget(path){if(window.ksPhotoDrop)ksPhotoDrop(path);if(CP.urls[path]){URL.revokeObjectURL(CP.urls[path]);delete CP.urls[path];}} // the downloaded picture
 async function _cpFill(b){
   const p=CP.rows[b.dataset.cp],who=CP.owner;if(!p)return;
   b.textContent='';
   if(!CP.urls[p.path]){
-    let r;try{r=await sb.storage.from(CP_BUCKET).download(p.path);}catch(e){r={error:e};}
+    const t=_cpThread(),chat=window.ksPhoto&&t?.kind==='chat'?t.id:null; // private chats, groups and teams: kept on this device (js/chat-store.js)
+    let r=null;
+    if(chat){const kept=await ksPhoto(p.path);if(kept)r={data:kept,kept:true};}
+    if(!r)try{r=await sb.storage.from(CP_BUCKET).download(p.path);}catch(e){r={error:e};}
     if(CP.owner!==who)return;
     if(r.error||!r.data){if(b.isConnected)b.textContent='Tap to load the photo';return;}
+    if(chat&&!r.kept&&_cpThread()?.id===chat)ksPhotoPut(p.path,chat,r.data,b.dataset.at);
     if(!CP.urls[p.path])CP.urls[p.path]=URL.createObjectURL(new Blob([r.data],{type:'image/jpeg'})); // always as a picture, whatever the file says it is
   }
   if(b.isConnected&&!b.querySelector('img')){const i=new Image();i.alt='';i.src=CP.urls[p.path];b.replaceChildren(i);}
@@ -247,6 +251,7 @@ async function cpPicked(file){
   try{d=await _cpShrink(file);}catch(e){console.warn('photo',e);return toast('This photo can\'t be opened. Try another one');}
   if(seq!==CP.seq)return; // another chat was opened meanwhile
   cpClear();
+  if(window.mmReplyClear)mmReplyClear(); // a photo is sent on its own, not as a reply
   CP.draft={...d,t,url:URL.createObjectURL(d.blob),path:`${CP.owner}/${t.kind}/${t.id}/${crypto.randomUUID()}.jpg`,up:false};
   const el=document.createElement('div');el.id='cp-draft';
   el.innerHTML=`<div class="cp-th"><img src="${CP.draft.url}" alt="Your photo"><button type="button" class="cp-x" aria-label="Remove photo" onclick="cpClear()">✕</button></div><p>Photos are deleted after 3 to 4 weeks.</p>`;
@@ -258,14 +263,14 @@ async function _cpShrink(file){
   try{
     const img=new Image();img.src=url;await img.decode();
     const w0=img.naturalWidth,h0=img.naturalHeight;if(!w0||!h0)throw new Error('empty picture');
-    for(const[side,q]of[[CP_SIDE,.75],[CP_SIDE,.55],[1200,.5],[900,.45]]){
+    for(const[side,q]of[[CP_SIDE,.75],[CP_SIDE,.6],[1000,.55],[900,.45]]){
       const k=Math.min(1,side/Math.max(w0,h0)),w=Math.max(1,Math.round(w0*k)),h=Math.max(1,Math.round(h0*k)),c=document.createElement('canvas');
       c.width=w;c.height=h;
       const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,w,h);x.drawImage(img,0,0,w,h);
       const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',q));
       c.width=c.height=0; // iPhone: give the memory back now
       if(!blob||blob.type!=='image/jpeg')throw new Error('no JPEG');
-      if(blob.size<=CP_BYTES)return{blob,w,h};
+      if(blob.size<=CP_GOAL||(side===900&&blob.size<=CP_BYTES))return{blob,w,h};
     }
     throw new Error('too big');
   }finally{URL.revokeObjectURL(url);}
@@ -289,7 +294,7 @@ async function cpSend(){
   let r={};
   try{
     if(!d.up){
-      const u=await sb.storage.from(CP_BUCKET).upload(d.path,d.blob,{contentType:'image/jpeg',cacheControl:'3600',upsert:false});
+      const u=await sb.storage.from(CP_BUCKET).upload(d.path,d.blob,{contentType:'image/jpeg',cacheControl:'86400',upsert:false});
       if(u.error&&!/already exists|duplicate/i.test(u.error.message||''))r={error:/row-level|policy|unauthori/i.test(u.error.message||'')?{message:'This photo can\'t be sent here right now'}:u.error}; // already there: the answer to an earlier try was lost
       else d.up=true;
     }
@@ -298,6 +303,7 @@ async function cpSend(){
   if(seq!==CP.seq){tabDirty('messages');if(r.error)toast('❌ Your photo wasn\'t sent');return;} // they left the chat
   CP.busy=false;
   if(r.error){note.textContent='Not sent. Tap ↑ to try again.';if(!inp.value)inp.value=cap;toast('❌ '+(r.error.message||'Check your connection and try again'));return;}
+  if(d.t.kind==='chat'&&window.ksPhotoPut)ksPhotoPut(d.path,d.t.id,d.blob);
   if(!CP.urls[d.path]){CP.urls[d.path]=d.url;d.url='';} // shown at once, without downloading it again
   cpClear();
   tabDirty('messages');

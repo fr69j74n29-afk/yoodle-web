@@ -17,11 +17,14 @@ async function confirmDeleteAccount(){
   if(document.getElementById('del-inp').value.trim().toUpperCase()!=='DELETE')return;
   if(!sb||!me)return toast('Sign in first');
   const btn=document.getElementById('del-go');btn.disabled=true;btn.textContent='Deleting…';
+  // Job alerts subscription: stop it renewing first (js/job-alerts.js)
+  if(!await jaStopRenewal()){btn.disabled=false;btn.textContent='Delete forever';return toast('❌ Couldn\u2019t cancel your Job alerts subscription, so your account wasn\u2019t deleted. Please try again.');}
   const{error}=await sb.rpc('delete_my_account');
   if(error){btn.disabled=false;btn.textContent='Delete forever';return toast('❌ '+error.message);}
   // Account is gone: clear this device's Yoodle data (keep theme choice) and return to the landing
   try{Object.keys(localStorage).filter(k=>k.startsWith('yoodle')&&k!=='yoodle-theme').forEach(k=>localStorage.removeItem(k));}catch(e){}
   closeDeleteAccount();btn.textContent='Delete forever';
+  if(window.ksWipe)ksWipe(); // chats kept on this device (js/chat-store.js)
   closeAllMemberOverlays(); // Settings and anything else open: the account is gone (js/session.js)
   oneSignalLogout();
   // App (and staging ?app=1): signing out reloads into guest mode (js/guest-map.js), possibly while signOut() is still

@@ -82,8 +82,8 @@ function pmReset(){pmsDrop();PM={owner:null,pro:null,cred:null,failed:false};pmA
 // My own Pro rows (row level security: own rows only). Throws if either can't be read.
 async function pmFetch(uid){
   const[p,c]=await Promise.all([
-    sb.from('pro_profiles').select('*').eq('profile_id',uid).maybeSingle(),
-    sb.from('pro_credentials').select('*').eq('profile_id',uid).maybeSingle()
+    sb.from('pro_profiles').select('profile_id,trades,business_name,service_radius_km,status,licence_verified_at,address,lat,lng,bio,visible,expires_at,pro_terms_version').eq('profile_id',uid).maybeSingle(),
+    sb.from('pro_credentials').select('profile_id,licence_type,licence_body,licence_number,insurer,insurance_expires').eq('profile_id',uid).maybeSingle()
   ]);
   if(p.error||c.error)throw p.error||c.error;
   return{pro:p.data||null,cred:c.data||null};
@@ -259,7 +259,7 @@ async function pmSaveEdit(){
 function pmYmd(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
 function pmDay(s){const[y,m,d]=String(s).split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString('en-CA',{month:'short',day:'numeric'});}
 async function pmOffers(){
-  const{data,error}=await sb.from('subcontract_offers').select('*').eq('profile_id',me.id).eq('status','open')
+  const{data,error}=await sb.from('subcontract_offers').select('id,trade,crew_size,available_from,available_to,day_rate,rate_basis,own_tools,own_transport,power_tools,pay_terms,wsib_on_file,insured,note').eq('profile_id',me.id).eq('status','open')
     .gte('available_to',pmYmd(new Date())).order('created_at',{ascending:false}).limit(50);
   if(error){console.warn('[pro mode] offers',error.message);return{failed:true,html:''};}
   PMH.offers=data||[];

@@ -12,6 +12,9 @@ function closeAllMemberOverlays(){
     activeChatConvId=null;
   }}catch(e){}
   try{csReset();}catch(e){} // messages on their way (js/chat-send.js)
+  try{if(window.paReset)paReset();}catch(e){} // the notifications bar (js/push-ask.js)
+  try{if(window.ksStop)ksStop();}catch(e){} // chats kept on this device (js/chat-store.js)
+  try{if(window.mmLeave)mmLeave();rxReset();}catch(e){} // message menu, reactions (js/message-menu.js, js/reactions.js)
   try{if(window.cpReset)cpReset();}catch(e){} // photos in chats (js/chat-photos.js)
   try{if(window.svReset)svReset();if(window.shReset)shReset();}catch(e){} // saved jobs and helpers (js/saved.js), cards in chats (js/share-card.js)
   try{if(window.ncReset)ncReset();}catch(e){} // new chats: list, live channels, switch (js/new-chats.js)
@@ -125,6 +128,7 @@ async function showApp(){
   if(window.yoodiInit)yoodiInit(); // Yoodi on the map + her draft links (js/yoodi.js)
   if(!land)handleHelperLanding(); // these two open another screen, over or instead of the chat: they keep until the next start
   if(window._idvReturn)handleIdvReturn();
+  if(window._jaReturn)jaReturn(); // Job alerts payment (js/job-alerts.js)
   loadReadyIds(); // ⚡ Ready to work bolts (signed-in only)
   if(window._readyLand)handleReadyLanding();
   if(!land)handleEmailJobLanding();

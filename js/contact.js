@@ -119,6 +119,7 @@ async function submitContactHelper(){
   btn.disabled=false;btn.textContent='Send Message';
   if(msgErr){toast('❌ '+msgErr.message);loadMessages();loadMyJobs();return;} // the chat exists but the message wasn't sent: don't say it was
   if(team&&window.tmAsked)tmAsked(team.id,task.id); // the small line in the team's chat
-  toast('✅ Message sent to '+(team?team.name:contactHelperName)+'!');
+  const to=team?team.name:contactHelperName;
+  if(!pushAsk('contact','Message sent to '+to,convId))toast('✅ Message sent to '+to+'!'); // js/push-ask.js
   loadMessages();loadMyJobs();
 }

@@ -116,7 +116,7 @@ function tmRender(){
 function tmChat(id){const t=_tmRow(id)||(TM.card&&TM.card.chat_id===id?TM.card:null);if(t)ncOpen(id,{chat_id:id,kind:'group',name:t.name});}
 
 // ---------- Contacts (js/contacts.js) ----------
-function tmContacts(){return _tmOn()&&TM.rows.length?`<div class="ct-sec"><h2 class="ct-h">Your teams</h2>${_tmRows()}</div>`:'';}
+function tmContacts(){return _tmOn()&&TM.rows.length?`<div class="ct-sec"><h2 class="ct-h">Your teams</h2>${TM.rows.map(t=>grSetRow(t.chat_id,t.name,_tmSub(t),true)).join('')}</div>`:'';}
 function tmNewBtn(){return `<button type="button" class="ct-act" onclick="tmNew()">${GR_ICON}Create team</button>`;}
 
 // ---------- start a team ----------

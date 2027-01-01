@@ -25,6 +25,7 @@ loadViewStats();
 renderRtwBlock(prof); // Ready to work card
 renderIdvBlock(); // ID verification card + own badge
 if(window.pmRender){pmRender();pmRefresh();} // Pro mode toggle and Pro card (js/pro-mode.js)
+jaLoad(); // Job alerts card (js/job-alerts.js)
 loadEmailPref();
 loadBlockedList();
 document.getElementById('p-rating').textContent=prof?.rating?`★ ${prof.rating}`:'';

@@ -33,10 +33,16 @@ function hsMatch(h){if(!hsCat)return false;if(window.hsvcIsKey&&hsvcIsKey(hsCat)
 
 // Category list from Supabase (readable signed out). Also used alone by the app guest mode (js/guest-map.js),
 // which doesn't need the member renders below (Post a Job picker, fixed-price services in the Filter).
+let _catsP=null; // asked once per visit; also used by js/helper-profile.js and js/job-alerts.js
+function catsLoad(){
+  if(!_catsP)_catsP=sb.from('helper_categories').select('id,name,emoji,sort_order').eq('active',true).order('sort_order')
+    .then(r=>{if(r.error||!r.data?.length)_catsP=null;return r;},e=>{_catsP=null;throw e;});
+  return _catsP;
+}
 async function ysLoadCats(){
   try{
     if(sb){
-      const{data}=await sb.from('helper_categories').select('name,emoji,sort_order').eq('active',true).order('sort_order');
+      const{data}=await catsLoad();
       if(data&&data.length){
         // 'Other' last; everything else in sort_order
         ysCats=data.filter(c=>ysKey(c.name)!=='other').concat(data.filter(c=>ysKey(c.name)==='other'));
@@ -94,6 +100,7 @@ function fsBecomePro(){
   return pmToggle(true);
 }
 function hsPick(k){
+  listReset(); // js/list-view.js
   hsCat=k||null;hsClose();
   if(hsCat&&psTrade){psTrade=null;psSetBtn();} // one filter at a time: a helper pick clears the pro pick
   const btn=document.getElementById('hs-btn'),lbl=document.getElementById('hs-label'),x=document.getElementById('hs-x');

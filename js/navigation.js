@@ -41,6 +41,7 @@ function nav(view) {
     if(navBtn)navBtn.classList.add('active');
   }
 
+  if(document.getElementById('app-list').classList.contains('active'))jobTextFill(document.getElementById('list-tab-content')); // drawn while hidden: fetch the texts now (js/list-view.js)
   // Filter button: Browse (map and list) only (Rhea, 27 Nov 2026)
   document.getElementById('hs-btn')?.classList.toggle('nav-hide',!(view==='browse'||view==='map'||view==='list'));
   // Changing tabs closes the Filter and eye-counter popups: they cover every view, not just the map (6 Dec 2026)
@@ -61,10 +62,10 @@ function nav(view) {
     if(gpsLat&&gpsLng)updateGpsDot();
     updateCircleOverlay();updateRadiusCounts();updateNotifNudge();
   },100);}
-  if(view==='myjobs'){if(!tabFresh('myjobs'))loadMyJobs();loadPendingRatings();} // list: reload unless loaded in the last minute (js/core-state.js); rating prompts: every visit
+  if(view==='myjobs'){if(!tabFresh('myjobs'))loadMyJobs();} // list and rating prompts: reload unless loaded in the last minute (js/core-state.js)
   if(view==='post'){updateForkHelperCard();updateForkIdvCard();}
   if(view==='postjob')resetPost();
-  if(view==='messages'&&!tabFresh('messages')){loadMessages();} // loadMessages() sets the unread dot from the same data (idea board #9: no second get_conversations)
+  if(view==='messages'&&!tabFresh('messages')){loadMessages(true);} // true: draws the list already downloaded for the unread dot (js/messages.js)
   if(view==='profile')loadProfile();
   if(view==='helper')openHelperScreen();
   updateNotifNudge();
