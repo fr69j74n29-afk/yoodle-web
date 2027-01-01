@@ -2,21 +2,41 @@
 // Part of the app's main code (split out of index.html, 25 Nov 2026). Classic script, same global scope as the
 // other js/ files: see js/README.md for the load order and how to add code.
 
-async function loadMessages(){
+// opened: the tab was tapped (js/navigation.js). The list kept from the unread check is drawn at once; under a minute old, there's
+// no download at all. Every other call always downloads.
+async function loadMessages(opened){
   const el=document.getElementById('conversations-list');
   if(!sb||!me){el._tabHtml=null;el.innerHTML=emptyState('🔌','Connect Supabase','Add credentials to see messages');return;}
   const pid=myProfileId||me.id;
   tabBegin('messages',el); // last list stays on screen while this reloads (js/core-state.js)
-  const lid=tabCache.messages.seq;
+  const c=tabCache.messages,lid=c.seq;
+  // A direct call means something changed: the kept rows no longer count as new. Else a tap before this load answers (or after
+  // it failed) would show the list from before the change, and leave it there.
+  if(opened!==true&&c.kept)c.kept.at=0;
+  const kept=opened===true?tabKept('messages',el):null;
+  if(kept){
+    await drawMessages(el,pid,lid,kept.data,kept.nc); // no unread dot here: refreshUnreadCount() has set it from these rows
+    if(!tabCurrent('messages',lid))return;
+    c.at=kept.at; // as old as the download, not as the drawing
+    if(tabFresh('messages'))return;
+  }
 
-  let[{data,error},nc]=await Promise.all([sb.rpc('get_conversations',{user_id:pid}),window.ncRows?ncRows():[]]); // nc: new chats (js/new-chats.js), [] while switched off
+  c.dirt=(c.dirt||0)+1; // an unread check already on its way is older than this download: its rows never count as new
+  c.busy=lid; // downloading: refreshUnreadCount() doesn't start another one
+  let data,error,nc;
+  try{[{data,error},nc]=await Promise.all([sb.rpc('get_conversations',{user_id:pid}),window.ncRows?ncRows():[]]);} // nc: new chats (js/new-chats.js), [] while switched off
+  finally{if(c.busy===lid)c.busy=0;}
   if(!tabCurrent('messages',lid))return; // a newer load started meanwhile: its result wins
   if(error){tabError('messages',el,emptyState('😕','Error loading messages',esc(error.message)));return;}
   data=data||[];
+  // nav dot from the same data, every listed chat counted (contact chats too), also when there are no chats, or a stale dot stays on.
+  _setMessageBadge(convReachable(data).some(c=>c.has_unread)||nc.some(c=>c.has_unread));
+  await drawMessages(el,pid,lid,data,nc);
+}
+// The list from get_conversations rows (data) and new chats (nc)
+async function drawMessages(el,pid,lid,data,nc){
   tabCache.messages.sig=tabConvSig(data)+(nc.length?ncSig(nc):''); // all rows, as refreshUnreadCount() compares (js/core-state.js)
   data=convReachable(data); // Yoodi switched off by an admin (js/yoodi.js): her chat isn't listed or counted
-  // nav dot from the same data, every listed chat counted (contact chats too). Set before the "no chats" return, or a stale dot stays on.
-  _setMessageBadge(data.some(c=>c.has_unread)||nc.some(c=>c.has_unread));
 
   // Contact chats (task_type 'direct') aren't in Chats: they're shown in the Contacts tab (js/contacts.js), which
   // loads its friend list only when tapped (Rhea, 27 Nov; idea board #9). task_type comes from get_conversations
@@ -116,9 +136,11 @@ function chatLeft(){
   if(window.ctChatReset)ctChatReset(); // js/contacts.js
   if(window.supportOnClose)supportOnClose(); // js/support-chat.js
   if(window.ncOnClose)ncOnClose(); // js/new-chats.js
+  if(window.mmLeave)mmLeave(); // message menu, reply (js/message-menu.js)
   if(window.cpLeave)cpLeave(); // js/chat-photos.js
   if(window.tjReset)tjReset(); // the strip about a team (js/team-jobs.js)
   closeOv('chat-modal');
+  document.getElementById('chat-modal')?.classList.remove('chat-opening'); // js/chat.js chatOpening()
   _chatOpenSeq++; // js/chat.js
   activeChatConvId=null;
 }
@@ -148,21 +170,24 @@ async function openChatFromNotification(taskId,convId){
     }
   }
   nav('messages');
-  const{data:conv}=await sb.from('conversations')
-    .select('id,poster_id,applicant_id,tasks(title,type,status)')
-    .eq('id',convId).single();
-  if(!conv)return;
-  const isPoster=conv.poster_id===pid;
-  const otherId=isPoster?conv.applicant_id:conv.poster_id;
-  if(!otherId)return;
+  const cur=chatOpening(); // js/chat.js: the chat screen with a spinner; nothing of the chat is shown before the checks below
+  const[{data:conv,error},{data:held,error:heldErr}]=await Promise.all([ // together (28 Dec 2026, yoodle-docs #113): was three requests one after another
+    sb.from('conversations')
+      .select('id,poster_id,applicant_id,tasks(title,type,status),poster:profiles!conversations_poster_id_fkey(name,rating),applicant:profiles!conversations_applicant_id_fkey(name,rating)')
+      .eq('id',convId).maybeSingle(),
+    sb.rpc('my_suspended_contacts')]);
+  if(!cur())return; // closed, or another chat was opened meanwhile
+  const isPoster=conv?.poster_id===pid;
+  const otherId=isPoster?conv?.applicant_id:conv?.poster_id;
+  if(!otherId){chatLeft();return toast(error?'Check your connection and try again':'This chat isn\'t available');}
+  if(heldErr){chatLeft();return toast('Check your connection and try again');} // can't tell if they're suspended: don't open it
   // Yoodle Shield (26 Nov 2026): a push / email link to a chat with a member who is suspended now opens the
   // Shield popup instead of the chat (the inbox already hides it; this closes the deep-link way in).
-  const{data:held}=await sb.rpc('my_suspended_contacts');
-  if((held||[]).some(r=>(typeof r==='string'?r:r?.my_suspended_contacts)===otherId)){if(window.openShieldPanel)openShieldPanel(true);return;}
+  if((held||[]).some(r=>(typeof r==='string'?r:r?.my_suspended_contacts)===otherId)){chatLeft();if(window.openShieldPanel)openShieldPanel(true);return;}
   // 28 Nov 2026: a chat whose task was cancelled or expired (after the Shield check, e.g. a help request idle 21 days) is hidden from
   // the inbox; an old push / email link doesn't open it either, so its messages aren't loaded
-  if(['cancelled','expired'].includes(conv.tasks?.status))return toast('This chat has closed');
-  const{data:other}=await sb.from('profiles').select('name,rating').eq('id',otherId).single();
+  if(['cancelled','expired'].includes(conv.tasks?.status)){chatLeft();return toast('This chat has closed');}
+  const other=isPoster?conv.applicant:conv.poster;
   const isDirect=conv.tasks?.type==='direct'; // friend chat (js/contacts.js): the friend's name, not the hidden task's title
-  openChat(taskId,isDirect?(other?.name||'Contact'):(conv.tasks?.title||'Job'),other?.name||'User',conv.poster_id,otherId,other?.rating||'',convId);
+  return openChat(taskId,isDirect?(other?.name||'Contact'):(conv.tasks?.title||'Job'),other?.name||'User',conv.poster_id,otherId,other?.rating||'',convId);
 }

@@ -41,11 +41,11 @@ test('group: a photo from someone who isn\'t my contact waits for a tap', async 
   assert.match(html(yd), /class="cp-ph"/);
 });
 
-test('group: a contact\'s photo is shown right away, with Report photo', async () => {
+test('group: a contact\'s photo is shown right away, without Report photo under it', async () => {
   const { yd } = app({ ...rows, chat_photo_from: { data: ['sam'] } });
   await yd.cpLoad([MSG]);
   assert.match(html(yd), /class="cp-ph"/);
-  assert.match(html(yd), /Report photo/);
+  assert.doesNotMatch(html(yd), /Report photo/); // in its menu (js/message-menu.js) and full screen, not under it
 });
 
 test('group: no answer about my contacts means not shown', async () => {

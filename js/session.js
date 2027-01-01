@@ -11,6 +11,10 @@ function closeAllMemberOverlays(){
     if(window.yoodiOnClose)yoodiOnClose();if(window.ctChatReset)ctChatReset();if(window.supportOnClose)supportOnClose();
     activeChatConvId=null;
   }}catch(e){}
+  try{csReset();}catch(e){} // messages on their way (js/chat-send.js)
+  try{if(window.paReset)paReset();}catch(e){} // the notifications bar (js/push-ask.js)
+  try{if(window.ksStop)ksStop();}catch(e){} // chats kept on this device (js/chat-store.js)
+  try{if(window.mmLeave)mmLeave();rxReset();}catch(e){} // message menu, reactions (js/message-menu.js, js/reactions.js)
   try{if(window.cpReset)cpReset();}catch(e){} // photos in chats (js/chat-photos.js)
   try{if(window.svReset)svReset();if(window.shReset)shReset();}catch(e){} // saved jobs and helpers (js/saved.js), cards in chats (js/share-card.js)
   try{if(window.ncReset)ncReset();}catch(e){} // new chats: list, live channels, switch (js/new-chats.js)
@@ -27,6 +31,27 @@ function closeAllMemberOverlays(){
 function showAuthScreen(){closeAllMemberOverlays();_notifs=[];renderNotifBadge();closeOv('nt-sheet');myViewStats=null;renderViewBadge();closeViewPanel();document.getElementById('view-auth').style.display='flex';document.getElementById('view-main').style.display='none';document.documentElement.classList.add('on-landing');}
 
 let _appStartedFor=null;
+// A tapped notification or chat link waits here until the start-up checks are done (28 Dec 2026, yoodle-docs #113)
+let _appStarting=false; // showApp() has begun, the checks (suspended, Terms, blocks) haven't finished: js/native-push.js and js/main.js keep the chat id
+// The chat to open, once: {t,c} job chat, {n} private chat, {g} group. null: a normal start.
+function _takeChatLand(){
+  let land=window._pendingNotifTaskId?{t:window._pendingNotifTaskId,c:window._pendingNotifConvId||null}:window._pendingChatId?{n:window._pendingChatId}:window._pendingGroupId?{g:window._pendingGroupId}:null;
+  window._pendingNotifTaskId=window._pendingNotifConvId=window._pendingChatId=window._pendingGroupId=null;
+  // Deep link saved before sign-in (yoodle_chat_land): used once, 7-day limit
+  try{
+    const d=JSON.parse(localStorage.getItem('yoodle_chat_land')||'null');
+    localStorage.removeItem('yoodle_chat_land');
+    if(!land&&d&&Date.now()-(d.ts||0)<7*24*60*60*1000)land=d.t?{t:d.t,c:d.c||null}:d.n?{n:d.n}:d.g?{g:d.g}:null;
+  }catch(e){}
+  return land;
+}
+async function _openChatLand(l){
+  try{
+    if(l.t)await openChatFromNotification(l.t,l.c);
+    else if(l.n&&window.ncOpenFromLink)await ncOpenFromLink(l.n);
+    else if(l.g&&window.grOpenFromLink)await grOpenFromLink(l.g);
+  }catch(e){console.warn('chat link',e);}
+}
 function _startApp(session){
   me=session.user;
   if(_appStartedFor===session.user.id)return;
@@ -34,6 +59,7 @@ function _startApp(session){
   showApp();
 }
 async function showApp(){
+  _appStarting=true;
   if(window.appGuestEnd)appGuestEnd(); // leaving the app guest mode (Step 6, js/guest-map.js)
   if(window.pmEarly)pmEarly(); // Pro mode: this account's saved choice, before the first screen (js/pro-mode.js)
   window._agHadMember=true; // signing out later reloads into guest mode (clears the member pins and data)
@@ -56,7 +82,8 @@ async function showApp(){
       updateCircleOverlay();
       }finally{_viewReadyRes();}
     },150);
-    setTimeout(()=>{_mapResize();_mapSetView(_lat,_lng,_hasSavedZoom?_z:map.getZoom());updateCircleOverlay();},600);
+    setTimeout(()=>{if(!document.getElementById('app-map')?.classList.contains('active'))return; // a chat was opened first: nav() does this on the way back
+      _mapResize();_mapSetView(_lat,_lng,_hasSavedZoom?_z:map.getZoom());updateCircleOverlay();},600);
   }else _viewReadyRes();
   setAvatar();
   if(window.dsCheck)dsCheck(); // YoodleTrust device signals (js/device-signals.js), fire-and-forget; before the suspension gate on purpose
@@ -65,12 +92,22 @@ async function showApp(){
   if(window.iapRecover)iapRecover(); // app 1.1+: Apple purchases not yet recorded (js/id-verification.js), fire-and-forget
   if(window.mdCheck)mdCheck(); // device kind for admin notifications (js/member-device.js), fire-and-forget (profile, gates, demo, blocks in one round trip)
   await Promise.race([_viewReady,new Promise(r=>setTimeout(r,1000))]); // map resized + ring synced (max 1 s)
+  // Tapped a notification or a chat link: that chat first, the map and the rest after it (at most 2.5 s later). A normal start skips this.
+  const land=_takeChatLand();_appStarting=false;
+  if(land){
+    closeAuthSheet();
+    restoreGuestDraft(); // may change tabs, which closes a chat: before it opens
+    if(window.ncInit)ncInit(); // private and group chats wait for its answer (NC.ready)
+    if(window.cpInit)cpInit();
+    subscribeToMessages();
+    await Promise.race([_openChatLand(land),new Promise(r=>setTimeout(r,2500))]);
+    if(!me)return; // signed out meanwhile
+  }
   loadJobs(); // the one start-up load (before: a 2nd load also ran from the resize timer)
   loadViewStats(); // eye badge (helpers only)
   ysInit(); // Find a helper counts + Post a Job category picker
-  closeAuthSheet();
-  restoreGuestDraft();
-  if(window._openEmailSettings)nav('profile');
+  if(!land){closeAuthSheet();restoreGuestDraft();}
+  if(window._openEmailSettings&&!land)nav('profile');
   // Silent GPS refresh on login: only when permission was ALREADY granted and the
   // 30-min cache is stale. Fresh cache → no GPS at all (battery). Never prompts.
   // Permissions API may be absent on older iOS Safari (<16) → try/catch falls back
@@ -85,44 +122,24 @@ async function showApp(){
       }).catch(()=>{});
     }
   }catch(e){}
-  subscribeToMessages();
+  if(!land)subscribeToMessages();
   registerOneSignal();
   processReferral();
   if(window.yoodiInit)yoodiInit(); // Yoodi on the map + her draft links (js/yoodi.js)
-  handleHelperLanding();
+  if(!land)handleHelperLanding(); // these two open another screen, over or instead of the chat: they keep until the next start
   if(window._idvReturn)handleIdvReturn();
   loadReadyIds(); // ⚡ Ready to work bolts (signed-in only)
   if(window._readyLand)handleReadyLanding();
-  handleEmailJobLanding();
+  if(!land)handleEmailJobLanding();
   recordOnboardPath();
   if(window.linkLandingVisit)linkLandingVisit(); // landing visitors → sign-in rate (js/landing-visits.js)
   logActive();
   loadPoints();
   loadNotifications(); // bell count in the top bar
-  if(window.ncInit)ncInit(); // new chats, if switched on for this member (js/new-chats.js)
-  if(window.cpInit)cpInit(); // photos in chats, if switched on for this member (js/chat-photos.js)
+  if(!land&&window.ncInit)ncInit(); // new chats, if switched on for this member (js/new-chats.js)
+  if(!land&&window.cpInit)cpInit(); // photos in chats, if switched on for this member (js/chat-photos.js)
   if(window.cnResume)cnResume(); // opened an invitation or scanned a QR code (?connect=, js/connect.js)
   if(window._openBell){window._openBell=false;openNotifications();} // tapped an admin notification push (?nt=1, js/main.js)
-  setTimeout(async()=>{
-    let tid=window._pendingNotifTaskId||null;
-    let cid=window._pendingNotifConvId||null;
-    let nid=window._pendingChatId||null; // new chat (js/new-chats.js)
-    window._pendingNotifTaskId=null;
-    window._pendingNotifConvId=null;
-    window._pendingChatId=null;
-    let gid=window._pendingGroupId||null;window._pendingGroupId=null; // group chat (js/groups.js)
-    // Deep link saved before sign-in (yoodle_chat_land): used once, 7-day limit
-    try{
-      const d=JSON.parse(localStorage.getItem('yoodle_chat_land')||'null');
-      localStorage.removeItem('yoodle_chat_land');
-      if(!tid&&d&&d.t&&Date.now()-(d.ts||0)<7*24*60*60*1000){tid=d.t;cid=d.c||null;}
-      if(!tid&&!nid&&d&&d.n&&Date.now()-(d.ts||0)<7*24*60*60*1000)nid=d.n;
-      if(!tid&&!nid&&!gid&&d&&d.g&&Date.now()-(d.ts||0)<7*24*60*60*1000)gid=d.g;
-    }catch(e){}
-    if(tid)await openChatFromNotification(tid,cid);
-    else if(nid&&window.ncOpenFromLink)await ncOpenFromLink(nid);
-    else if(gid&&window.grOpenFromLink)await grOpenFromLink(gid);
-  },1500);
   loadPendingRatings();
   refreshUnreadCount();
   startUnreadPoller();

@@ -128,3 +128,64 @@ test('staging switch: admins and test accounts can turn it on, and anyone can tu
   await tap7(yd);
   assert.equal(yd.auChannel(), 'production');
 });
+
+// A separate "latest" for each store (30 Dec 2026): Android was told about 1.2.1, which only the App Store had.
+test('latest_ios / latest_android: each phone follows its own store; without them "latest" counts', () => {
+  const m = manifest({ min: '1.1', latest: '1.2', latest_ios: '1.2.1', latest_android: '1.2' });
+  for (const [platform, native, want] of [['android', '1.2', []], ['android', '1.1', ['banner']], ['ios', '1.2', ['banner']], ['ios', '1.2.1', []]]) {
+    const { yd, shown } = setup(platform);
+    yd.auVersionGate(m, native, '99');
+    assert.deepEqual(shown, want, platform + ' ' + native);
+  }
+  const old = setup('android');
+  old.yd.auVersionGate(manifest({ latest: '1.3' }), '1.2', '99');
+  assert.deepEqual(old.shown, ['banner']);
+});
+
+// "Yoodle has been updated" bar (30 Dec 2026)
+test('refresh bar: offered once an update is downloaded or already waiting, dropped when the file goes back', async () => {
+  const { yd, shown: ready } = setup();
+  yd["auReady = (x) => { AU.ready = x; shown.push(x && x.version); }"];
+  let waiting = null;
+  const U = { getNextBundle: async () => waiting, list: async () => ({ bundles: [] }), download: async (o) => ({ id: 'id-' + o.version }), next: async (o) => { waiting = { id: o.id, version: '1.2.10' }; } };
+  const cur = { bundle: { id: 'x', version: '1.2.9' }, native: '1.2' };
+  await yd.auLiveUpdate(U, b('1.2.10', '1.2'), cur, '1.2');
+  assert.equal(ready.at(-1), '1.2.10');
+  await yd.auLiveUpdate(U, b('1.2.10', '1.2'), cur, '1.2'); // next check, still waiting
+  assert.equal(ready.at(-1), '1.2.10');
+  await yd.auLiveUpdate(U, b('1.2.9', '1.2'), cur, '1.2'); // pointed back at the one that's running
+  assert.equal(ready.at(-1), null);
+});
+
+// A separate minimum for each store (31 Dec 2026): iPhone 1.2 must go to 1.2.1, which Google Play doesn't have.
+test('min_ios / min_android: iPhone 1.2 is forced to 1.2.1, Android 1.2 is left alone', () => {
+  const m = manifest({ min: '1.2', latest: '1.2', min_ios: '1.2.1', latest_ios: '1.2.1', min_android: '1.2', latest_android: '1.2' });
+  for (const [platform, native, want] of [['ios', '1.1', true], ['ios', '1.2', true], ['ios', '1.2.1', false], ['ios', '1.3', false], ['android', '1.1', true], ['android', '1.2', false], ['android', '1.2.1', false]]) {
+    const { yd, shown } = setup(platform);
+    yd.auVersionGate(m, native, '99');
+    assert.equal(yd.AU.blocked, want, platform + ' ' + native);
+    assert.deepEqual(shown, want ? ['store'] : [], platform + ' ' + native);
+  }
+});
+
+test('nobody is forced to a version their store does not have', () => {
+  const cases = [
+    { min: '1.2.1', latest: '1.2.1', latest_android: '1.2' },         // shared minimum too high for Google Play
+    { min: '1.2', min_android: '1.3', latest: '1.2', latest_android: '1.2' }, // typo in min_android
+    { min: '1.2.1' },                                                   // newest version unknown
+  ];
+  for (const c of cases) {
+    const { yd, shown } = setup('android');
+    yd.auVersionGate({ store: {}, ...c }, '1.2', '99');
+    assert.equal(yd.AU.blocked, false, JSON.stringify(c));
+    assert.deepEqual(shown, [], JSON.stringify(c));
+  }
+});
+
+test('closing the banner remembers this store\'s version', () => {
+  const { yd } = setup('ios');
+  yd.document.getElementById = () => null;
+  yd["AU.manifest = { latest: '1.2', latest_ios: '1.2.1' }"];
+  yd.auCloseBanner();
+  assert.equal(yd.localStorage.getItem('yoodle_update_banner_closed'), '1.2.1');
+});

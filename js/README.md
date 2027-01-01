@@ -13,10 +13,15 @@ Since 25 Nov 2026 the app's main code lives here, one file per feature, instead 
 - The theme is applied by a one-line script right after `<body>` (dark-mode users don't see a light flash while the files load). `js/theme.js` is the full theme code.
 
 - `people-picker.js` (25 Dec 2026): the full-screen contact picker for groups and teams (search, chosen people at the top). Used by `groups.js` and `teams.js`.
+- `push-ask.js` (31 Dec 2026): asks members to turn on notifications: a slim bar above the message box or the menu, or a row in the "Applied!" card and the "You're live" screen. Every time after asking about a job, posting one, contacting a helper, setting up or renewing a helper profile and a first reply, until push is on; other messages once a week. iPhone and Android browsers are pointed to the app.
 - `saved.js` (26 Dec 2026): Save for later and the Share card. Private list in Activity, bookmark on pins and in lists.
 - `share-card.js` (26 Dec 2026): sending a job, helper or Pro to a contact, group or team from the Share card, and the card in the chat.
 - `team-jobs.js` (25 Dec 2026): sharing a job from a job chat with a team, and Plan in a group's or team's chat. Uses the card in `group-jobs.js`; `chat.js` and `new-chats.js` call it through guarded `tj…` hooks.
 - `teams.js` (25 Dec 2026): teams, the public kind of group. Loads after `groups.js`; `new-chats.js`, `contacts.js`, `groups.js` and `helper-profile.js` call it through guarded `tm…` hooks.
+- `chat-send.js` (28 Dec 2026): messages show at once. Queue for my messages (Sending…, Not sent), and received ones before the chat reloads. Used by `chat.js`, `new-chats.js` and `realtime.js`.
+- `chat-store.js` (31 Dec 2026): chats kept on this device (IndexedDB) so they open at once: the text of all chats between members, and the photos of private chats, groups and teams. The server's answer always replaces it. Wiped at sign-out. Called through guarded `ks…` hooks.
+- `chat-earlier.js` (31 Dec 2026): chats open with the newest 20 messages, "Show earlier messages" adds 20 more. Used by `chat.js` and `new-chats.js`; loads before them.
+- `message-menu.js` (31 Dec 2026): press and hold a message for 👍 👎, Reply, Copy, Report; and the quote in a reply. Loads after `reactions.js`, which calls it after a chat is drawn; the chat files call it through guarded `mm…` hooks.
 - `chat-photos.js` (25 Dec 2026): photos in job, private, group and support chats, and reporting one photo (with `report-block.js`; admins: `admin.html` → REPORTS → Photos). Loads after `new-chats.js`; the chat files call it through guarded `cp…` hooks.
 
 ## Rules for changes

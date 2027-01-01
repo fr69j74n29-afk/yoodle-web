@@ -8,14 +8,15 @@
 //    stays hidden and nothing is called.
 //  * Everything goes through database functions (my_contacts, contact_respond, contact_set_consent, contact_set_note,
 //    contact_remove, chat_open_direct); the tables can't be read directly.
-//  * Consent: each person decides when the other may write: "Only when I'm active" (default) or "Anytime". can_message says
+//  * Consent: contacts may write "Anytime" from the start, without being asked (Roman, 31 Dec 2026: everyone who saw the question chose
+//    it). Each person can change it to "Only when I'm active" for a contact, on that contact's card. can_message says
 //    whether I may write to them now; their choice itself is never shown.
 //  * Declines are silent. No emails.
 //  * Ways to connect (from a job chat, after a job, link): js/connect.js.
 // Classic script, same global scope as the other js/ files (js/README.md). Others call it through guarded hooks
 // (if(window.ctX)…): if this file fails to load, the app works as before.
 
-var CT={rows:[],at:0,loaded:false,sheet:null,pick:'active',seq:0};
+var CT={rows:[],at:0,loaded:false,sheet:null,pick:'anytime',seq:0};
 var CT_CHAT='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>';
 var CT_ACTIVE={today:'Active today',week:'Active this week',month:'Active this month',older:'Active a while ago'};
 
@@ -153,16 +154,16 @@ function _ctSheetEl(){
 }
 function ctOptions(name){
   const o=(v,t,d)=>`<button type="button" class="ct-opt" role="radio" aria-checked="${CT.pick===v}" data-v="${v}" onclick="ctPick('${v}')"><i aria-hidden="true"></i><span><b>${t}</b><small>${d}</small></span></button>`;
-  return `<h2 class="ct-h">When can ${esc(name)} message you?</h2><div role="radiogroup" aria-label="When can ${esc(name)} message you?">${o('active','Only when I\'m active','My helper profile is on, or I have an open job')}${o('anytime','Anytime','Even when my profile is off')}</div>`;
+  return `<h2 class="ct-h">When can ${esc(name)} message you?</h2><div role="radiogroup" aria-label="When can ${esc(name)} message you?">${o('anytime','Anytime','Even when my profile is off')}${o('active','Only when I\'m active','My helper profile is on, or I have an open job')}</div>`;
 }
 function ctCard(id){
   const r=_ctRow(id);if(!r)return;
-  CT.sheet=id;CT.pick=r.state==='contact'?r.my_consent:'active';
+  CT.sheet=id;CT.pick=r.state==='contact'?r.my_consent:'anytime';
   const el=_ctSheetEl(),b=document.getElementById('ct-body'),n=esc(r.name),q=escJs(id);
   const top=(t,s)=>`<div class="ct-top">${avatarCircle(r.name,null,'52px','21px')}<div style="min-width:0"><b>${t}</b><button type="button" class="pf-edit" onclick="openOtherProfile('${q}')">View profile ›</button>${s?`<span class="ct-sub">${esc(s)}</span>`:''}</div></div>`;
   if(r.state==='incoming'){
     b.innerHTML=top(`${n} wants to connect`,r.job_title?`You worked on ${r.job_title}`:r.via==='qr'?'Scanned your QR code':'')
-      +`<p class="ct-p">Stay in touch on Yoodle for next time. Your phone, email and address are never shared.</p>`+ctOptions(r.name)
+      +`<p class="ct-p">Stay in touch on Yoodle for next time. Your phone, email and address are never shared.</p>`
       +`<button type="button" class="btn-primary" id="ct-yes" onclick="ctRespond(true)">Connect</button><button type="button" class="ct-quiet" onclick="ctRespond(false)">Not now</button><div class="ct-foot">${n} isn't told if you choose Not now.</div>`;
   }else if(r.state==='contact'){
     b.innerHTML=top(n,ctSub(r))
@@ -179,7 +180,7 @@ async function ctPick(v){
   const r=_ctRow(CT.sheet);if(CT.pick===v)return;
   const show=x=>{CT.pick=x;document.querySelectorAll('#ct-body .ct-opt').forEach(o=>o.setAttribute('aria-checked',o.dataset.v===x));};
   const was=CT.pick;show(v);
-  if(!r||r.state!=='contact')return; // a request or an invitation (js/connect.js): sent with Connect
+  if(!r||r.state!=='contact')return;
   const{error}=await sb.rpc('contact_set_consent',{p_other:r.other_id,p_consent:v});
   if(error){if(CT.sheet===r.other_id)show(was);return toast('❌ '+error.message);}
   r.my_consent=v;toast(v==='anytime'?`${r.name} can message you anytime`:`${r.name} can message you when you're active`);
@@ -190,13 +191,13 @@ async function ctRespond(yes){
   if(!r){closeOv('ct-sheet');return toast('This request is no longer available');} // taken back while the card was open
   if(_ctBusy)return;
   _ctBusy=true;const btn=document.getElementById('ct-yes');if(btn)btn.disabled=true;
-  const{data,error}=await sb.rpc('contact_respond',{p_id:r.friendship_id,p_accept:yes,p_consent:CT.pick});
+  const{data,error}=await sb.rpc('contact_respond',{p_id:r.friendship_id,p_accept:yes,p_consent:'anytime'});
   _ctBusy=false;
   if(error){if(btn)btn.disabled=false;return toast('❌ '+error.message);}
   closeOv('ct-sheet');
   toast(data?.result==='connected'?`You and ${r.name} are now contacts`:data?.result==='gone'?'This request is no longer available':'Request removed');
   await ctLoad();
-  if(data?.result==='connected'&&window.maybeAskPushAfterSend)maybeAskPushAfterSend('Get notified when they write'); // js/chat.js, at most once a week
+  if(data?.result==='connected'&&window.maybeAskPushAfterSend)maybeAskPushAfterSend('Get notified when they write'); // js/push-ask.js, at most once a week
 }
 async function ctNote(){
   const r=_ctRow(CT.sheet);if(!r)return;
