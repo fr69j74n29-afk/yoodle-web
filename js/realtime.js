@@ -23,22 +23,32 @@ function _setMessageBadge(hasUnread){
 let _unreadSeq=0; // the newest question wins: an older, slower answer (from before a chat was marked as read) must not turn the dot on again
 async function refreshUnreadCount(){
   if(!sb||!me)return;
-  const pid=myProfileId||me.id,seq=++_unreadSeq;
+  const pid=myProfileId||me.id,seq=++_unreadSeq,at=Date.now(),dirt=tabCache.messages.dirt;
   const[{data},nc]=await Promise.all([sb.rpc('get_conversations',{user_id:pid}),window.ncRows?ncRows():[]]); // nc: new chats (js/new-chats.js), [] while switched off
-  if(seq!==_unreadSeq)return;
+  if(seq!==_unreadSeq||!me||pid!==(myProfileId||me.id))return; // a newer question, signed out, or another account
   const hasAny=convReachable(data).some(c=>c.has_unread)||nc.some(c=>c.has_unread); // only chats the member can open (js/core-state.js), or the dot could never clear
   _setMessageBadge(hasAny);
   if(window.ctStale)ctStale();
-  if(data&&tabConvSig(data)+(nc.length?ncSig(nc):'')!==tabCache.messages.sig)tabDirty('messages'); // Messages list is out of date: reload on the next visit
+  // Nothing changed while this was on its way, and the new chats came too (NC.miss: that call failed, the last rows were used)
+  const same=tabCache.messages.dirt===dirt&&!(window.NC&&NC.miss);
+  const diff=!!data&&tabConvSig(data)+(nc.length?ncSig(nc):'')!==tabCache.messages.sig;
+  if(diff)tabDirty('messages'); // Messages list is out of date: reload on the next visit
+  if(data)tabKeep('messages',pid,same?at:0,{data,nc}); // for the next visit to Messages (js/core-state.js)
+  // Messages is open and shows something older: draw these rows now, or the dot would be on with nothing new in the list
+  if(diff&&!tabCache.messages.busy&&document.getElementById('app-messages')?.classList.contains('active'))loadMessages(true);
 }
 function clearMessageBadge(){_setMessageBadge(false);}
 
 let _unreadPollInterval=null,_lastUnreadPoll=0;
-// Poll every 60s while the tab is visible; every 5 min while hidden (cuts API/log volume from background tabs).
+// Every 60s while the live link is down or the Messages tab is open. Otherwise every 5 min: new messages in job chats arrive live.
+// In between, only the small private chat list is checked every 60s: a brand new chat has no live link yet. Hidden tabs: every 5 min.
 // Returning to the tab triggers an immediate catch-up via _onVisibility → _catchUpMessages().
 function _unreadPollTick(){
-  const hidden=document.visibilityState!=='visible';
-  if(hidden&&Date.now()-_lastUnreadPoll<5*60*1000)return;
+  const hidden=document.visibilityState!=='visible',live=realtimeChannel?.state==='joined'&&!document.getElementById('app-messages')?.classList.contains('active');
+  if((hidden||live)&&Date.now()-_lastUnreadPoll<5*60*1000){
+    if(!hidden&&me&&window.ncRows&&NC.on){const was=ncSig(NC.rows);ncRows().then(nc=>{if(ncSig(nc)!==was)refreshUnreadCount();},()=>{});}
+    return;
+  }
   _lastUnreadPoll=Date.now();
   refreshUnreadCount();
 }
@@ -76,7 +86,7 @@ function _onVisibility(){
         if(gpsLat&&gpsLng)updateGpsDot();
         try{map.triggerRepaint();}catch(e){} // iOS: redraw after backgrounding
         setTimeout(()=>{_mapResize();_mapSetView(_lat,_lng,_z);updateCircleOverlay();},150);
-        setTimeout(()=>{_mapResize();_mapSetView(_lat,_lng,_z);updateCircleOverlay();if(me)loadJobs();},600);
+        setTimeout(()=>{_mapResize();_mapSetView(_lat,_lng,_z);updateCircleOverlay();if(me&&!mapCovered(90000))loadJobs();},600); // back within a minute and a half: the pins are still good
       }
       // If map tab is hidden, nav() will re-anchor when user switches to it
     }
@@ -86,7 +96,7 @@ function _onVisibility(){
 function subscribeToMessages(){
   if(!sb||!me)return;
   if(realtimeChannel)sb.removeChannel(realtimeChannel);
-  const ch=realtimeChannel=sb.channel('messages-notify').on('postgres_changes',{event:'INSERT',schema:'public',table:'messages'},payload=>{
+  const ch=realtimeChannel=sb.channel('messages-notify').on('postgres_changes',{event:'INSERT',schema:'public',table:'messages',filter:'receiver_id=eq.'+(myProfileId||me.id)},payload=>{
     const msg=payload.new;const pid=myProfileId||me.id;
     if(msg.receiver_id===pid&&msg.sender_id!==pid){
       playNotificationSound();

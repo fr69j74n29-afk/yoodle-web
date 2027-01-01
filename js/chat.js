@@ -8,6 +8,7 @@ let _chatOpenSeq=0; // goes up when a chat opens or closes, so a slow answer for
 // chat up. No name, menu or message box until the checks there are done. Call it after nav(), which closes the chat screen.
 // Returns a check: is this still what's on screen? (They may have closed it, or opened another chat.) On every other way out: chatLeft().
 function chatOpening(){
+  if(window.mmLeave)mmLeave(); // js/message-menu.js
   activeChatTaskId=activeChatPosterId=activeChatDoerId=activeChatConvId=null;activeChatOtherName='this person';activeChatSafetyTip=false;
   const modal=document.getElementById('chat-modal');modal.classList.remove('team-chat');modal.classList.add('chat-opening');
   document.getElementById('chat-title').textContent='Opening chat…';
@@ -19,15 +20,20 @@ function chatOpening(){
   return()=>seq===_chatOpenSeq&&!!me;
 }
 async function openChat(taskId,title,otherName,posterId,otherId,otherRating,convId){
+  const opening=document.getElementById('chat-modal').classList.contains('chat-opening'); // from a notification or link: chatOpening() has put the chat screen up
   document.getElementById('chat-modal').classList.remove('chat-opening');
   if(window.ctChatReset)ctChatReset(); // Connect button (js/contacts.js): forget the previous chat
   if(window.ncOnClose)ncOnClose(); // a job, Yoodi or support chat: leave the new chat (js/new-chats.js)
+  if(window.mmLeave)mmLeave(); // message menu, reply (js/message-menu.js)
   if(window.cpLeave)cpLeave(); // photo waiting to be sent, full screen (js/chat-photos.js)
   if(window.tjReset)tjReset(); // shared with a team (js/team-jobs.js)
   if(!convId||convId!==_chatDraft)document.getElementById('chat-input').value='';
   _chatDraft=convId||null;
   document.getElementById('chat-modal').classList.remove('team-chat'); // set again below for Yoodle team chats
-  if(window.yoodiOwnsChat&&yoodiOwnsChat(posterId,otherId))return yoodiOpenChat(convId,taskId); // Yoodi chat (js/yoodi.js)
+  if(window.yoodiOwnsChat&&yoodiOwnsChat(posterId,otherId)){ // Yoodi chat (js/yoodi.js)
+    if(opening&&YOODI.disabled)chatLeft(); // switched off: she only says so, and there's no chat to show
+    return yoodiOpenChat(convId,taskId);
+  }
   if(window.supportOwnsChat&&supportOwnsChat(posterId,otherId,title))return supportOpenChat(convId,taskId); // Contact support chat (js/support-chat.js)
   if(window.supportOnClose)supportOnClose(); // any other chat: leave support mode
   activeChatTaskId=taskId;activeChatPosterId=posterId;activeChatDoerId=otherId;activeChatConvId=convId||null;activeChatOtherName=otherName||'this person';activeChatSafetyTip=false;
@@ -43,6 +49,7 @@ async function openChat(taskId,title,otherName,posterId,otherId,otherRating,conv
   const otherEl=document.getElementById('chat-other');
   otherEl.innerHTML=`${esc(otherName)}${idvChip(otherId,true)}${esc(ratingStr)}<span style="font-size:11.5px;opacity:.5;margin-left:4px">›</span>`;
   openOv('chat-modal');
+  if(window.paChatOpen)paChatOpen(convId,otherName); // js/push-ask.js
   const seq=++_chatOpenSeq,cur=()=>seq===_chatOpenSeq&&activeChatTaskId===taskId&&activeChatDoerId===otherId; // still this chat? A slow answer must not land in another one
   document.getElementById('chat-messages').innerHTML=spin(); // not the previous chat's messages and buttons
   const actionsEl=document.getElementById('chat-actions');
@@ -96,8 +103,12 @@ async function openChat(taskId,title,otherName,posterId,otherId,otherRating,conv
   const isHO=isHelperContact(task);
   // Safety card: every chat except Yoodle team threads (returned above). Add it in place: no second messages fetch.
   if(activeChatTaskId===taskId){activeChatSafetyTip=true;const cm=document.getElementById('chat-messages');if(cm&&!cm.querySelector('.safety-tip,.safety-mini'))cm.insertAdjacentHTML('afterbegin',safetyTipHtml());}
-  if(window.ctChatTask&&activeChatTaskId===taskId)ctChatTask({...task,id:taskId},otherId); // Connect button (js/contacts.js)
-  if(window.tjChat&&activeChatTaskId===taskId)tjChat({...task,id:taskId}); // share with a team, or who is coming (js/team-jobs.js)
+  // Both need to know what's switched on for this member. When a notification starts the app, that answer can come after the chat.
+  Promise.resolve(window.NC&&NC.ready).then(()=>{
+    if(!cur())return;
+    if(window.ctChatTask)ctChatTask({...task,id:taskId},otherId); // Connect button (js/contacts.js)
+    if(window.tjChat)tjChat({...task,id:taskId}); // share with a team, or who is coming (js/team-jobs.js)
+  });
 
   const withdrawBtn=`<button onclick="tapConfirm(this,'Tap again to withdraw',()=>chatUnclaim('${taskId}'))" style="flex:1;padding:10px;border-radius:var(--radius-sm);background:transparent;border:1.5px solid rgba(220,80,70,.25);color:#DC5046;font-family:'Nunito',sans-serif;font-size:14px;font-weight:800;cursor:pointer">Withdraw</button>`;
   const cancelHOLabel=isPoster?'Cancel':'Decline';
@@ -131,35 +142,57 @@ function chatMsgHtml(m){
   const lk=(window.TEAM_ID&&m.sender_id===TEAM_ID)||(window.SUPPORT_TEAM_ID&&m.sender_id===SUPPORT_TEAM_ID)?linkify:linkifyYoodle;
   const isSys=!m.body?.includes('\n')&&(m.body?.startsWith('✅')||m.body?.startsWith('↩️')||m.body?.startsWith('🚫')||m.body?.startsWith('🎉')||m.body?.startsWith('Thanks for')); // the app's own lines are one line
   if(isSys&&!isMe)return`<div style="text-align:center;margin:10px 0"><span style="font-size:13.5px;color:var(--muted);font-weight:700;background:var(--surface2);padding:5px 14px;border-radius:100px">${lk(esc(m.body||''))}</span></div>`;
-  return`<div data-mid="${esc(m.id)}" data-me="${isMe?1:0}" style="display:flex;justify-content:${isMe?'flex-end':'flex-start'};margin-bottom:10px"><div style="max-width:75%;padding:10px 14px;border-radius:${isMe?'18px 18px 4px 18px':'18px 18px 18px 4px'};background:${isMe?'var(--btn-a)':'var(--surface2)'};color:${isMe?'#fff':'var(--text)'};font-size:14px;font-weight:600;line-height:1.4"><div style="white-space:pre-wrap;overflow-wrap:anywhere">${window.ctOfferBubble?ctOfferBubble(m,isMe):lk(esc(m.body||''))}</div><div style="font-size:11.5px;opacity:.6;margin-top:4px;text-align:right">${timeAgo(m.created_at)}</div></div></div>`;
+  return`<div data-mid="${esc(m.id)}" data-me="${isMe?1:0}" style="display:flex;justify-content:${isMe?'flex-end':'flex-start'};margin-bottom:10px"><div style="max-width:75%;padding:10px 14px;border-radius:${isMe?'18px 18px 4px 18px':'18px 18px 18px 4px'};background:${isMe?'var(--btn-a)':'var(--surface2)'};color:${isMe?'#fff':'var(--text)'};font-size:14px;font-weight:600;line-height:1.4">${window.mmQuote?mmQuote(m,isMe):''}<div style="white-space:pre-wrap;overflow-wrap:anywhere">${window.ctOfferBubble?ctOfferBubble(m,isMe):lk(esc(m.body||''))}</div><div style="font-size:11.5px;opacity:.6;margin-top:4px;text-align:right">${timeAgo(m.created_at)}</div></div></div>`;
+}
+
+// The messages couldn't be loaded. A reload in the background leaves what's on screen, unless that's still the spinner: it may have
+// overtaken the first load, whose answer is then dropped. Also used by js/new-chats.js.
+function chatLoadFailed(el,quiet,key){
+  if(window.ceFailed)ceFailed(el);
+  if(quiet&&!el.querySelector('.loading'))return;
+  el.innerHTML=emptyState('😕','Could not load this chat','Check your connection and try again<br><button type="button" class="st-link" style="padding:12px;font-size:15px" onclick="loadChatMessages()">Try again</button>')+csHtml(key);
 }
 
 let _chatLoadSeq=0; // the newest load wins: a slower, older one must not draw over it
 async function loadChatMessages(quiet){
-  if(window.ncLoadHook&&ncLoadHook(quiet))return; // new chats read chat_messages (js/new-chats.js)
+  const nc=window.ncLoadHook&&ncLoadHook(quiet);if(nc)return nc; // new chats read chat_messages (js/new-chats.js)
   const el=document.getElementById('chat-messages');if(!quiet)el.innerHTML=spin();
   if(!sb||!me||!activeChatConvId)return;
   const pid=myProfileId||me.id;
   const conv=activeChatConvId,task=activeChatTaskId,load=++_chatLoadSeq;
 
-  let{data,error}=await sb.from('messages')
-    .select('id,body,sender_id,created_at')
-    .eq('conversation_id',activeChatConvId)
-    .order('created_at',{ascending:true});
-  if(activeChatConvId!==conv||load!==_chatLoadSeq)return; // another chat was opened, or a newer load is on its way
-  if(error&&quiet)return; // what's on screen stays
-  if(!error)data=csMerge('job:'+conv,data||[]); // js/chat-send.js
-  if(!data?.length){el.innerHTML=safetyTipHtml()+(csHtml('job:'+conv)||emptyState('💬','Start the conversation','Send a message below'));return;}
+  const now=()=>activeChatConvId===conv&&load===_chatLoadSeq;
+  // Kept on this device (js/chat-store.js): shown while the server is asked. Not in Yoodi's and support's chats
+  let drawn=false,answered=false;
+  const kept=window.ksGet&&ksKey()==='job:'+conv?ksGet('job:'+conv):null;
+  const show=s=>{if(s&&!drawn&&!answered&&now()&&(!quiet||el.querySelector('.loading')))try{ksDraw(el,s);drawn=true;}catch(e){console.warn('kept chat',e);}};
+  if(kept)kept.then(show); // a second load right after opening (quiet) too, while there's only the spinner
+  let{data,error}=await ceLoad('job:'+conv,'id,body,sender_id,created_at,reply_to'); // the newest 20 (js/chat-earlier.js)
+  if(error&&kept)show(await kept); // no signal: that answer comes faster than the kept messages
+  answered=true;
+  if(!now())return; // another chat was opened, or a newer load is on its way
+  if(error){if(drawn||el.querySelector('.ks-kept'))ksOffline(el);else chatLoadFailed(el,quiet,'job:'+conv);return;}
+  data=window.ksJoin?await ksJoin(kept,data||[]):data||[];if(!now())return;
+  data=csMerge('job:'+conv,data); // js/chat-send.js
+  if(!data?.length){if(kept)ksSave('job:'+conv,[]);el.innerHTML=safetyTipHtml()+(csHtml('job:'+conv)||emptyState('💬','Start the conversation','Send a message below'));return;}
 
+  if(window.mmLoad){await mmLoad(data);if(activeChatConvId!==conv||load!==_chatLoadSeq)return;} // quoted messages (js/message-menu.js)
   if(window.cpLoad){await cpLoad(data);if(activeChatConvId!==conv||load!==_chatLoadSeq)return;} // photos (js/chat-photos.js)
-  const end=!quiet||_csAtEnd(el)||[pid,me.id].includes(data[data.length-1].sender_id); // reading older messages: don't jump
-  el.innerHTML=safetyTipHtml()+data.map(chatMsgHtml).join('')+csHtml('job:'+conv);
+  const keep=ceKeep(el),end=!keep&&(!quiet&&!drawn||_csAtEnd(el)||quiet&&[pid,me.id].includes(data[data.length-1].sender_id)); // reading older messages: don't jump
+  el.innerHTML=safetyTipHtml()+ceBtn()+data.map(chatMsgHtml).join('')+csHtml('job:'+conv);
+  if(kept)ksSave('job:'+conv,data);
   if(window.cpAfter)cpAfter(data);
   if(window.rxDecorate)rxDecorate(el); // 👍 👎 reactions (js/reactions.js)
   if(window.ctChatMsgs)ctChatMsgs(data); // Connect button needs both people to have written (js/contacts.js)
+  if(!(window.YOODI&&YOODI.active)&&!(window.SUPPORT&&SUPPORT.active))ceBoth(data,pid).then(both=>{ // a long chat: who wrote before what's shown (js/chat-earlier.js)
+    if(both===data||activeChatConvId!==conv||load!==_chatLoadSeq)return;
+    if(window.cpAfter)cpAfter(both);
+    if(window.ctChatMsgs)ctChatMsgs(both);
+  });
   if(end)el.scrollTop=el.scrollHeight;
   if(window.yoodiAfterRender)yoodiAfterRender(data); // Yoodi chat: intro + "thinking" (js/yoodi.js)
   if(window.supportAfterRender)supportAfterRender(data); // Contact support: intro (js/support-chat.js)
+  if(keep)keep(); // after "Show earlier messages"
 
   // lock input if task is completed
   const{data:taskStatus}=await sb.from('tasks').select('status').eq('id',task).single();
@@ -167,6 +200,7 @@ async function loadChatMessages(quiet){
   const inputBar=document.getElementById('chat-input-bar');
   if(taskStatus?.status==='completed'){
     inputBar.style.display='none';
+    if(window.mmReplyClear)mmReplyClear();
   } else {
     inputBar.style.display='flex';
   }
@@ -206,47 +240,11 @@ function sendMessage(){
   const receiverId=isPoster?activeChatDoerId:activeChatPosterId;
   if(!receiverId)return toast('❌ Could not determine recipient');
   const convId=activeChatConvId,taskId=activeChatTaskId,from=me.id; // now: another chat may be open by the time it's sent
+  const reply=window.mmTake?mmTake():null; // js/message-menu.js
   inp.value='';
-  csSend('job:'+convId,content,r=>sb.from('messages').insert({id:r.id,conversation_id:convId,task_id:taskId,sender_id:from,receiver_id:receiverId,body:content})); // on screen at once (js/chat-send.js)
+  csSend('job:'+convId,content,r=>sb.from('messages').insert({id:r.id,conversation_id:convId,task_id:taskId,sender_id:from,receiver_id:receiverId,body:content,...(reply?{reply_to:reply.id}:{})}),reply); // on screen at once (js/chat-send.js)
 }
-// After someone sends a message: ask them to turn on push (or, on iPhone Safari,
-// add to Home Screen) so they see the reply. At most once per 7 days per device.
-function _pushReady(){
-  if(isIos()&&!isInStandaloneMode())return false;
-  return window.Notification?.permission==='granted';
-}
-function maybeAskPushAfterSend(title){ // title: set by js/contacts.js and js/connect.js when two people connect
-  const iosBrowser=isIos()&&!isInStandaloneMode(); // always false in the app (it counts as installed)
-  try{
-    if(IS_NATIVE){if(npPermission()!=='default')return;}  // app: ask only if never asked (allowed, or Profile explains the fix)
-    else{
-      if(_pushReady())return;
-      if(!iosBrowser&&!window.Notification)return;            // browser can't do push at all
-      if(window.Notification?.permission==='denied')return;   // can't re-ask; Profile explains the fix
-    }
-    if(document.getElementById('push-ask'))return;
-    const k='yoodle_push_ask',last=+(localStorage.getItem(k)||0);
-    if(Date.now()-last<7*864e5)return;
-    localStorage.setItem(k,String(Date.now()));
-  }catch(e){return;}
-  const body=iosBrowser
-    ?'On iPhone, replies can only reach you when Yoodle is on your Home Screen. Tap <strong style="color:var(--text)">Share</strong>, then <strong style="color:var(--text)">Add to Home Screen</strong>, and open Yoodle from there.'
-    :`Turn on notifications so you don't miss ${title?'it':'their reply'}, even when Yoodle is closed.`;
-  const btns=iosBrowser
-    ?`<button id="pa-ok" style="flex:1;padding:12px;border:none;border-radius:var(--radius-sm);background:var(--btn-a);color:#fff;font-family:'Nunito',sans-serif;font-size:15px;font-weight:800;cursor:pointer">Got it</button>`
-    :`<button id="pa-no" style="flex:1;padding:12px;border:1.5px solid var(--border);border-radius:var(--radius-sm);background:transparent;color:var(--muted);font-family:'Nunito',sans-serif;font-size:15px;font-weight:800;cursor:pointer">Not now</button><button id="pa-ok" style="flex:1;padding:12px;border:none;border-radius:var(--radius-sm);background:var(--btn-a);color:#fff;font-family:'Nunito',sans-serif;font-size:15px;font-weight:800;cursor:pointer">Turn on</button>`;
-  const w=document.createElement('div');
-  w.id='push-ask';
-  w.style.cssText='position:fixed;inset:0;z-index:10050;background:rgba(0,0,0,.35);display:flex;align-items:flex-end;justify-content:center;padding:16px 16px calc(16px + var(--sab,0px))';
-  w.innerHTML=`<div style="width:100%;max-width:420px;background:var(--surface);color:var(--text);border-radius:var(--radius);padding:20px;box-shadow:0 10px 40px rgba(0,0,0,.25);font-family:'Nunito',sans-serif"><div style="font-size:28px;line-height:1;margin-bottom:8px">🔔</div><div style="font-size:18px;font-weight:800;margin-bottom:6px">${title||'Get notified when they reply'}</div><div style="font-size:14.5px;color:var(--muted);line-height:1.45;margin-bottom:16px">${body}</div><div style="display:flex;gap:10px">${btns}</div></div>`;
-  const close=()=>w.remove();
-  w.addEventListener('click',e=>{if(e.target===w)close();});
-  setTimeout(()=>{
-    document.body.appendChild(w);
-    w.querySelector('#pa-no')?.addEventListener('click',close);
-    w.querySelector('#pa-ok').addEventListener('click',()=>{close();if(!iosBrowser)requestNotifPermission();});
-  },700);
-}
+// Asking to turn on notifications after sending: js/push-ask.js
 
 async function claimFromChat(taskId){
   if(!sb||!me)return;
@@ -293,8 +291,10 @@ async function hideTeamThread(){
   if(!sb||!me||!activeChatConvId)return;
   const{error}=await sb.rpc('hide_team_thread',{p_conversation:activeChatConvId});
   if(error)return toast('❌ '+error.message);
+  if(window.ksDrop)ksDrop('job:'+activeChatConvId); // js/chat-store.js
   closeOv('chat-modal');
   activeChatConvId=null;
+  if(window.mmLeave)mmLeave();
   toast('Chat hidden');
   loadMessages();refreshUnreadCount();
 }
@@ -311,6 +311,8 @@ async function jobChatId(taskId,applicantId){
 // This job is done with: close its chat if that's the one open. Another job's chat stays.
 function jobChatDone(taskId){
   if(activeChatTaskId!==taskId)return;
+  if(window.mmLeave)mmLeave();
+  if(window.ksDrop&&activeChatConvId)ksDrop('job:'+activeChatConvId); // js/chat-store.js
   closeOv('chat-modal');
   activeChatConvId=null;
 }

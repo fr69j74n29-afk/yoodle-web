@@ -16,18 +16,10 @@ async function registerOneSignal(){
         await os.init({
           appId:'258cf4ad-768d-4775-a8ce-4f79a5c2de04',
           notifyButton:{enable:false},
-          promptOptions:{
-            slidedown:{
-              enabled:true,
-              autoPrompt:true,
-              timeDelay:8,
-              pageViews:1,
-              actionMessage:"Enable push notifications to get alerted about new jobs near you!",
-              acceptButton:"Yes, notify me",
-              cancelButton:"Not now",
-            }
-          }
+          // OneSignal's own prompt never opens by itself: Yoodle asks at the right moment (js/push-ask.js)
+          promptOptions:{slidedown:{prompts:[{type:'push',autoPrompt:false}]}}
         });
+        window._osStarted=true;
         os.User.PushSubscription.addEventListener('change',async(e)=>{
           const osId=e.current?.id;
           if(osId&&me&&sb){

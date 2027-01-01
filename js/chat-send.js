@@ -10,6 +10,7 @@
 //  * Kept in memory only, and forgotten at sign-out.
 // Classic script, same global scope as the other js/ files. Prefix cs. A chat is named 'job:<conversation id>' or 'chat:<chat id>'.
 
+const CS_WAIT=20000; // a request without an answer for this long counts as failed, so it can't hold up the messages after it
 var CS={rows:[],seen:{},live:{},last:{},work:{}};
 
 (function(){
@@ -17,7 +18,7 @@ var CS={rows:[],seen:{},live:{},last:{},work:{}};
   s.textContent=`
 .cs-row{display:flex;flex-direction:column;align-items:flex-end;margin-bottom:10px}
 .cs-b{max-width:75%;padding:10px 14px;border-radius:18px 18px 4px 18px;background:var(--btn-a);color:#fff;font-size:14px;font-weight:600;line-height:1.4}
-.cs-b>div:first-child{white-space:pre-wrap;overflow-wrap:anywhere}
+.cs-b>.cs-tx{white-space:pre-wrap;overflow-wrap:anywhere}
 .cs-at{font-size:11.5px;opacity:.6;margin-top:4px;text-align:right}
 .cs-row.cs-wait .cs-b{opacity:.7}
 .cs-row.cs-bad .cs-b{background:var(--surface2);color:var(--text)}
@@ -41,9 +42,9 @@ function _csId(){
 }
 
 // ---------- sending ----------
-// go(row): the request itself; it gives {data,error} back
-function csSend(key,body,go){
-  CS.rows.push({id:_csId(),key,body,go,name:activeChatOtherName,state:'wait',tried:false,sid:null,why:'',fix:false});
+// go(row): the request itself; it gives {data,error} back. reply: the message it answers, {id,who,text} (js/message-menu.js)
+function csSend(key,body,go,reply){
+  CS.rows.push({id:_csId(),key,body,go,reply:reply||null,name:activeChatOtherName,state:'wait',tried:false,sid:null,why:'',fix:false});
   _csDraw(true);
   return _csRun(key);
 }
@@ -62,7 +63,14 @@ async function _csRun(key){
   if(_csKey()===key)loadChatMessages(true); // the server's own copy, with what belongs to it (reactions, photo button, connect card)
   else if(document.getElementById('app-messages')?.classList.contains('active')&&!_csKey())loadMessages(); // left already: the list behind shows it
   refreshUnreadCount(); // the chat may be new in the list
-  maybeAskPushAfterSend();
+  if(key.startsWith('job:')&&window.pushAskFirstReply)pushAskFirstReply(key.slice(4));else maybeAskPushAfterSend(); // js/push-ask.js
+}
+// The answer to a request, or an error after CS_WAIT. The request itself is stopped too, so it can't arrive after a second try.
+async function _csAnswer(q){
+  const stop=window.AbortController?new AbortController():null;let t;
+  if(stop&&q&&q.abortSignal)q=q.abortSignal(stop.signal);
+  try{return await Promise.race([q,new Promise(r=>{t=setTimeout(()=>{r({data:null,error:{code:'',message:'timeout'}});if(stop)stop.abort();},CS_WAIT);})]);}
+  finally{clearTimeout(t);}
 }
 // True once the server has it
 async function _csOne(r,box){
@@ -70,11 +78,11 @@ async function _csOne(r,box){
   r.state='sending';
   try{
     if(r.tried&&r.key.startsWith('chat:')){ // was the first try saved after all, and only its answer lost?
-      const{data,error}=await sb.from('chat_messages').select('id,kind,body,sender_id').eq('chat_id',r.key.slice(5)).order('created_at',{ascending:false}).limit(30);
+      const{data,error}=await _csAnswer(sb.from('chat_messages').select('id,kind,body,sender_id,created_at').eq('chat_id',r.key.slice(5)).order('created_at',{ascending:false}).limit(window.CE_N||20)); // never more than a chat opens with (js/chat-earlier.js): an older one with the same words would look new
       if(box!==CS)return false;
       if(error)e=error;else _csClaim(r.key,data||[]);
     }
-    if(!e&&box.rows.includes(r)){r.tried=true;({data:d,error:e}=await r.go(r));}
+    if(!e&&box.rows.includes(r)){if(!r.tried){r.tried=true;r.at=Date.now();}({data:d,error:e}=await _csAnswer(r.go(r)));}
   }catch(x){e=x||{};}
   if(box!==CS)return false;
   if(!box.rows.includes(r))return true; // a load of the chat found it on the server meanwhile
@@ -94,13 +102,14 @@ function csEdit(id){
   const r=CS.rows.find(x=>x.id===id),inp=document.getElementById('chat-input');if(!r||r.key!==_csKey())return;
   if(inp.value.trim())return toast('Send or clear the text in the box first');
   csDrop(id);inp.value=r.body;inp.focus();
+  if(r.reply&&window.mmReplySet)mmReplySet(r.reply);else if(window.mmReplyClear)mmReplyClear(); // not as an answer to something else
 }
 
 // ---------- on screen ----------
 function csHtml(key){
   return CS.rows.filter(r=>r.key===key).map(r=>{
     const bad=r.state==='bad',b=(f,t)=>`<button type="button" onclick="${f}('${r.id}')">${t}</button>`;
-    return `<div class="cs-row${bad?' cs-bad':r.state==='sent'?'':' cs-wait'}"><div class="cs-b"><div>${linkifyYoodle(esc(r.body))}</div>${bad?'':`<div class="cs-at">${r.state==='sent'?'just now':'Sending…'}</div>`}</div>${bad?`<div class="cs-why" role="alert">Not sent. ${esc(r.why)}<br>${r.fix?b('csEdit','Edit'):b('csRetry','Try again')}${b('csDrop','Delete')}</div>`:''}</div>`;
+    return `<div class="cs-row${bad?' cs-bad':r.state==='sent'?'':' cs-wait'}"><div class="cs-b">${r.reply&&window.mmQuoteHtml?mmQuoteHtml(r.reply,!bad):''}<div class="cs-tx">${linkifyYoodle(esc(r.body))}</div>${bad?'':`<div class="cs-at">${r.state==='sent'?'just now':'Sending…'}</div>`}</div>${bad?`<div class="cs-why" role="alert">Not sent. ${esc(r.why)}<br>${r.fix?b('csEdit','Edit'):b('csRetry','Try again')}${b('csDrop','Delete')}</div>`:''}</div>`;
   }).join('');
 }
 function _csDraw(end){
@@ -110,15 +119,28 @@ function _csDraw(end){
   const h=csHtml(key);if(h){el.querySelector('.empty')?.remove();el.insertAdjacentHTML('beforeend',h);}
   if(at)el.scrollTop=el.scrollHeight;
 }
-function _csAtEnd(el){return el.scrollHeight-el.scrollTop-el.clientHeight<120;} // reading older messages: don't jump
+// Reading older messages: don't jump. "At the end" is remembered (el._end), because the end also moves away by itself: the phone's
+// keyboard makes the list shorter, and cards are added to it. Only scrolling up means they left it.
+function _csAtEnd(el){return _csNear(el)||(el._end===true&&!!_csKey());}
+function _csNear(el){return el.scrollHeight-el.scrollTop-el.clientHeight<120;}
+function _csWatch(el){
+  let top=el.scrollTop;el._end=true;
+  el.addEventListener('scroll',()=>{if(_csNear(el))el._end=true;else if(el.scrollTop<top-1)el._end=false;top=el.scrollTop;},{passive:true});
+  const stay=()=>{if(el._end&&_csKey()&&!el.querySelector('.loading'))el.scrollTop=el.scrollHeight;}; // Yoodi and Contact support scroll their own way
+  if(window.ResizeObserver)new ResizeObserver(stay).observe(el);
+  if(window.MutationObserver)new MutationObserver(stay).observe(el,{childList:true});
+}
+if(document.getElementById('chat-messages'))_csWatch(document.getElementById('chat-messages'));
 
 // ---------- together with what the server has ----------
 // Mine that are in msgs are no longer waiting. By id, or (new chats, where the answer with the id isn't here yet) by text, for a message not seen before.
 function _csClaim(key,msgs){
   const ids=new Set(msgs.map(m=>m.id)),known=new Set(),seen=CS.seen[key],pid=myProfileId||me?.id;
   CS.rows=CS.rows.filter(r=>{const id=r.sid||r.id;if(r.key!==key||!ids.has(id))return true;known.add(id);return false;});
-  if(seen&&key.startsWith('chat:'))[...msgs].filter(m=>!seen.has(m.id)&&!known.has(m.id)&&m.sender_id===pid&&(m.kind||'text')==='text').forEach(m=>{
-    const r=CS.rows.find(x=>x.key===key&&x.tried&&!x.sid&&x.body===m.body);
+  // This chat never loaded before (no seen): a copy counts if it was saved after I first tried to send it (2 s for clocks that differ)
+  const mayBe=(m,r)=>seen?!seen.has(m.id):new Date(m.created_at)>=r.at-2000;
+  if(key.startsWith('chat:'))[...msgs].filter(m=>!known.has(m.id)&&m.sender_id===pid&&(m.kind||'text')==='text').forEach(m=>{
+    const r=CS.rows.find(x=>x.key===key&&x.tried&&!x.sid&&x.body===m.body&&mayBe(m,x));
     if(r)CS.rows=CS.rows.filter(x=>x!==r);
   });
   CS.seen[key]=new Set([...(seen||[]),...ids]);
