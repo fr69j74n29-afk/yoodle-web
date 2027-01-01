@@ -154,7 +154,8 @@ function closeChat(){
   }
 }
 
-async function openChatFromNotification(taskId,convId){
+// from: js/chat-source.js. Buttons inside Yoodle that use this too pass csView(), the tab they were tapped on.
+async function openChatFromNotification(taskId,convId,from='link'){
   if(!me||!sb)return;
   const pid=myProfileId||me.id;
   if(!convId){
@@ -189,5 +190,5 @@ async function openChatFromNotification(taskId,convId){
   if(['cancelled','expired'].includes(conv.tasks?.status)){chatLeft();return toast('This chat has closed');}
   const other=isPoster?conv.applicant:conv.poster;
   const isDirect=conv.tasks?.type==='direct'; // friend chat (js/contacts.js): the friend's name, not the hidden task's title
-  return openChat(taskId,isDirect?(other?.name||'Contact'):(conv.tasks?.title||'Job'),other?.name||'User',conv.poster_id,otherId,other?.rating||'',convId);
+  return openChat(taskId,isDirect?(other?.name||'Contact'):(conv.tasks?.title||'Job'),other?.name||'User',conv.poster_id,otherId,other?.rating||'',convId,from);
 }

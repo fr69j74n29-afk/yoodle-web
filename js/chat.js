@@ -19,7 +19,7 @@ function chatOpening(){
   const seq=++_chatOpenSeq;
   return()=>seq===_chatOpenSeq&&!!me;
 }
-async function openChat(taskId,title,otherName,posterId,otherId,otherRating,convId){
+async function openChat(taskId,title,otherName,posterId,otherId,otherRating,convId,from){ // from: js/chat-source.js
   const opening=document.getElementById('chat-modal').classList.contains('chat-opening'); // from a notification or link: chatOpening() has put the chat screen up
   document.getElementById('chat-modal').classList.remove('chat-opening');
   if(window.ctChatReset)ctChatReset(); // Connect button (js/contacts.js): forget the previous chat
@@ -46,6 +46,7 @@ async function openChat(taskId,title,otherName,posterId,otherId,otherRating,conv
   const isTeam=!!(window.teamOwnsChat&&teamOwnsChat(otherId)); // "Yoodle team" avatar (js/support-chat.js)
   document.getElementById('chat-modal').classList.toggle('team-chat',isTeam);
   if(isTeam)avEl.innerHTML=TEAM_ICON;
+  else csLog(taskId+'|'+otherId,from);
   const otherEl=document.getElementById('chat-other');
   otherEl.innerHTML=`${esc(otherName)}${idvChip(otherId,true)}${esc(ratingStr)}<span style="font-size:11.5px;opacity:.5;margin-left:4px">›</span>`;
   openOv('chat-modal');

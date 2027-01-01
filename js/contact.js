@@ -23,7 +23,7 @@ async function contactFindOpenRequest(helperId){
 }
 async function contactOpenExisting(taskId){
   closeOv('op-modal');closeOv('contact-modal');
-  await openChatFromNotification(taskId); // finds my chat on that request (Shield check included)
+  await openChatFromNotification(taskId,null,csView()); // finds my chat on that request (Shield check included)
 }
 // Profile card: relabel "Contact Helper / Pro" to "Contacted · Chat" when a request is already open
 async function contactMarkButtons(helperId){
