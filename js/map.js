@@ -170,7 +170,9 @@ function initMap() {
       // 5% of the radius (max 250 m) since the last load, so the loaded jobs/helpers still cover the ring.
       const L=_lastJobsLoad;
       if(L&&L.r===RADIUS_KM&&haversineKm(L.lat,L.lng,userLat,userLng)<Math.min(0.25,RADIUS_KM*0.05))return;
-      loadJobs();
+      listReset();
+      if(mapCovered(MAP_FRESH_MS))return mapMoved(); // still inside what was loaded (js/map-data.js)
+      loadJobs(true);
     },600);
   });
 

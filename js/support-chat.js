@@ -73,6 +73,7 @@ async function supportOpen(){
 // Also called by js/chat.js openChat() for a support chat (Messages list, push tap).
 async function supportOpenChat(convId,taskId){
   if(window.yoodiOnClose)yoodiOnClose();   // coming from Yoodi's chat
+  if(window.mmLeave)mmLeave(); // message menu, reply (js/message-menu.js)
   if(window.cpLeave)cpLeave();             // js/chat-photos.js
   if(window.tjReset)tjReset();             // js/team-jobs.js
   if(!convId||convId!==_chatDraft)document.getElementById('chat-input').value='';_chatDraft=convId||null; // unsent text of another chat (js/chat.js)

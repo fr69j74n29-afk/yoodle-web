@@ -24,6 +24,7 @@ async function confirmDeleteAccount(){
   // Account is gone: clear this device's Yoodle data (keep theme choice) and return to the landing
   try{Object.keys(localStorage).filter(k=>k.startsWith('yoodle')&&k!=='yoodle-theme').forEach(k=>localStorage.removeItem(k));}catch(e){}
   closeDeleteAccount();btn.textContent='Delete forever';
+  if(window.ksWipe)ksWipe(); // chats kept on this device (js/chat-store.js)
   closeAllMemberOverlays(); // Settings and anything else open: the account is gone (js/session.js)
   oneSignalLogout();
   // App (and staging ?app=1): signing out reloads into guest mode (js/guest-map.js), possibly while signOut() is still

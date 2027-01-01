@@ -1,16 +1,21 @@
 {
-  "min": "1.1",
+  "min": "1.2",
+  "min_ios": "1.2.1",
+  "min_android": "1.2",
   "latest": "1.2",
+  "latest_ios": "1.2.1",
+  "latest_android": "1.2.2",
   "min_build": "8",
   "message": "Yoodle has a new version. Tap the button, then tap Update in the App Store. Your account and messages stay as they are.",
+  "message_android": "Yoodle has a new version. Tap the button, then tap Update in Google Play. Your account and messages stay as they are.",
   "store": {
     "ios": "https://apps.apple.com/app/id6838532207",
     "android": "https://play.google.com/store/apps/details?id=ca.yoodle.app"
   },
   "bundle": {
-    "version": "1.2.9",
-    "url": "https://github.com/fr69j74n29-afk/yoodle-web/releases/download/bundle-1.2.9/bundle.zip",
-    "checksum": "6f3cc32ef2c618e4b545145794fceb93f5ce8d071ba677c179989ba375dbcf92",
+    "version": "1.2.19",
+    "url": "https://github.com/fr69j74n29-afk/yoodle-web/releases/download/bundle-1.2.19/bundle.zip",
+    "checksum": "0a09822f63d22cd7f3c6f2745048c337abc76fdde91ebd0eabb063810d3ac2be",
     "min_native": "1.2"
   }
 }

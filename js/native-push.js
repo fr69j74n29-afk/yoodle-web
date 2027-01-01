@@ -101,22 +101,24 @@ function npSaveId(id) {
 // 1) task_id in the data → open that chat (as the website's OneSignal click listener does).
 // 2) otherwise, a yoodle.ca link (e.g. ?ready=tomorrow, ?renew=…) → reload the app's own page with that query,
 //    so the existing landing code handles it. iOS doesn't open the link itself (OneSignal_suppress_launch_urls).
+// Signed in, and the start-up checks are done. Until then the chat id is kept: js/session.js opens it after the checks.
+function npCanOpen() { return typeof me !== 'undefined' && !!me && typeof sb !== 'undefined' && !!sb && !(typeof _appStarting !== 'undefined' && _appStarting); }
 function npOnClick(n) {
   if (!n) return;
   var data = n.additionalData || {};
   var taskId = data.task_id, convId = data.conversation_id;
   if (taskId) {
-    if (typeof me !== 'undefined' && me && typeof sb !== 'undefined' && sb) { openChatFromNotification(taskId, convId); }
+    if (npCanOpen()) { openChatFromNotification(taskId, convId); }
     else { window._pendingNotifTaskId = taskId; window._pendingNotifConvId = convId; }
     return;
   }
   if (data.chat_id) { // new chat (js/new-chats.js)
-    if (typeof me !== 'undefined' && me && typeof sb !== 'undefined' && sb && window.ncOpenFromLink) { ncOpenFromLink(data.chat_id); }
+    if (npCanOpen() && window.ncOpenFromLink) { ncOpenFromLink(data.chat_id); }
     else { window._pendingChatId = data.chat_id; }
     return;
   }
   if (data.group_id) { // group chat (js/groups.js)
-    if (typeof me !== 'undefined' && me && typeof sb !== 'undefined' && sb && window.grOpenFromLink) { grOpenFromLink(data.group_id); }
+    if (npCanOpen() && window.grOpenFromLink) { grOpenFromLink(data.group_id); }
     else { window._pendingGroupId = data.group_id; }
     return;
   }
