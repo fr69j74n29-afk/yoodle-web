@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Yoodle admin | Partners</title>
+<link rel="icon" href="/favicon.ico">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0"></script>
+<style>
+:root{--bg:#0C0C0F;--surface:#141417;--surface2:#1C1C21;--border:#2A2A32;--lime:#A3E635;--orange:#FDBA74;--red:#FCA5A5;--blue:#93C5FD;--text:#F0F0F5;--muted:#C8C8D6;color-scheme:dark}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font:400 15px/1.5 'Nunito',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+header{border-bottom:1px solid var(--border)}
+header .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:64px;flex-wrap:wrap}
+.wm{font-family:'Fredoka One',cursive;font-size:24px;color:var(--lime);text-decoration:none}
+.top{display:flex;gap:16px;align-items:center}
+a{color:var(--blue)}
+main{padding:28px 0 60px}
+h1{font-size:26px;font-weight:800;line-height:1.2}
+h2{font-size:18px;font-weight:800;margin:34px 0 12px}
+.muted{color:var(--muted)}
+.small{font-size:13.5px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:12px;margin-top:20px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px}
+.card b{display:block;font-size:32px;line-height:1.1;font-weight:800;font-variant-numeric:tabular-nums}
+.card .lbl{font-weight:700;margin-bottom:6px}
+.card .sub{color:var(--muted);font-size:13.5px;margin-top:4px}
+.bar{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin-bottom:12px}
+button{font:700 14px 'Nunito',sans-serif;color:var(--text);background:var(--surface2);border:1px solid #6B6B7B;border-radius:10px;min-height:40px;padding:8px 14px;cursor:pointer}
+button[aria-pressed=true]{background:var(--lime);border-color:var(--lime);color:#14210A}
+button:disabled{opacity:.6;cursor:default}
+label{display:inline-flex;gap:8px;align-items:center;min-height:40px;cursor:pointer}
+input[type=checkbox]{width:18px;height:18px;accent-color:var(--lime)}
+.tbl{overflow-x:auto;border:1px solid var(--border);border-radius:12px;background:var(--surface)}
+table{border-collapse:collapse;width:100%}
+th,td{text-align:left;padding:11px 14px;border-top:1px solid var(--border);vertical-align:top;white-space:nowrap}
+thead th{border-top:0;font-weight:800;color:var(--muted);font-size:13.5px}
+td.q{white-space:normal;min-width:260px}
+td .small{display:block;color:var(--muted)}
+.t{font-weight:800}.ok{color:var(--lime)}.no{color:var(--orange)}.bad{color:var(--red)}
+.box{max-width:420px;margin:60px auto;background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:26px}
+.box>*+*{margin-top:14px}
+.empty{padding:28px 16px;color:var(--muted)}
+.err{color:var(--red);font-weight:700;margin-top:14px}
+[hidden]{display:none!important}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <a class="wm" href="admin.html">yoodle admin</a>
+  <div class="top"><a href="admin.html">Main dashboard</a><button id="refresh" type="button" hidden>Refresh</button></div>
+</div></header>
+<main><div class="wrap">
+  <p id="v-loading" role="status">Loading…</p>
+  <section id="v-out" class="box" hidden><h1>Sign in</h1><p>For Yoodle admins only.</p><button id="google" type="button">Continue with Google</button><p class="err" id="out-err" role="alert" hidden></p></section>
+  <section id="v-no" class="box" hidden><h1>No access</h1><p>This account isn't a Yoodle admin: <b id="who"></b></p><button id="switch" type="button">Use another account</button></section>
+  <section id="v-dash" hidden>
+    <h1>Sales partners</h1>
+    <p class="muted" id="when"></p>
+    <p class="err" id="err" role="alert" hidden></p>
+    <p class="t ok" id="done" role="status"></p>
+    <div class="cards" id="cards"></div>
+    <h2>People</h2>
+    <div class="bar"><div class="bar" id="filters" role="group" aria-label="Show" style="margin:0"></div><label><input type="checkbox" id="team"> Show Yoodle team accounts</label></div>
+    <div class="tbl" tabindex="0" role="region" aria-label="People"><table><thead><tr><th>Name</th><th>Applied</th><th>Link</th><th>Partner page</th><th>Training</th><th>Last mark</th><th>Best mark</th><th>Result</th><th>Last message</th></tr></thead><tbody id="rows"></tbody></table><p class="empty" id="none" hidden></p></div>
+    <h2>Questions people miss</h2>
+    <p class="muted small" style="margin-bottom:12px">From each person's latest try. If many people miss the same one, that lesson may need clearer wording.</p>
+    <div class="tbl" tabindex="0" role="region" aria-label="Questions people miss"><table><thead><tr><th>Question</th><th>Lesson</th><th>Missed by</th></tr></thead><tbody id="qs"></tbody></table><p class="empty" id="q-none" hidden>Nobody has missed a question yet.</p></div>
+    <p class="muted small" style="margin-top:22px">Page visits are counted from 26 December 2026, for signed-in members only. Send link posts in their chat with Yoodle Partners and works for 24 hours, for that person only. Coming back within 30 minutes counts as the same visit. "Opened the ad" counts signed-in members who tapped a partner pin.</p>
+  </section>
+</div></main>
+<script>
+// yoodle.ca/admin-partners.html (26 Dec 2026): sales partner numbers. Everything comes from admin_partner_stats(),
+// which checks is_admin() in the database; this page holds no data.
+(function () {
+  const $ = id => document.getElementById(id);
+  const sb = window.supabase.createClient('https://pyzugtltkbpcxvokdmps.supabase.co', 'sb_publishable_9qnjqRwusYBArg79bBv81w_kauJZPBZ', { auth: { flowType: 'pkce' } });
+  const show = v => ['loading', 'out', 'no', 'dash'].forEach(x => { $('v-' + x).hidden = x !== v; });
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  const day = d => new Date(d).toLocaleDateString('en-CA', { timeZone: 'America/Toronto', month: 'short', day: 'numeric' });
+  const full = d => new Date(d).toLocaleString('en-CA', { timeZone: 'America/Toronto', dateStyle: 'medium', timeStyle: 'short' });
+  const nice = s => String(s || '').split('-').map(w => w ? w[0].toUpperCase() + w.slice(1) : w).join(' ');
+  const times = n => n + (n === 1 ? ' visit' : ' visits');
+  const FILTERS = [['all', 'Everyone', () => true], ['applied', 'Applied', p => p.applied_at], ['reply', 'Needs a reply', p => p.needs_reply], ['link', 'Needs a link', p => p.can_send && (!p.link_sent_at || p.asked_again_at) && !p.reviewed_at], ['notest', "Applied, no test yet", p => p.applied_at && !p.attempts], ['passed', 'Passed', p => p.passed_at], ['failed', 'Not passed', p => p.attempts && !p.passed_at]];
+  let D = null, filter = 'all', user = null, turn = 0;
+
+  async function load() {
+    const mine = ++turn; $('refresh').disabled = true; $('err').hidden = true;
+    const { data, error } = await sb.rpc('admin_partner_stats');
+    if (mine !== turn) return;
+    $('refresh').disabled = false;
+    if (error || !data) {
+      if (error && /not allowed/i.test(error.message)) { $('who').textContent = user.email; $('refresh').hidden = true; return show('no'); }
+      $('err').textContent = "The numbers didn't load. Check your connection and tap Refresh."; $('err').hidden = false; $('refresh').hidden = false; return show('dash');
+    }
+    D = data; $('refresh').hidden = false; $('when').textContent = D.pins_live + ' pins on the map · Updated ' + full(Date.now()); draw(); show('dash');
+  }
+  function cell(main, sub, cls) { const td = el('td'); td.append(el('span', cls || '', main)); if (sub) td.append(el('span', 'small', sub)); return td; }
+  // Send link: posts the partner page link in their chat with Yoodle Partners. It works for 24 hours, for that member only.
+  function linkCell(p) {
+    if (p.reviewed_at) return cell('Used', 'submitted ' + day(p.reviewed_at), 't ok');
+    const live = p.link_expires_at && new Date(p.link_expires_at) > Date.now();
+    const td = !p.link_sent_at ? cell('Not sent') : live ? cell('Sent', 'until ' + full(p.link_expires_at)) : cell('Expired', p.asked_again_at ? 'asked for a new one' : 'sent ' + day(p.link_sent_at), 't no');
+    if (!p.can_send) { if (!p.link_sent_at) td.append(el('span', 'small', p.applied_at ? 'chat is closed' : 'no chat yet')); return td; }
+    const b = el('button', '', p.link_sent_at ? 'Send again' : 'Send link'), who = p.name || 'this person'; b.type = 'button'; b.style.cssText = 'display:block;margin-top:8px';
+    b.setAttribute('aria-label', b.textContent + ' to ' + who);
+    b.onclick = async () => {
+      if (b.disabled) return; b.disabled = true; b.textContent = 'Sending…'; $('err').hidden = true;
+      const { data, error } = await sb.rpc('admin_send_partner_link', { p_profile: p.id });
+      if (!error && data && data.ok) { $('done').textContent = 'Link sent to ' + who + '. It works until ' + full(data.expires_at); return load(); }
+      const why = { no_chat: 'their chat is closed.', already_in: 'they already submitted the partner page.', just_sent: 'you just sent one. Wait a minute.' };
+      $('done').textContent = ''; $('err').textContent = "The link wasn't sent to " + who + ': ' + ((data && why[data.reason]) || (error && error.message) || 'please try again.'); $('err').hidden = false; $('err').scrollIntoView({ block: 'center' });
+      b.disabled = false; b.textContent = p.link_sent_at ? 'Send again' : 'Send link';
+    };
+    td.append(b); return td;
+  }
+  function draw() {
+    const all = D.people.filter(p => $('team').checked || !p.team), n = f => all.filter(f).length;
+    const applied = n(p => p.applied_at), tested = all.filter(p => p.attempts), passed = n(p => p.passed_at);
+    const avg = tested.length ? Math.round(tested.reduce((s, p) => s + p.best_score, 0) / tested.length * 10) / 10 : null;
+    const visits = k => all.reduce((s, p) => s + (p[k] || 0), 0);
+    const of = (a, b, w) => b ? Math.round(a / b * 100) + '% of ' + w : '';
+    $('cards').replaceChildren(...[
+      ['Opened the ad', n(p => p.ad_at), 'members who tapped a pin'],
+      ['Applied', applied, "tapped I'm Interested"],
+      ['Read the partner page', n(p => p.page_visits), times(visits('page_visits'))],
+      ['Asked for training', n(p => p.reviewed_at), 'submitted the partner page'],
+      ['Opened the training', n(p => p.training_visits), times(visits('training_visits'))],
+      ['Took the test', tested.length, avg == null ? 'no marks yet' : 'average best mark ' + avg + ' of ' + tested[0].total],
+      ['Passed', passed, of(passed, tested.length, 'those who took it') || 'need ' + D.pass_mark + ' to pass'],
+      ['Need a reply', n(p => p.needs_reply), 'last message is theirs']
+    ].map(([l, v, s]) => { const c = el('div', 'card'); c.append(el('div', 'lbl', l), el('b', '', v), el('div', 'sub', s)); return c; }));
+    $('filters').replaceChildren(...FILTERS.map(([k, label, f]) => { const b = el('button', '', label + ' (' + n(f) + ')'); b.type = 'button'; b.setAttribute('aria-pressed', k === filter); b.onclick = () => { filter = k; draw(); [...$('filters').children].find(x => x.getAttribute('aria-pressed') === 'true').focus(); }; return b; }));
+    const rows = all.filter(FILTERS.find(x => x[0] === filter)[2]);
+    $('rows').replaceChildren(...rows.map(p => {
+      const tr = el('tr'), place = [nice(p.place_city), nice(p.place_province)].filter(Boolean).join(', ');
+      const name = cell(p.name || 'No name', [place, p.id_verified && '✓ ID verified', p.team && 'Yoodle team'].filter(Boolean).join(' · '), 't');
+      if (p.suspended) name.append(el('span', 'small bad', 'Suspended'));
+      tr.append(name,
+        p.applied_at ? cell(day(p.applied_at), p.pin + (p.pins > 1 ? ' + ' + (p.pins - 1) + ' more' : '') + (p.apply_status === 'withdrawn' ? ' · withdrawn' : '')) : cell('No'),
+        linkCell(p),
+        p.page_visits ? cell(times(p.page_visits), p.reviewed_at ? 'submitted ' + day(p.reviewed_at) : 'last ' + day(p.page_at)) : cell('Not opened'),
+        p.training_visits ? cell(times(p.training_visits), 'last ' + day(p.training_at)) : cell('Not opened'),
+        p.attempts ? cell(p.last_score == null ? '–' : p.last_score + ' of ' + p.total, p.attempts + (p.attempts === 1 ? ' try' : ' tries')) : cell('–'),
+        p.attempts ? cell(p.best_score + ' of ' + p.total, Math.round(p.best_score / p.total * 100) + '%') : cell('–'),
+        p.passed_at ? cell('Passed', day(p.passed_at), 't ok') : p.attempts ? cell('Not passed yet', 'last try ' + day(p.last_attempt_at), 't no') : cell('No test yet'),
+        p.msg_at ? cell(day(p.msg_at), p.needs_reply ? 'needs a reply' : '') : cell('–'));
+      return tr;
+    }));
+    $('none').hidden = rows.length > 0; $('none').textContent = all.length ? 'Nobody in this group.' : 'Nobody has opened a partner pin or page yet.';
+    const missed = D.questions.map(q => ({ ...q, n: tested.filter(p => (p.last_missed || []).includes(q.id)).length })).filter(q => q.n).sort((a, b) => b.n - a.n);
+    $('qs').replaceChildren(...missed.map(q => { const tr = el('tr'); tr.append(el('td', 'q', q.prompt), el('td', '', q.lesson), el('td', '', q.n + ' of ' + tested.length)); return tr; }));
+    $('q-none').hidden = missed.length > 0;
+  }
+  $('team').onchange = draw; $('refresh').onclick = load;
+  $('google').onclick = async () => { const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname } }); if (error) { $('out-err').textContent = 'Sign-in error: ' + error.message; $('out-err').hidden = false; } };
+  $('switch').onclick = () => sb.auth.signOut({ scope: 'local' });
+  let who;
+  sb.auth.onAuthStateChange((ev, session) => {
+    const id = session ? session.user.id : null; if (id === who) return; who = id; user = session && session.user; turn++; D = null; $('done').textContent = '';
+    ['cards', 'rows', 'qs', 'filters'].forEach(x => $(x).replaceChildren());
+    if (!session) { $('refresh').hidden = true; return show('out'); }
+    show('loading'); setTimeout(load, 0); // outside the auth lock
+  });
+})();
+</script>
+</body>
+</html>
