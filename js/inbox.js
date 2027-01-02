@@ -10,7 +10,7 @@
 //    draws it at once and then asks as always. Not kept: the chats with Yoodi and Contact support, and invitations.
 // Classic script, same global scope as the other js/ files. Prefix ib.
 
-var IB={owner:null,all:null,seq:0,got:0,next:null,ready:null}; // all: the last whole list with its mark; seq / got: the newest question sent / answered
+var IB={owner:null,all:null,teams:[],seq:0,got:0,next:null,ready:null}; // all: the last whole list with its mark; teams: which groups are teams (js/teams.js), for a start without signal; seq / got: the newest question sent / answered
 var IB_DAYS=21; // an older copy isn't shown: quiet chats leave the list after that time too
 
 function _ibOwn(){ // the copy on this device is read once per account
@@ -18,7 +18,7 @@ function _ibOwn(){ // the copy on this device is read once per account
   if(IB.owner!==who){ibReset();IB.owner=who;IB.ready=who?_ibRestore(who).catch(()=>{}):null;}
   return who;
 }
-function ibReset(){IB.owner=null;IB.all=null;IB.next=null;IB.ready=null;IB.seq++;IB.got=IB.seq;} // signed out (js/session.js). Answers on their way aren't kept
+function ibReset(){IB.owner=null;IB.all=null;IB.teams=[];IB.next=null;IB.ready=null;IB.seq++;IB.got=IB.seq;} // signed out (js/session.js). Answers on their way aren't kept
 // The copy has been read (or there is none)
 function ibReady(){_ibOwn();return IB.ready;}
 
@@ -50,18 +50,21 @@ function _ibSave(who,all){
   const jobs=all.jobs.filter(c=>!_ibNotKept(c)),whole=jobs.length===all.jobs.length&&!(all.invites||[]).length,gen=KS.gen;
   try{localStorage.setItem('yoodle_ks','1');}catch(e){} // there's something to wipe
   // sig only with the whole list: "same" must mean the same as this copy. msgs, quotes: js/chat-store.js looks at them in every chat
-  _ksDo('chats','readwrite',o=>{if(gen===KS.gen)o.put({id:'inbox',owner:who,at:Date.now(),sig:whole?all.sig:null,jobs,chats:all.chats,msgs:[],quotes:[]});});
+  _ksDo('chats','readwrite',o=>{if(gen===KS.gen)o.put({id:'inbox',owner:who,at:Date.now(),sig:whole?all.sig:null,jobs,chats:all.chats,teams:IB.teams,msgs:[],quotes:[]});});
 }
 async function _ibRestore(who){
   if(!_ibCan())return;
   const s=await _ksDo('chats','readonly',o=>o.get('inbox'),400),c=tabCache.messages;
   if(!s||s.owner!==who||IB.owner!==who||who!==_tabOwner()||Date.now()-s.at>IB_DAYS*864e5)return;
+  if(!IB.teams.length)IB.teams=s.teams||[];
   if(s.sig)IB.all={jobs:s.jobs,chats:s.chats,invites:[],sig:s.sig};
   if(c.kept||c.at)return; // something newer is here already
-  let nc=[];
-  if(window.NC&&NC.owner===who&&(NC.on||NC.wait)){if(!NC.rows.length)NC.rows=_ncMine(s.chats);nc=NC.rows;}
+  let nc=[]; // also before js/new-chats.js has started: without signal that takes a while, and Messages may be open already
+  if(window.NC&&!NC.off){if(!NC.rows.length)NC.rows=_ncMine(s.chats);nc=NC.rows;}
   tabKeep('messages',who,0,{data:s.jobs,nc}); // 0: shown at once, and reloaded behind it
 }
+// js/teams.js, with every list of my teams
+function ibTeams(ids){if(ids.join()===IB.teams.join())return;IB.teams=ids;if(IB.all&&IB.owner===_tabOwner())_ibSave(IB.owner,IB.all);}
 // Someone was blocked, a contact removed, a chat deleted or left (js/chat-store.js): gone from the copy now, also if the next answer never
 // comes. An answer already on its way isn't kept, and the next one is the whole list, so the copy is written again.
 function ibForget(){IB.all=null;IB.got=IB.seq;if(window._ksDo)_ksDo('chats','readwrite',o=>{o.delete('inbox');});}
