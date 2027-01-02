@@ -77,6 +77,7 @@ var NB_SHEETS = '.modal-ov.open,.hs-ov.open,.op-ov.open,.del-ov.open,.live-ov.op
 var NB_CLOSE = {
   'chat-modal': function () { if (typeof closeChat === 'function') closeChat(); else closeOv('chat-modal'); },
   'op-modal': function () { if (typeof closeOtherProfile === 'function') closeOtherProfile(); else closeOv('op-modal'); },
+  'cf-sheet': function () { if (typeof cfClose === 'function') cfClose(); else closeOv('cf-sheet'); },
   'report-modal': function () { if (typeof closeReport === 'function') closeReport(); else closeOv('report-modal'); },
   // Connect / contacts card (js/contacts.js, js/connect.js): same as tapping outside it. cnDismiss() forgets a declined
   // invitation, or it comes back at the next start.
@@ -92,6 +93,8 @@ function nativeBack(App) {
     if (document.getElementById('cn-invite') && typeof cnGuestClose === 'function') { cnGuestClose(); return; }
     // Full-screen chat photo (js/chat-photos.js, z-index 20000, above the chat): close only the photo, not the chat under it
     if (document.getElementById('cp-full') && typeof cpFullClose === 'function') { cpFullClose(); return; }
+    // The ⋯ menu of a community post (js/community-feed.js)
+    if (document.querySelector('.cf-menu') && typeof cfMenuClose === 'function') { cfMenuClose(); return; }
     // Message menu (js/message-menu.js): only the menu, not the chat under it
     if (document.getElementById('mm') && typeof mmClose === 'function') { mmClose(); return; }
     // Prompts made on the fly (no .open class): push notifications, street address, paused listing. Back = tapping
@@ -237,6 +240,7 @@ function auBusy() {
   if (f && /^(INPUT|TEXTAREA|SELECT)$/.test(f.tagName)) return true;
   if (AU_DRAFTS.some(function (id) { var el = document.getElementById(id); return el && String(el.value || '').trim(); })) return true;
   if (document.getElementById('pm-setup')) return true; // Pro set-up form, closed but filled in (js/pro-setup.js)
+  if (typeof CF !== 'undefined' && CF && (CF.busy || (CF.draft && (CF.draft.pic || CF.draft.text.trim())))) return true; // community post not sent yet (js/community-feed.js)
   if (typeof CP !== 'undefined' && CP && CP.busy) return true; // photo being sent (js/chat-photos.js)
   if (typeof CS !== 'undefined' && CS && CS.rows && CS.rows.length) return true; // message not sent yet (js/chat-send.js)
   if (typeof _iapBusy !== 'undefined' && _iapBusy) return true; // paying for the ID check (js/id-verification.js)
