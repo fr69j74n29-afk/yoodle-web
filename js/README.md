@@ -24,6 +24,7 @@ Since 25 Nov 2026 the app's main code lives here, one file per feature, instead 
 - `chat-store.js` (31 Dec 2026): chats kept on this device (IndexedDB) so they open at once: the text of all chats between members, and the photos of private chats, groups and teams. The server's answer always replaces it. Wiped at sign-out. Called through guarded `ks…` hooks.
 - `chat-earlier.js` (31 Dec 2026): chats open with the newest 20 messages, "Show earlier messages" adds 20 more. Used by `chat.js` and `new-chats.js`; loads before them.
 - `message-menu.js` (31 Dec 2026): press and hold a message for 👍 👎, Reply, Copy, Report; and the quote in a reply. Loads after `reactions.js`, which calls it after a chat is drawn; the chat files call it through guarded `mm…` hooks.
+- `community-feed.js` (2 Jan 2027): Community, the third view next to Map and List: posts with a photo and comments, jobs and helpers' skills in the member's own town. Behind the switch `community_feed`. Loads after `chat-photos.js` (shrinking, full screen); opened by the View button in `navigation.js`.
 - `chat-photos.js` (25 Dec 2026): photos in job, private, group and support chats, and reporting one photo (with `report-block.js`; admins: `admin.html` → REPORTS → Photos). Loads after `new-chats.js`; the chat files call it through guarded `cp…` hooks.
 
 ## Rules for changes

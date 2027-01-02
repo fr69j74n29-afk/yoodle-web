@@ -22,11 +22,13 @@ async function submitReport(){
   const btn=document.getElementById('report-submit');btn.disabled=true;btn.textContent='Sending…';
   const r=_report;
   const{error}=r.photoId?await sb.rpc('chat_photo_report',{p_photo:r.photoId,p_reason:reason,p_details:details}) // one photo (js/chat-photos.js)
+    :r.cf?await sb.rpc('community_report',{p_kind:r.cf.kind,p_id:r.cf.id,p_reason:reason,p_details:details}) // a community post or comment (js/community-feed.js)
     :await sb.from('reports').insert({reporter_id:myProfileId||me.id,reported_id:r.reportedId,reason,details,task_id:r.taskId,conversation_id:r.convId,...(r.chatId?{chat_id:r.chatId}:{})}); // chat_id: a new chat (js/new-chats.js)
   btn.disabled=false;btn.textContent='Send report';
   if(error)return toast('❌ '+error.message);
   closeReport();
   if(r.photoId&&window.cpReported)cpReported(r.photoId);
+  if(r.cf&&window.cfReported)cfReported(r.cf);
   if(alsoBlock){await doBlock(r.reportedId);}
   toast('✅ Thanks. We\'ll review this within 24 hours');
 }
@@ -65,6 +67,7 @@ async function doBlock(userId){
   const{error}=await sb.from('blocks').insert({blocker_id:pid,blocked_id:userId});
   if(error&&error.code!=='23505'){toast('❌ '+error.message);return false;}
   iBlockedIds.add(userId);hiddenUserIds.add(userId);
+  if(window.cfPeopleChanged)cfPeopleChanged();
   if(window.ksBlocked)ksBlocked(userId); // chats kept on this device (js/chat-store.js)
   // close anything showing this person and refresh lists
   if(activeChatDoerId===userId){closeOv('chat-modal');activeChatConvId=null;if(window.ncOnClose)ncOnClose();}
@@ -81,6 +84,7 @@ async function unblockUser(userId){
   if(error)return toast('❌ '+error.message);
   closeOv('op-modal');_opParentModal=null;
   await loadBlockedIds();
+  if(window.cfPeopleChanged)cfPeopleChanged();
   loadJobs();loadMessages();loadBlockedList();
   toast('Unblocked');
 }
