@@ -1303,6 +1303,10 @@ body::before {
     <div class="section-title lazy-h" onclick="toggleLazy('yoodi')">YOODI · NEW-HELPER PROFILE EMAILS <span class="lazy-hint" id="lazy-hint-yoodi">▸ TAP TO LOAD</span></div>
     <div id="lazy-yoodi" style="display:none"><div id="yoodi-stats" class="breakdown-card" style="padding:8px 20px;margin-bottom:28px"></div></div>
 
+    <!-- WHERE CHATS ARE OPENED (chat_open_counts, js/chat-source.js), 29 Dec 2026 -->
+    <div class="section-title lazy-h" onclick="toggleLazy('chatopen')">WHERE CHATS ARE OPENED · ACTIVITY OR MESSAGES <span class="lazy-hint" id="lazy-hint-chatopen">▸ TAP TO LOAD</span></div>
+    <div id="lazy-chatopen" style="display:none"><div id="chatopen-stats" class="breakdown-card" style="padding:8px 20px;margin-bottom:28px"></div></div>
+
     <!-- WHAT PEOPLE TAP (tap_events) -->
     <div class="section-title lazy-h" onclick="toggleLazy('tap')">WHAT PEOPLE TAP · LAST 30 DAYS <span class="lazy-hint" id="lazy-hint-tap">▸ TAP TO LOAD</span></div>
     <div id="lazy-tap" style="display:none"><div id="tap-stats" class="breakdown-card" style="padding:8px 20px;margin-bottom:28px"></div></div>
@@ -1494,7 +1498,7 @@ function refreshAll() {
 // ── TAP-TO-LOAD SECTIONS (15 Oct 2026) ──
 // Regions (+ admin-geo.js ≈300 KB, all profiles + all job locations), onboarding, shares, taps, agency, search
 // load only when their heading is tapped: not on every open of admin.html.
-const LAZY = { newchats: loadNewChats, blog: loadBlogQueue, blogtraffic: loadBlogTraffic, feedback: loadFeedback, regions: loadRegions, onboard: loadOnboardStats, landing: loadLandingStats, webhits: loadWebHitsStats, referrers: loadReferrerStats, share: loadShareStats, yoodi: loadYoodiStats, tap: loadTapStats, protap: loadProTapStats, agency: loadAgencyStats, search: loadSearchStats, sugg: loadServiceSuggestions,
+const LAZY = { newchats: loadNewChats, blog: loadBlogQueue, blogtraffic: loadBlogTraffic, feedback: loadFeedback, regions: loadRegions, onboard: loadOnboardStats, landing: loadLandingStats, webhits: loadWebHitsStats, referrers: loadReferrerStats, share: loadShareStats, yoodi: loadYoodiStats, chatopen: loadChatOpenStats, tap: loadTapStats, protap: loadProTapStats, agency: loadAgencyStats, search: loadSearchStats, sugg: loadServiceSuggestions,
   reports: loadReports, support: loadSupport, pros: loadPros, idv: loadIdvList, rtw: loadRtwCats, users: loadRecentUsers, activity: loadRecentActivity, amb: loadAmbassadors, susp: loadSuspended, shadow: loadShadowbanned, notify: nfCount };
 // After an admin action: reload a section only if it's open; a closed one reloads fresh the next time it's opened.
 function lazyReload(k) {
@@ -2786,6 +2790,27 @@ async function loadYoodiStats() {
     <tr><td>Didn't save</td><td class="num">${val(d?.contacts_14d_not_saved)}</td></tr>
   </tbody></table>
   <div style="padding:10px 0 6px;font-size:12px;color:var(--muted)">All time${since ? ' (first email ' + esc(since) + ')' : ''}. Only helpers who joined from 14 Nov 2026 12:00 PM get the email, once each, 9 AM–8 PM. "Opened" = opened the update page (no email tracking pixel). The 14-day comparison only includes emails sent more than 14 days ago, so it stays "-" at first.</div>`;
+}
+
+// ── WHERE CHATS ARE OPENED (admin-only RPC admin_chat_opens, 29 Dec 2026): daily totals, no member is saved ──
+async function loadChatOpenStats() {
+  const el = document.getElementById('chatopen-stats');
+  if (!el) return;
+  el.innerHTML = '<div style="text-align:center;padding:16px;color:var(--muted)"><div class="loader-ring" style="margin:0 auto"></div></div>';
+  const { data, error } = await sb.rpc('admin_chat_opens');
+  if (error) { el.innerHTML = `<div style="padding:6px 0;color:var(--muted);font-size:13px">Could not load: ${esc(error.message)}</div>`; return; }
+  const note = '<div style="padding:10px 0 6px;font-size:12px;color:var(--muted);line-height:1.5">How often job, private and group chats are opened, and from where. "Somewhere else" is the map, a job page, a profile or Contacts. Totals only: Yoodle doesn\'t save who opened a chat. Yoodi and support chats, and admin, test and demo accounts, are left out. The same chat opened again from the same place within 10 minutes counts once.</div>';
+  const rows = data || [], by = s => rows.find(r => r.src === s) || {}, n = (s, k) => Number(by(s)[k] || 0);
+  const places = [['activity', 'Activity tab'], ['messages', 'Messages tab'], ['link', 'Notification or link'], ['other', 'Somewhere else']];
+  const sum = k => places.reduce((a, p) => a + n(p[0], k), 0), all = sum('d30');
+  if (!all) { el.innerHTML = '<div style="padding:10px 0;color:var(--muted);font-size:13px">No chats counted in the last 30 days.</div>' + note; return; }
+  const cell = (s, k) => `<td>${n(s, k)}${sum(k) ? ` <span style="color:var(--muted);font-size:11.5px">${Math.round(n(s, k) / sum(k) * 100)}%</span>` : ''}</td>`;
+  const a = n('activity', 'd30'), m = n('messages', 'd30');
+  const lead = a === m ? 'Activity and Messages are used equally to open chats.' : `Chats are opened more from the ${a > m ? 'Activity' : 'Messages'} tab: ${Math.max(a, m)} times, and ${Math.min(a, m)} from ${a > m ? 'Messages' : 'Activity'}.`;
+  const first = rows.map(r => r.first_day).filter(Boolean).sort()[0];
+  const since = first ? ` Counting since ${new Date(first + 'T12:00:00').toLocaleDateString('en-CA', { month: 'short', day: 'numeric', year: 'numeric' })}.` : '';
+  el.innerHTML = `<div style="padding:6px 0 8px;font-size:14px;font-weight:700;color:var(--text)">${lead}<span style="font-weight:400;color:var(--muted)"> Last 30 days.${since}</span></div>
+    <table class="region-table"><thead><tr><th>Opened from</th><th>Today</th><th>7 days</th><th>30 days</th></tr></thead><tbody>${places.map(p => `<tr><td>${p[1]}</td>${cell(p[0], 'd1')}${cell(p[0], 'd7')}${cell(p[0], 'd30')}</tr>`).join('')}</tbody></table>` + note;
 }
 
 // ── WHAT PEOPLE TAP (admin-only RPC over tap_events) ──

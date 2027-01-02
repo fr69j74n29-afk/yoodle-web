@@ -289,7 +289,7 @@ async function yoodiSend(){
 // Helper / Pro intro → their profile, over the chat (openOtherProfile brings the chat back on close)
 function yoodiOpenProfile(id,pro){if(typeof openOtherProfile==='function')openOtherProfile(id,pro?'pro':undefined);}
 // Yoodi job search links (?task_id=): same path as email job links (js/messages.js): my chat on that job, else the job sheet if still open.
-function yoodiOpenJob(id){if(_ydReady()&&typeof openChatFromNotification==='function')openChatFromNotification(id);}
+function yoodiOpenJob(id){if(_ydReady()&&typeof openChatFromNotification==='function')openChatFromNotification(id,null,csView());}
 
 // ---------- drafts (?yoodi_draft=<id>) ----------
 (function(){ // read the link before sign-in (Google sign-in reloads the page), like ?edit= / ?helper=
