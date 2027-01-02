@@ -195,7 +195,7 @@ async function openJob(j,again){ // again: Try again was tapped, not a new visit
               // Contact limits (28 Nov 2026): already applied → main button opens the existing chat,
               // withdraw moves to the secondary (red) button, same way offers reuse it as Decline
               btn.textContent='Applied · 💬 Chat';btn.disabled=false;
-              btn.onclick=()=>{closeOv('modal');openChatFromNotification(j.id);};
+              btn.onclick=()=>{closeOv('modal');openChatFromNotification(j.id,null,csView());};
               unclaimBtn.innerHTML='Withdraw Interest';unclaimBtn.style.display='block';
               unclaimBtn.onclick=()=>tapConfirm(unclaimBtn,'Tap again to withdraw',()=>withdrawApplication(data.id));
             } else if(data&&data.status==='assigned'){

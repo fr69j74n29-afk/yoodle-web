@@ -18,6 +18,7 @@ Since 25 Nov 2026 the app's main code lives here, one file per feature, instead 
 - `share-card.js` (26 Dec 2026): sending a job, helper or Pro to a contact, group or team from the Share card, and the card in the chat.
 - `team-jobs.js` (25 Dec 2026): sharing a job from a job chat with a team, and Plan in a group's or team's chat. Uses the card in `group-jobs.js`; `chat.js` and `new-chats.js` call it through guarded `tj…` hooks.
 - `teams.js` (25 Dec 2026): teams, the public kind of group. Loads after `groups.js`; `new-chats.js`, `contacts.js`, `groups.js` and `helper-profile.js` call it through guarded `tm…` hooks.
+- `chat-source.js` (29 Dec 2026): counts whether chats are opened from Activity, Messages, a notification or elsewhere. Daily totals, no member. Called by `chat.js` and `new-chats.js`.
 - `chat-send.js` (28 Dec 2026): messages show at once. Queue for my messages (Sending…, Not sent), and received ones before the chat reloads. Used by `chat.js`, `new-chats.js` and `realtime.js`.
 - `chat-store.js` (31 Dec 2026): chats kept on this device (IndexedDB) so they open at once: the text of all chats between members, and the photos of private chats, groups and teams. The server's answer always replaces it. Wiped at sign-out. Called through guarded `ks…` hooks.
 - `chat-earlier.js` (31 Dec 2026): chats open with the newest 20 messages, "Show earlier messages" adds 20 more. Used by `chat.js` and `new-chats.js`; loads before them.
