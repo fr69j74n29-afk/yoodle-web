@@ -117,7 +117,7 @@ function _ncMenu(){
 }
 
 // fallback: the row to use if the chat isn't listed (opened from Contacts, js/contacts.js)
-async function ncOpen(id,fallback){
+async function ncOpen(id,fallback,from){ // from: js/chat-source.js
   const row=NC.rows.find(c=>c.chat_id===id)||fallback;
   if(!row||!sb||!me)return;
   _chatOpenSeq++; // js/chat.js: a slow answer for an earlier chat can be dropped
@@ -143,6 +143,7 @@ async function ncOpen(id,fallback){
   const inp=document.getElementById('chat-input');inp.value='';_chatDraft=null;inp.maxLength=NC_MAX;
   _ncMenu();
   openOv('chat-modal');
+  csLog(id,from);
   _ncSyncLive(); // also a chat that isn't in the list (deleted, or quiet for 21 days)
   _ncRead(id);
   await ncLoad();
@@ -262,7 +263,7 @@ async function ncOpenFromLink(id){
   if(!NC.on){chatLeft();return toast('This chat isn\'t available');}
   await ncRows();
   if(!cur())return;
-  if(NC.rows.some(c=>c.chat_id===id))return ncOpen(id);
+  if(NC.rows.some(c=>c.chat_id===id))return ncOpen(id,null,'link');
   // Not listed: the other person is under review (Yoodle Shield popup, as for job chats), blocked, or the chat has gone quiet
   const[{data:held,error:heldErr},{data:mem}]=await Promise.all([sb.rpc('my_suspended_contacts'),sb.from('chat_members').select('profile_id').eq('chat_id',id)]);
   if(!cur())return;
