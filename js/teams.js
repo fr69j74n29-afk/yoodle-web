@@ -72,6 +72,7 @@ function _tmSig(){return TM.rows.map(t=>t.chat_id+(t.missing?'-':'+')).sort().jo
 function _tmSet(rows){
   const was=_tmSig();
   TM.rows=Array.isArray(rows)?rows:[];TM.loaded=true;TM.at=Date.now();
+  if(window.ibTeams)ibTeams(TM.rows.map(t=>t.chat_id)); // for the next start without signal (js/inbox.js)
   tmProfile();
   if(window.grActive&&grActive())document.getElementById('chat-av').innerHTML=tmIs(ncChatId())?GR_ICON:GR_LOCK; // joined just now, or gone
   if(_tmView())tmRender();

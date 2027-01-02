@@ -81,8 +81,28 @@ test('just started, switch not known yet: private chats of the copy are in the l
     const yd = load(['core-config.js', 'core-state.js', 'core-ui.js', 'chat-store.js', 'inbox.js', 'new-chats.js'], { setup: (ctx) => { ctx.__s = s; ctx.__sw = sw; ctx.indexedDB = {}; } });
     s.disk = { id: 'inbox', owner: 'ME', at: 1e12, sig: 'x', jobs: [job('A')], chats: [chat('C', { has_unread: true })] }; s.asks = 0;
     yd["(()=>{Date.now=()=>1e12;me={id:'ME'};myProfileId='ME';sb={rpc:async()=>({data:{same:true},error:null})};_ksWipeDue=()=>false;ksTidy=()=>{};mySwitches=()=>__sw;_ncSyncLive=()=>{};ctRefresh=()=>{};ctBadge=ctReset=undefined;refreshUnreadCount=()=>{__s.asks++;};loadMessages=()=>{};_ksDo=async(n,m,run)=>{let r=null;run({get:()=>{r=__s.disk;},put(){},delete(){}});return r;};ncInit();})()"];
-    const first = await yd.ncRows(); assert.deepEqual([...first].map((c) => c.chat_id), ['C']); assert.equal(first[0].has_unread, true); assert.equal(yd['NC.miss'], true);
+    const first = await yd.ncRows(); assert.deepEqual([...first].map((c) => c.chat_id), ['C']); assert.equal(first[0].has_unread, true);
     s.answer(); await tick(); assert.equal(yd['NC.on'], on); assert.ok(s.asks > 0);
     assert.deepEqual([...await yd.ncRows()].map((c) => c.chat_id), on ? ['C'] : []); assert.equal(yd['NC.miss'], false);
   }
+});
+// Found by Roman on his phone, 2 Jan 2027: airplane mode, app reopened, only job chats in the list
+function offline() {
+  const s = { off: true, switches: 0, disk: { id: 'inbox', owner: 'ME', at: 1e12, sig: 'x', jobs: [job('A')], chats: [chat('C'), chat('G', { kind: 'group' }), chat('T', { kind: 'group' })], teams: ['T'] } };
+  s.yd = load(['core-config.js', 'core-state.js', 'core-ui.js', 'chat-store.js', 'inbox.js', 'new-chats.js', 'groups.js', 'teams.js'], { setup: (ctx) => { ctx.__s = s; ctx.indexedDB = {}; } });
+  s.yd["(()=>{Date.now=()=>1e12;me={id:'ME'};myProfileId='ME';const no=()=>({data:null,error:{message:'Failed to fetch'}});sb={rpc:async()=>__s.off?no():{data:{same:true},error:null}};_ksWipeDue=()=>false;ksTidy=()=>{__s.tidy=(__s.tidy||0)+1;};mySwitches=async()=>{__s.switches++;return __s.off?no():{data:{new_chats:true},error:null};};_ncSyncLive=()=>{};ctRefresh=()=>{};ctBadge=ctReset=undefined;refreshUnreadCount=loadMessages=()=>{};_ksDo=async(n,m,run)=>{let r=null;run({get:()=>{r=__s.disk;},put(){},delete(){}});return r;};})()"];
+  s.ids = async () => [...await s.yd.ncRows()].map((c) => c.chat_id).join();
+  return s;
+}
+test('no signal, and the start-up checks are still waiting: the kept list has private chats, groups and teams', async () => {
+  const s = offline(); await s.yd.ibReady(); // Messages tapped before ncInit()
+  assert.equal([...s.yd['tabCache.messages.kept.nc']].map((c) => c.chat_id).join(), 'C,G,T');
+  assert.equal(s.yd["_grIsTeam('T')"], true); assert.equal(s.yd["_grIsTeam('G')"], false);
+  s.yd["NC.chat={chat_id:'C',kind:'direct'}"]; s.yd.ncInit(); await tick(); assert.equal(s.yd['NC.chat.chat_id'], 'C'); // a chat opened meanwhile stays open
+  assert.equal(await s.ids(), 'C,G,T');
+});
+test('the switch couldn\'t be asked without signal: asked again with the next check, and private chats are back without a restart', async () => {
+  const s = offline(); s.yd.ncInit(); await tick(); assert.equal(s.yd['NC.on'], false); assert.equal(s.switches, 1);
+  assert.equal(await s.ids(), 'C,G,T'); await tick(); assert.equal(s.switches, 2);
+  s.off = false; await s.ids(); await tick(); assert.equal(s.yd['NC.on'], true); const n = s.switches; await s.ids(); await tick(); assert.equal(s.switches, n); assert.equal(s.tidy, 1);
 });

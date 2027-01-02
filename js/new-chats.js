@@ -16,7 +16,7 @@
 // Classic script, same global scope as the other js/ files (js/README.md). Others call it through guarded hooks
 // (if(window.ncX)…): if this file fails to load, the app works as before.
 
-var NC={on:false,wait:false,ready:null,owner:null,rows:[],chat:null,live:{}};
+var NC={on:false,off:false,again:false,ready:null,owner:null,rows:[],chat:null,live:{}};
 var NC_MAX=4000;        // characters, same limit as chat_send()
 var NC_LIVE_MAX=20;     // newest chats that get a live channel
 
@@ -27,25 +27,27 @@ function _ncPid(){return me?(myProfileId||me.id):null;}
 function ncInit(){
   if(!sb||!me)return;
   const pid=_ncPid();
-  if(NC.owner!==pid)ncReset();
-  NC.owner=pid;NC.wait=!NC.on;
+  if(NC.owner&&NC.owner!==pid)ncReset(); // none yet: a chat may be open already, from the list kept on this device
+  const first=NC.owner!==pid;
+  NC.owner=pid;NC.again=false;
   NC.ready=mySwitches().then(({data,error})=>{
     if(NC.owner!==pid)return; // signed out or switched account meanwhile
-    NC.on=!error&&data?.new_chats===true;NC.wait=false;
+    if(error){NC.again=!NC.on;return;} // no signal: neither on nor off. The list stays, and the next check asks again (ncRows)
+    NC.on=data?.new_chats===true;NC.off=!NC.on;
     if(window.ctBadge)ctBadge(); // address-book icon (js/contacts.js)
-    if(!NC.on){if(!error&&NC.rows.length){NC.rows=[];refreshUnreadCount();}return;} // switched off: away with the ones kept on this device. No answer (no signal): they stay on screen until the next check that gets through
+    if(!NC.on){if(NC.rows.length){NC.rows=[];refreshUnreadCount();}return;} // switched off: away with the ones kept on this device
     if(window.ctRefresh)ctRefresh();
     if(window.tmInit)tmInit(data); // teams, if switched on for this member (js/teams.js)
     tabDirty('messages');refreshUnreadCount(); // the list may have loaded before the answer came
     if(document.getElementById('app-messages')?.classList.contains('active'))loadMessages();
-  },()=>{});
-  if(window.ksTidy)ksTidy(); // chats kept on this device, also with the new chats off (js/chat-store.js)
+  },()=>{NC.again=!NC.on;});
+  if(first&&window.ksTidy)ksTidy(); // chats kept on this device, also with the new chats off (js/chat-store.js)
 }
 // Signed out (js/session.js closeAllMemberOverlays): forget everything of this account
 function ncReset(){
   ncOnClose();
   Object.keys(NC.live).forEach(_ncStopLive);
-  NC.on=false;NC.wait=false;NC.ready=null;NC.owner=null;NC.rows=[];
+  NC.on=false;NC.off=false;NC.again=false;NC.ready=null;NC.owner=null;NC.rows=[];
   if(window.ctReset)ctReset(); // js/contacts.js
   if(window.grReset)grReset(); // js/groups.js
   if(window.tmReset)tmReset(); // js/teams.js
@@ -54,14 +56,13 @@ function ncReset(){
 // ---------- list and unread dot ----------
 // My new chats, newest first; [] while switched off. If the call fails, the last list is kept.
 async function ncRows(){
-  if(NC.wait&&!NC.rows.length&&window.ibReady){const who=NC.owner;await ibReady();if(NC.owner!==who)return[];} // just started: the copy on this device first
-  if(NC.wait&&NC.rows.length){NC.miss=true;return NC.rows;} // on or off isn't known yet: the ones kept on this device (js/inbox.js)
-  if(!NC.on||!sb||!me){NC.miss=false;return[];}
+  if(NC.again)ncInit();
+  if(NC.off||!sb||!me){NC.miss=false;return[];} // not known yet (just started, no signal): asked all the same, the database gives none while they're off
   const pid=_ncPid();
   if(window.grLoad)grLoad(); // invitations to groups (js/groups.js), drawn on their own
   if(window._tmOn&&_tmOn())tmStale(); // live or not (js/teams.js)
   const{data,error}=await ibChats();
-  if(NC.owner!==pid)return[];
+  if(pid!==_ncPid()||NC.off)return[];
   NC.miss=!!error; // js/realtime.js: these rows may be old
   if(error){console.warn('new chats',error.message);return NC.rows;}
   NC.rows=_ncMine(data);
@@ -88,7 +89,7 @@ function ncRowHtml(c){
           <span class="conv-name">${esc(name)}${g?'':idvChip(c.other_id,true)}${un?'<span style="display:inline-block;margin-left:6px;padding:2px 7px;border-radius:100px;background:var(--pink);color:#fff;font-size:10.5px;font-weight:800;letter-spacing:.5px;vertical-align:middle;flex-shrink:0">NEW</span>':''}</span>
           <span class="conv-time" style="${un?'color:var(--pink);font-weight:800':''}">${c.last_at?timeAgo(c.last_at):''}</span>
         </div>
-        <div class="conv-title">${g?(_grIsTeam(c.chat_id)?'Team, ':'Group, ')+(c.members===1?'1 person':c.members+' people')+(_grIsTeam(c.chat_id)?tmLive(_tmRow(c.chat_id).missing):''):'Contact'}</div>
+        <div class="conv-title">${g?(_grIsTeam(c.chat_id)?'Team, ':'Group, ')+(c.members===1?'1 person':c.members+' people')+(_grIsTeam(c.chat_id)?tmLive((_tmRow(c.chat_id)||{missing:undefined}).missing):''):'Contact'}</div>
         <div class="conv-preview" style="${un?'color:var(--text);font-weight:800':'color:#666'}">${esc(preview.slice(0,60))}</div>
       </div>
     </div>`;
@@ -139,7 +140,7 @@ async function ncOpen(id,fallback,from){ // from: js/chat-source.js
   const modal=document.getElementById('chat-modal');modal.classList.remove('team-chat','chat-opening');modal.classList.add('nc-chat');modal.classList.toggle('gr-chat',g);
   document.getElementById('chat-title').textContent=name;
   document.getElementById('chat-av').textContent=name[0].toUpperCase();
-  if(g){document.getElementById('chat-av').innerHTML=_grIsTeam(row.chat_id)?GR_ICON:GR_LOCK;document.getElementById('chat-other').textContent=window.tmIs&&tmIs(id)?'Team':'Group';grMenu();}
+  if(g){document.getElementById('chat-av').innerHTML=_grIsTeam(row.chat_id)?GR_ICON:GR_LOCK;document.getElementById('chat-other').textContent=_grIsTeam(id)?'Team':'Group';grMenu();}
   else document.getElementById('chat-other').innerHTML=`Contact${idvChip(row.other_id,true)}<span style="font-size:11.5px;opacity:.5;margin-left:4px">›</span>`;
   const acts=document.getElementById('chat-actions');acts.innerHTML='';acts.style.display='none';
   document.getElementById('chat-input-bar').style.display='flex';
@@ -283,7 +284,7 @@ async function ncOpenFromLink(id){
 function _ncStopLive(id){const ch=NC.live[id];delete NC.live[id];if(ch&&sb)sb.removeChannel(ch);}
 // One private channel for each of the newest chats. The library signs them in and rejoins them after a lost connection.
 function _ncSyncLive(){
-  const want=NC.rows.slice(0,NC_LIVE_MAX).map(c=>c.chat_id);
+  const want=!NC.on?[]:NC.rows.slice(0,NC_LIVE_MAX).map(c=>c.chat_id);
   if(NC.on&&NC.chat&&!want.includes(NC.chat.chat_id))want.push(NC.chat.chat_id);
   Object.keys(NC.live).forEach(id=>{if(!want.includes(id))_ncStopLive(id);});
   want.forEach(id=>{

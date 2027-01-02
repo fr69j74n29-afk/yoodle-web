@@ -44,7 +44,7 @@ function grActive(){return !!(window.ncActive&&ncActive()&&NC.chat.kind==='group
 // The group the people sheet is about: opened from Contacts (GR.set, no chat behind it), or the chat on screen
 function _grCur(){return GR.set||(grActive()?ncChatId():null);}
 function grIcon(size,team){return `<span class="gr-ic" style="width:${size};height:${size}">${team?GR_ICON:GR_LOCK}</span>`;}
-function _grIsTeam(id){return !!(window.tmIs&&tmIs(id));}
+function _grIsTeam(id){return !!(window.tmIs&&tmIs(id))||!!(window.IB&&window.TM&&!TM.loaded&&IB.teams.includes(id));} // not loaded: as kept on this device (js/inbox.js)
 function _grCount(n){return n===1?'1 person':n+' people';}
 function _grList(a){a=a.map(x=>esc(x));return a.length<2?a[0]||'':a.length<4?a.slice(0,-1).join(', ')+' and '+a[a.length-1]:a.slice(0,2).join(', ')+' and '+(a.length-2)+' others';}
 
@@ -170,7 +170,7 @@ async function grSet(id,info,msgs){
   if(info===null){grGone();return false;}
   if(info){GR.info=info;info.people.forEach(p=>{GR.names[p.id]=p.name;});}
   GR.wrote=[...new Set(msgs.filter(m=>m.kind!=='system'&&m.sender_id).map(m=>m.sender_id))];
-  if(info&&info.team&&_grIsTeam(id)&&!_tmRow(id).missing!==!info.team.missing)tmLoad(); // went live, or not anymore: the lists say so too
+  if(info&&info.team&&_tmRow(id)&&_grIsTeam(id)&&!_tmRow(id).missing!==!info.team.missing)tmLoad(); // went live, or not anymore: the lists say so too
   if(info){grHeader();if(_grPeopleOpen())grPeople();}
   const quoted=window.MM?msgs.map(m=>MM.msgs[m.reply_to]?.sender_id).filter(Boolean):[]; // also who wrote the message that a reply answers (js/message-menu.js)
   const miss=[...new Set([...GR.wrote,...quoted])].filter(x=>!GR.names[x]);
@@ -232,7 +232,7 @@ async function grManage(id){
 function _grSetInfo(id,info){
   if(info===null){const team=_grIsTeam(id);closeOv('ct-sheet');grDrop(id);toast(team?'This team is no longer available':'You\'re no longer in this group');return false;}
   GR.info=info;
-  if(info.team&&_grIsTeam(id)&&!_tmRow(id).missing!==!info.team.missing)tmLoad(); // went live, or not anymore
+  if(info.team&&_tmRow(id)&&_grIsTeam(id)&&!_tmRow(id).missing!==!info.team.missing)tmLoad(); // went live, or not anymore
   return true;
 }
 // Read the group again after a change: with its chat, or alone when opened from Contacts
