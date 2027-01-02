@@ -35,7 +35,7 @@ async function renderRtwBlock(prof){
   const el=document.getElementById('rtw-block');if(!el)return;
   if(!prof?.visible_on_map){el.style.display='none';return;}
   let st=null;
-  try{const{data,error}=await sb.rpc('get_my_ready_to_work');if(!error)st=data;}catch(e){}
+  try{const{data,error}=await sb.rpc('get_my_ready_to_work');if(!error)st=data;else profStale();}catch(e){profStale();} // failed: asked again at the next tap on Profile
   // server decides: no qualifying skill (not_labour) → no card
   if(!st||!st.enabled||st.eligible==='not_labour'){el.style.display='none';return;}
   _rtwStatus=st;

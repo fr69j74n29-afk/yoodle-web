@@ -43,6 +43,7 @@ async function openOtherProfile(userId, mode){ // mode 'pro' = Pro card only (pr
   ]);
   if(!kept)_opKeep(userId,owner,at,res);
   if(seq!==_opSeq)return; // another profile was opened meanwhile
+  content.scrollTop=0; // a kept profile is drawn before the spinner is ever painted, so it would open where the last one was scrolled to
   const [profRes,lastActiveRes,proRes]=res;
 
   const prof=profRes.data;
@@ -113,8 +114,9 @@ async function openOtherProfile(userId, mode){ // mode 'pro' = Pro card only (pr
     content.innerHTML=`${hero}
       ${text||cats.length||!helper?`<div>${text?'<div class="op-bio-text op-text"></div>':helper?'':'<div class="op-bio-empty">No bio yet.</div>'}
         ${cats.length?`<div class="op-sk">${cats.map((c,i)=>`<span${i>2&&cats.length>4?' class="x"':''}>${esc(c)}</span>`).join('')}${cats.length>4?`<button type="button" aria-label="Show all skills" onclick="this.parentNode.classList.add('all')">+${cats.length-3}</button>`:''}</div>`:''}</div>`:''}
-      <div>${helper&&window.hsvcProfileSlot?hsvcProfileSlot(userId,!!kept):''}${window.tmProfileSlot?tmProfileSlot(userId):''}${_proLive?opRow(OP_IC.pro,'Yoodle Pro',[(_pro.trades||[]).map(k=>proTrade(k).label).join(', '),_pro.licence_verified_at?'licence verified':''].filter(Boolean).join(', '),'',null,`opProOf('${userId}')`):''}${end}</div>
+      <div>${helper&&window.hsvcProfileSlot?hsvcProfileSlot(userId,!!res.full):''}${window.tmProfileSlot?tmProfileSlot(userId):''}${_proLive?opRow(OP_IC.pro,'Yoodle Pro',[(_pro.trades||[]).map(k=>proTrade(k).label).join(', '),_pro.licence_verified_at?'licence verified':''].filter(Boolean).join(', '),'',null,`opProOf('${userId}')`):''}${end}</div>
       ${helper&&!mine?`<div class="op-foot"><button type="button" class="op-foot-btn op-contact-btn" onclick="openContactModal('${userId}','${escJs(prof.name||'Helper')}')">Contact ${esc(prof.name||'Helper')}</button></div>`:''}<!-- always in view, however long the profile is (Roman, 25 Dec 2026) -->`;
+    res.full=true; // its prices were asked too: not so when only the Pro card was opened
     const el=content.querySelector('.op-text');if(el){el.textContent=text;clipText(el,3);}
   }
   // Contact limits (28 Nov 2026): "Contacted · Chat" when I already have an open request with this person (js/contact.js)
