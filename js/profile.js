@@ -11,7 +11,8 @@ async function loadProfile(){
 if(!sb)return;
 const load=++profTab.load,seq=++profTab.seq,at=Date.now(),owner=_tabOwner();profTab.at=0; // for the next tap on the tab: profFresh() (js/core-state.js)
 const{data:prof}=await myProfile('rating,task_count,name,visible_on_map,last_lat,last_lng,helper_address,avatar_color,helper_categories,helper_expires_at,helper_bio,helper_rate,helper_rate_type'); // js/core-state.js
-if(load!==profTab.load||owner!==_tabOwner())return; // a newer load draws, or another account is here
+if(load<profTab.drawn||owner!==_tabOwner())return; // a newer load has drawn already, or another account is here
+if(prof)profTab.drawn=load;
 const name=prof?.name||authName;
 document.getElementById('pnm').textContent=name;
 document.getElementById('p-name').value=name;

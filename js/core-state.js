@@ -41,7 +41,7 @@ function tabError(k,el,html){if(el._tabHtml==null)el.innerHTML=html;}
 // tap: nav('profile') from anywhere else always loads. profStale(): my profile changed without that (js/helper-profile.js,
 // js/profile.js, js/ready-to-work.js), or a card on it couldn't load or shows an unfinished ID check (js/id-verification.js).
 const PROF_FRESH_MS=300000;
-const profTab={at:0,owner:null,seq:0,load:0}; // load: the newest loadProfile(), the only one that may draw
+const profTab={at:0,owner:null,seq:0,load:0,drawn:0}; // load: counts loadProfile() calls; drawn: the newest one that drew my profile
 function profStale(){profTab.at=0;profTab.seq++;} // seq: a load already on its way doesn't count as new
 function profFresh(){return !!profTab.at&&profTab.owner===_tabOwner()&&Date.now()-profTab.at<PROF_FRESH_MS&&(!_idvRow||_idvRow.status==='verified');}
 function tabClearAll(){ // seq: a load still on its way is dropped, or it would be drawn for the next account

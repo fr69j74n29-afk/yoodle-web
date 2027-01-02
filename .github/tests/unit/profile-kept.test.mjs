@@ -86,6 +86,13 @@ test('an older, slower load of my profile never draws over a newer one', async (
   s.yd["nav('profile')"]; const slow = s.p; await new Promise((r) => setImmediate(r)); s.gates = {}; s.yd["nav('profile')"]; await s.p; assert.equal(s.blocks, 1);
   free(); await slow; assert.equal(s.blocks, 1); await s.tab(); assert.equal(s.loads, 2);
 });
+test('several taps on a slow connection: the first answer is drawn, without waiting for the last; not for another account', async () => {
+  const s = setup(), free = [], loads = [];
+  for (let i = 0; i < 3; i++) { s.gates.ME = new Promise((r) => free.push(r)); s.yd["nav('profile')"]; loads.push(s.p); await new Promise((r) => setImmediate(r)); }
+  free[0](); await loads[0]; assert.equal(s.blocks, 1);
+  free[1](); await loads[1]; assert.equal(s.blocks, 2);
+  s.yd["myProfileId='ME2'"]; free[2](); await loads[2]; assert.equal(s.blocks, 2);
+});
 // The real cards (js/id-verification.js, js/ready-to-work.js): do they say the next tap must load?
 async function card(file, call, answer) {
   const yd = load(['core-config.js', 'core-state.js', 'core-ui.js', file], { setup: (ctx) => { ctx.__a = answer; } });
