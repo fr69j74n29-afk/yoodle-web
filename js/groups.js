@@ -99,7 +99,7 @@ async function grOpenFromLink(id){
   const cur=chatOpening(); // js/chat.js: the chat screen with a spinner
   await NC.ready;
   if(!cur())return; // closed, or another chat was opened meanwhile
-  if(!NC.on){chatLeft();return toast('This chat isn\'t available');}
+  if(NC.off){chatLeft();return toast('This chat isn\'t available');}
   const[,inv]=await Promise.all([ncRows(),grLoad()]);
   if(!cur())return;
   if(NC.rows.some(c=>c.chat_id===id))return ncOpen(id,null,'link');
@@ -125,7 +125,8 @@ function grNew(){ // js/people-picker.js: who, then the name
   ppStart('group',rows,GR_MAX-1);
 }
 async function _grCall(fn,args,btn){
-  if(GR.busy||!_grOn())return null;
+  if(GR.busy)return null;
+  if(!_grOn()){toast('Check your connection and try again');return null;} // opened from the list kept on this device, without signal
   GR.busy=true;if(btn)btn.disabled=true;
   let r;try{r=await sb.rpc(fn,args);}catch(e){r={error:e};}
   GR.busy=false;if(btn)btn.disabled=false;

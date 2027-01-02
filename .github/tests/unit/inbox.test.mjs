@@ -106,3 +106,24 @@ test('the switch couldn\'t be asked without signal: asked again with the next ch
   assert.equal(await s.ids(), 'C,G,T'); await tick(); assert.equal(s.switches, 2);
   s.off = false; await s.ids(); await tick(); assert.equal(s.yd['NC.on'], true); const n = s.switches; await s.ids(); await tick(); assert.equal(s.switches, n); assert.equal(s.tidy, 1);
 });
+test('signal back: photos in chats are asked about again too; at a normal start they are not asked twice', async () => {
+  const s = offline(); s.yd['(()=>{globalThis.cpInit=()=>{__s.photos=(__s.photos||0)+1;};})()']; s.yd.ncInit(); await tick(); await s.ids(); await tick(); assert.equal(s.photos, undefined);
+  s.off = false; await s.ids(); await tick(); assert.equal(s.photos, 1);
+  const n = offline(); n.off = false; n.yd['(()=>{globalThis.cpInit=()=>{__s.photos=1;};})()']; n.yd.ncInit(); await tick(); assert.equal(n.yd['NC.on'], true); assert.equal(n.photos, undefined);
+});
+test('a tapped notification without signal: the chat opens from the kept list; switched off by an admin: not available', async () => {
+  const id = '00000000-0000-4000-8000-000000000001';
+  for (const off of [false, true]) {
+    const s = offline(); s.disk.chats = [chat(id)]; s.yd["(()=>{nav=chatLeft=()=>{};chatOpening=()=>()=>true;toast=t=>{__s.toast=t;};ncOpen=i=>{__s.opened=i;};})()"];
+    s.yd.ncInit(); await tick(); if (off) s.yd['NC.off=true']; await s.yd.ncOpenFromLink(id); await tick();
+    assert.equal(s.opened, off ? undefined : id); assert.equal(!!s.toast, off);
+  }
+});
+test('teams switched off: groups are no longer called teams', async () => {
+  const s = offline(); await s.yd.ibReady(); assert.equal(s.yd["_grIsTeam('T')"], true); s.yd['tmInit({teams:false})']; assert.equal(s.yd["_grIsTeam('T')"], false);
+});
+test('which features are on: a failure is not remembered, an answer is', async () => {
+  const s = { n: 0, off: true }; const yd = load(['core-config.js', 'core-state.js', 'core-ui.js', 'session.js'], { setup: (ctx) => { ctx.__s = s; ctx.setTimeout = (f) => { f(); }; } });
+  yd["(()=>{me={id:'ME'};myProfileId='ME';sb={rpc:async()=>{__s.n++;return __s.off?{data:null,error:{message:'x'}}:{data:{new_chats:true},error:null};}};})()"];
+  assert.ok((await yd.mySwitches()).error); assert.equal(s.n, 2); s.off = false; assert.equal((await yd.mySwitches()).data.new_chats, true); await yd.mySwitches(); assert.equal(s.n, 3);
+});

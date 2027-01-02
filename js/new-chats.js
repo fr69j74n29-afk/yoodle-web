@@ -28,7 +28,7 @@ function ncInit(){
   if(!sb||!me)return;
   const pid=_ncPid();
   if(NC.owner&&NC.owner!==pid)ncReset(); // none yet: a chat may be open already, from the list kept on this device
-  const first=NC.owner!==pid;
+  const first=NC.owner!==pid,retry=NC.again;
   NC.owner=pid;NC.again=false;
   NC.ready=mySwitches().then(({data,error})=>{
     if(NC.owner!==pid)return; // signed out or switched account meanwhile
@@ -36,6 +36,7 @@ function ncInit(){
     NC.on=data?.new_chats===true;NC.off=!NC.on;
     if(window.ctBadge)ctBadge(); // address-book icon (js/contacts.js)
     if(!NC.on){if(NC.rows.length){NC.rows=[];refreshUnreadCount();}return;} // switched off: away with the ones kept on this device
+    if(retry&&window.cpInit)cpInit(); // photos were asked about without signal too (js/chat-photos.js)
     if(window.ctRefresh)ctRefresh();
     if(window.tmInit)tmInit(data); // teams, if switched on for this member (js/teams.js)
     tabDirty('messages');refreshUnreadCount(); // the list may have loaded before the answer came
@@ -264,7 +265,7 @@ async function ncOpenFromLink(id){
   const cur=chatOpening(); // js/chat.js: the chat screen with a spinner
   await NC.ready;
   if(!cur())return; // closed, or another chat was opened meanwhile
-  if(!NC.on){chatLeft();return toast('This chat isn\'t available');}
+  if(NC.off){chatLeft();return toast('This chat isn\'t available');} // not known yet (no signal): the kept list may have it
   await ncRows();
   if(!cur())return;
   if(NC.rows.some(c=>c.chat_id===id))return ncOpen(id,null,'link');
