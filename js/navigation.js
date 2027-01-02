@@ -62,6 +62,7 @@ function nav(view) {
     if(gpsLat&&gpsLng)updateGpsDot();
     updateCircleOverlay();updateRadiusCounts();updateNotifNudge();
   },100);}
+  if(view==='myjobs'&&window.cfShow)cfShow(); // the Community tab (js/community-feed.js)
   if(view==='myjobs'){if(!tabFresh('myjobs'))loadMyJobs();} // list and rating prompts: reload unless loaded in the last minute (js/core-state.js)
   if(view==='post'){updateForkHelperCard();updateForkIdvCard();}
   if(view==='postjob')resetPost();

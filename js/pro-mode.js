@@ -67,6 +67,7 @@ function pmApply(on,noLoad){
   c.at=0;c.owner=null;c.seq=(c.seq||0)+1;
   if(g){g._tabHtml=null;g.innerHTML='';}
   if(on)browseMode='map';else pmmLeave(); // no list in Pro mode
+  if(window.cfShow)cfShow(); // no community feed in Pro mode (js/community-feed.js)
   if(PM.pro&&on)pmmEnter();
   if(!noLoad&&me)loadJobs(); // the other mode's pins
   if(!noLoad&&me&&document.getElementById('app-myjobs')?.classList.contains('active'))loadMyJobs();

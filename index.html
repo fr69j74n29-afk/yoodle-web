@@ -43,7 +43,7 @@
      where all supabase / maplibregl use starts. Don't use either at the top level of the inline script. -->
 <!-- App only, first in the defer order: it tells the updater "this version started" (10 s limit), so it must not wait for the
      libraries below on a slow connection. It uses neither of them at load. -->
-<script src="js/native-app.js?v=20270102b" defer></script>
+<script src="js/native-app.js?v=20270102d" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0" defer></script>
 <!-- MapLibre CSS loads without blocking the first paint (preload → stylesheet; its 2nd load = applied). #map stays hidden until it
      has applied (html.ml-css), so pins/controls never show unstyled. 3 s fallback in the DOMContentLoaded handler. -->
@@ -1285,8 +1285,12 @@ body.theme-sage-dark .safety-tip{--tip-bg:#2A2110;--tip-bd:#5A4520;--tip-tx:#F0C
   <div class="app-view" id="app-myjobs">
     <div class="myjobs-inner">
       <div class="section-h" style="margin-bottom:4px">Activity</div>
+      <div id="cf-tabs"></div><!-- My jobs | Community, for members with the feed (js/community-feed.js) -->
+      <div id="cf-body" hidden></div>
+      <div id="mj-part">
       <div id="sv-list"></div><!-- Saved (js/saved.js) -->
       <div class="jobs-grid" id="my-grid"><div class="loading"><div class="spinner"></div></div></div>
+      </div>
     </div>
   </div>
 
@@ -1312,6 +1316,8 @@ body.theme-sage-dark .safety-tip{--tip-bg:#2A2110;--tip-bd:#5A4520;--tip-tx:#F0C
       <!-- Pro mode (js/pro-mode.js): toggle for every member (set-up form: js/pro-setup.js); the card shows in Pro mode -->
       <div id="pm-switch"></div>
       <div id="pm-card"></div>
+      <!-- My posts in the community feed (js/community-feed.js) -->
+      <div id="cf-mine"></div>
       <!-- Helper status block (populated by loadProfile) -->
       <div id="helper-status-block" style="margin-bottom:12px"></div>
       <!-- Ready to work card (helpers with a Ready-to-work skill: list kept in SQL table ready_to_work_categories; populated by renderRtwBlock) -->
@@ -1993,16 +1999,16 @@ body.theme-sage-dark .safety-tip{--tip-bg:#2A2110;--tip-bd:#5A4520;--tip-tx:#F0C
 <script src="js/list-view.js?v=20261230r"></script>
 <script src="js/account-checks.js?v=20261229p"></script>
 <script src="js/home-base.js?v=20261212a"></script>
-<script src="js/report-block.js?v=20270102b"></script>
+<script src="js/report-block.js?v=20270102d"></script>
 <script src="js/other-profile.js?v=20261227a"></script>
-<script src="js/navigation.js?v=20270102b"></script>
+<script src="js/navigation.js?v=20270102d"></script>
 <script src="js/landing.js?v=20261212b"></script>
 <script src="js/guest-map.js?v=20261227e"></script>
 <script src="js/auth.js?v=20261224b"></script>
 <script src="js/settings.js?v=20261231z"></script>
 <script src="js/tutor-link.js?v=20261125a"></script>
 <script src="js/notifications.js?v=20261223v"></script>
-<script src="js/session.js?v=20270102b"></script>
+<script src="js/session.js?v=20270102d"></script>
 <script src="js/push-web.js?v=20261231zp"></script>
 <script src="js/realtime.js?v=20261231c"></script>
 <script src="js/job-detail.js?v=20270101a"></script>
@@ -2022,6 +2028,7 @@ body.theme-sage-dark .safety-tip{--tip-bg:#2A2110;--tip-bd:#5A4520;--tip-tx:#F0C
 <script src="js/connect.js?v=20261231zp"></script>
 <script src="js/plans.js?v=20261226h"></script>
 <script src="js/chat-photos.js?v=20261231zb"></script>
+<script src="js/community-feed.js?v=20270102d"></script>
 <script src="js/people-picker.js?v=20261226t"></script>
 <script src="js/groups.js?v=20270101a"></script>
 <script src="js/teams.js?v=20261231s"></script>
@@ -2039,7 +2046,7 @@ body.theme-sage-dark .safety-tip{--tip-bg:#2A2110;--tip-bd:#5A4520;--tip-tx:#F0C
 <script src="js/push-prompts.js?v=20261231zp"></script>
 <script src="js/push-ask.js?v=20261231zr"></script>
 <script src="js/referrals.js?v=20261201d"></script>
-<script src="js/pro-mode.js?v=20261230r"></script>
+<script src="js/pro-mode.js?v=20270102d"></script>
 <script src="js/pro-map.js?v=20261229p"></script>
 <script src="js/pro-hire.js?v=20261231zp"></script>
 <script src="js/pro-setup.js?v=20261229r"></script>
