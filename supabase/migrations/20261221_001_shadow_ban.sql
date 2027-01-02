@@ -8,7 +8,8 @@
 -- Lifting the ban deletes the messages they sent while banned (Rhea: "drop them"). Earlier messages show again.
 -- Not covered here: Halo's copy (role yoodle_sweep bypasses RLS) still includes them, so Yoodi may still suggest
 -- their helper profile or jobs until yoodle-halo filters shadow_banned_users too; tutor.yoodle.ca tables.
--- Functions below are the live definitions of 21 Dec 2026 with only the shadow-ban lines added.
+-- Functions below are the live definitions of 21 Dec 2026 with only the shadow-ban lines added
+-- (notify_new_message: brought up to date with live on 1 Jan 2027).
 
 -- 1. The list (admins only, through the RPCs at the end; RLS on, no policies, like suspended_users)
 create table if not exists public.shadow_banned_users (
@@ -221,7 +222,9 @@ begin
   if v_app_status in ('withdrawn', 'rejected') then return NEW; end if;
 
   select name into v_sender_name from profiles where id = NEW.sender_id;
-  select title into v_task_title from tasks where id = NEW.task_id;
+  select case when type = 'help_offer' and doer_id = NEW.receiver_id and title ~ '^(Help|Job) request to .'
+              then split_part(title, ' ', 1) || ' request from ' || coalesce(v_sender_name, 'a neighbour') else title end
+    into v_task_title from tasks where id = NEW.task_id;  -- the one who gets the request reads "from" (26 Dec 2026)
 
   perform net.http_post(
     url := 'https://api.onesignal.com/notifications?c=push',
@@ -462,58 +465,10 @@ begin
 end
 $function$;
 
--- notify_new_job: no "new job near you" push for their jobs
-CREATE OR REPLACE FUNCTION public.notify_new_job()
- RETURNS trigger
- LANGUAGE plpgsql
- SECURITY DEFINER
- SET search_path TO 'public'
-AS $function$
-declare
-  helper record;
-  player_ids jsonb := '[]'::jsonb;
-  dist_km float;
-begin
-  if public._is_shadow_banned(NEW.poster_id) then return NEW; end if;  -- shadow ban (21 Dec 2026)
-  if NEW.status != 'open' or coalesce(NEW.type,'') in ('agency_job','community_job') or NEW.lat is null or NEW.lng is null then
-    return NEW;
-  end if;
-  for helper in
-    select id, onesignal_id, last_lat, last_lng
-    from profiles
-    where visible_on_map = true
-      and is_tester = public.is_tester(NEW.poster_id)
-      and id != NEW.poster_id
-      and last_lat is not null
-      and last_lng is not null
-  loop
-    dist_km := 6371 * 2 * asin(sqrt(
-      power(sin((radians(helper.last_lat) - radians(NEW.lat))/2), 2) +
-      cos(radians(NEW.lat)) * cos(radians(helper.last_lat)) *
-      power(sin((radians(helper.last_lng) - radians(NEW.lng))/2), 2)
-    ));
-    if dist_km <= 5 then
-      player_ids := player_ids || jsonb_build_array(helper.id::text);
-    end if;
-  end loop;
-  if jsonb_array_length(player_ids) = 0 then
-    return NEW;
-  end if;
-  perform net.http_post(
-    url := 'https://api.onesignal.com/notifications?c=push',
-    headers := public._onesignal_headers(),
-    body := jsonb_build_object(
-      'app_id', '258cf4ad-768d-4775-a8ce-4f79a5c2de04',
-      'include_aliases', jsonb_build_object('external_id', player_ids), 'target_channel', 'push',
-      'headings', jsonb_build_object('en', '✨ New job nearby: $' || NEW.price::text),
-      'contents', jsonb_build_object('en', NEW.title || ' · ' || coalesce(split_part(NEW.address,',',1),'Nearby')),
-      'url', 'https://yoodle.ca',
-      'ttl', 86400
-    )
-  );
-  return NEW;
-end;
-$function$;
+-- notify_new_job: no "new job near you" push for their jobs. Its definition is no longer here (1 Jan 2027): this file's copy
+-- was older than the live function, so running the file again would have undone later changes (no pushes for partner posts,
+-- job alerts, the link to the job). The live function has the shadow-ban check; the one up-to-date copy is in
+-- 20261230_001_job_alerts.sql.
 
 -- notify_applied: no "new applicant" push
 CREATE OR REPLACE FUNCTION public.notify_applied()
