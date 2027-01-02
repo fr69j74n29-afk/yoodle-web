@@ -129,7 +129,7 @@ function ksPhotoDrop(path){_ksDo('photos','readwrite',o=>{o.delete(path);});}
 // ---------- away with it ----------
 function _ksEach(name,f){return _ksDo(name,'readwrite',o=>{o.openCursor().onsuccess=e=>{const c=e.target.result;if(!c)return;const v=f(c.value);if(v===null)c.delete();else if(v!==c.value)c.update(v);c.continue();};},10000);}
 function ksDrop(id){ // a chat deleted or left
-  clearTimeout(KS.timer);_ksGone(id);
+  clearTimeout(KS.timer);if(window.ibForget)ibForget();_ksGone(id);
 }
 function _ksGone(id){
   _ksDo('chats','readwrite',o=>{o.delete(id);});if(id.startsWith('chat:'))_ksEach('photos',p=>'chat:'+p.chat===id?null:p);

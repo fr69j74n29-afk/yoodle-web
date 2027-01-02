@@ -2,6 +2,7 @@
 -- Replaces three requests in the app (get_conversations, my_chats, my_group_invites) with one. The app sends the mark (sig) of the
 -- list it already has. Same list: the answer is only {"same": true}. Otherwise: the whole list and its new mark.
 -- Nothing is decided here about who may see what: the three live functions do that, as today. They stay for older app versions.
+-- If one of the three fails, the whole answer fails: after changing one of them, check my_inbox() too.
 create or replace function public.my_inbox(p_sig text default null)
 returns jsonb
 language plpgsql

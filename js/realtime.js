@@ -41,7 +41,7 @@ function clearMessageBadge(){_setMessageBadge(false);}
 
 let _unreadPollInterval=null,_lastUnreadPoll=0;
 // Every 60s while the live link is down or the Messages tab is open. Otherwise every 5 min: new messages in job chats arrive live.
-// In between, only the small private chat list is checked every 60s: a brand new chat has no live link yet. Hidden tabs: every 5 min.
+// In between, the list is asked for changes every 60s (js/inbox.js), for the private chats: a brand new one has no live link yet. Hidden tabs: every 5 min.
 // Returning to the tab triggers an immediate catch-up via _onVisibility → _catchUpMessages().
 function _unreadPollTick(){
   const hidden=document.visibilityState!=='visible',live=realtimeChannel?.state==='joined'&&!document.getElementById('app-messages')?.classList.contains('active');

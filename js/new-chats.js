@@ -33,7 +33,7 @@ function ncInit(){
     if(NC.owner!==pid)return; // signed out or switched account meanwhile
     NC.on=!error&&data?.new_chats===true;NC.wait=false;
     if(window.ctBadge)ctBadge(); // address-book icon (js/contacts.js)
-    if(!NC.on){if(!error&&NC.rows.length){NC.rows=[];refreshUnreadCount();}return;} // switched off: away with the ones kept on this device. No answer (no signal): they stay until one comes
+    if(!NC.on){if(!error&&NC.rows.length){NC.rows=[];refreshUnreadCount();}return;} // switched off: away with the ones kept on this device. No answer (no signal): they stay on screen until the next check that gets through
     if(window.ctRefresh)ctRefresh();
     if(window.tmInit)tmInit(data); // teams, if switched on for this member (js/teams.js)
     tabDirty('messages');refreshUnreadCount(); // the list may have loaded before the answer came
@@ -54,8 +54,9 @@ function ncReset(){
 // ---------- list and unread dot ----------
 // My new chats, newest first; [] while switched off. If the call fails, the last list is kept.
 async function ncRows(){
+  if(NC.wait&&!NC.rows.length&&window.ibReady){const who=NC.owner;await ibReady();if(NC.owner!==who)return[];} // just started: the copy on this device first
   if(NC.wait&&NC.rows.length){NC.miss=true;return NC.rows;} // on or off isn't known yet: the ones kept on this device (js/inbox.js)
-  if(!NC.on||!sb||!me)return[];
+  if(!NC.on||!sb||!me){NC.miss=false;return[];}
   const pid=_ncPid();
   if(window.grLoad)grLoad(); // invitations to groups (js/groups.js), drawn on their own
   if(window._tmOn&&_tmOn())tmStale(); // live or not (js/teams.js)

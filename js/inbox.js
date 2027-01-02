@@ -34,7 +34,7 @@ async function _ibSend(){
   let r;try{r=await sb.rpc('my_inbox',had?{p_sig:had.sig}:{});}catch(e){r={error:e};}
   const all=r.data&&r.data.same?had:r.data;
   if(r.error||!all)return{data:null,error:r.error||{message:'No answer'}};
-  if(IB.owner===who&&who===_tabOwner()&&seq>IB.got){IB.got=seq;if(all!==had||all!==IB.all){IB.all=all;_ibSave(who,all);}}
+  if(IB.owner===who&&who===_tabOwner()&&seq>IB.got){IB.got=seq;if(all!==had||all!==IB.all){IB.all=all;try{_ibSave(who,all);}catch(e){console.warn('inbox',e);}}} // keeping a copy never costs the answer
   return{data:all,error:null};
 }
 const _ibPart=k=>_ibAsk().then(r=>({data:r.data?r.data[k]:null,error:r.error}));
@@ -47,7 +47,7 @@ function _ibCan(){return !!(window.indexedDB&&window._ksDo&&!_ksWipeDue());}
 function _ibNotKept(c){return c.task_type==='yoodi_chat'||c.task_type==='support_chat'||!!(window.yoodiOwnsChat&&yoodiOwnsChat(c.poster_id,c.other_id))||!!(window.supportOwnsChat&&supportOwnsChat(c.poster_id,c.other_id,c.title));}
 function _ibSave(who,all){
   if(!_ibCan())return;
-  const jobs=all.jobs.filter(c=>!_ibNotKept(c)),whole=jobs.length===all.jobs.length&&!all.invites.length,gen=KS.gen;
+  const jobs=all.jobs.filter(c=>!_ibNotKept(c)),whole=jobs.length===all.jobs.length&&!(all.invites||[]).length,gen=KS.gen;
   try{localStorage.setItem('yoodle_ks','1');}catch(e){} // there's something to wipe
   // sig only with the whole list: "same" must mean the same as this copy. msgs, quotes: js/chat-store.js looks at them in every chat
   _ksDo('chats','readwrite',o=>{if(gen===KS.gen)o.put({id:'inbox',owner:who,at:Date.now(),sig:whole?all.sig:null,jobs,chats:all.chats,msgs:[],quotes:[]});});
@@ -62,5 +62,6 @@ async function _ibRestore(who){
   if(window.NC&&NC.owner===who&&(NC.on||NC.wait)){if(!NC.rows.length)NC.rows=_ncMine(s.chats);nc=NC.rows;}
   tabKeep('messages',who,0,{data:s.jobs,nc}); // 0: shown at once, and reloaded behind it
 }
-// Someone was blocked, or a contact removed (js/chat-store.js): gone from the copy now, also if the next answer never comes
-function ibForget(){if(window._ksDo)_ksDo('chats','readwrite',o=>{o.delete('inbox');});}
+// Someone was blocked, a contact removed, a chat deleted or left (js/chat-store.js): gone from the copy now, also if the next answer never
+// comes. An answer already on its way isn't kept, and the next one is the whole list, so the copy is written again.
+function ibForget(){IB.all=null;IB.got=IB.seq;if(window._ksDo)_ksDo('chats','readwrite',o=>{o.delete('inbox');});}

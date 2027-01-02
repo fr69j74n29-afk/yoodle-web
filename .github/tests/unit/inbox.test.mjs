@@ -63,6 +63,26 @@ test('signed out with a question on its way: its answer isn\'t kept, in memory o
   s.yd['(()=>{ksStop();ibReset();me=null;myProfileId=null;})()']; free(); await p; await tick(); assert.equal(s.disk, null); assert.equal(s.yd['IB.all'], null);
   const t = setup(); t.gate = new Promise((r) => { free = r; }); const q = t.all(); await tick(); t.yd["(()=>{me={id:'YOU'};myProfileId='YOU';})()"]; free(); await q; await tick(); assert.equal(t.disk, null);
 });
-test('someone blocked, or a contact removed: the copy on the device goes', async () => {
-  for (const f of ['ksBlocked', 'ksContact']) { const s = setup(); await s.all(); await tick(); assert.ok(s.disk); s.yd['(()=>{_ksEach=async()=>{};})()']; await s.yd[f]('O'); assert.equal(s.disk, null); }
+test('blocked, contact removed, chat deleted: the copy goes, an answer on its way doesn\'t bring it back, the next one does', async () => {
+  for (const f of ['ksBlocked', 'ksContact', 'ksDrop']) {
+    const s = setup(); await s.all(); await tick(); assert.ok(s.disk); s.yd['(()=>{_ksEach=async()=>{};_ksGone=()=>{};})()'];
+    let free; s.gate = new Promise((r) => { free = r; }); s.jobs = [job('OLD')]; const p = s.all(); await tick(); s.gate = null;
+    await s.yd[f]('O'); assert.equal(s.disk, null); free(); await p; await tick(); assert.equal(s.disk, null);
+    s.jobs = [job('A')]; await s.all(); await tick(); assert.ok(s.disk); assert.ok(s.disk.sig);
+  }
+});
+test('the copy can\'t be written: the answer still comes', async () => {
+  const s = setup(); s.yd['(()=>{_ksDo=()=>{throw Error("full");};IB.ready=null;IB.owner="ME";})()']; assert.deepEqual(ids((await s.all())[0]), ['A']);
+});
+// with the real js/new-chats.js: the switch (my_switches) answers later than the list
+test('just started, switch not known yet: private chats of the copy are in the list and count for the dot; switched off: they go', async () => {
+  for (const on of [true, false]) {
+    const s = { switch: null }; const sw = new Promise((r) => { s.answer = () => r({ data: { new_chats: on }, error: null }); });
+    const yd = load(['core-config.js', 'core-state.js', 'core-ui.js', 'chat-store.js', 'inbox.js', 'new-chats.js'], { setup: (ctx) => { ctx.__s = s; ctx.__sw = sw; ctx.indexedDB = {}; } });
+    s.disk = { id: 'inbox', owner: 'ME', at: 1e12, sig: 'x', jobs: [job('A')], chats: [chat('C', { has_unread: true })] }; s.asks = 0;
+    yd["(()=>{Date.now=()=>1e12;me={id:'ME'};myProfileId='ME';sb={rpc:async()=>({data:{same:true},error:null})};_ksWipeDue=()=>false;ksTidy=()=>{};mySwitches=()=>__sw;_ncSyncLive=()=>{};ctRefresh=()=>{};ctBadge=ctReset=undefined;refreshUnreadCount=()=>{__s.asks++;};loadMessages=()=>{};_ksDo=async(n,m,run)=>{let r=null;run({get:()=>{r=__s.disk;},put(){},delete(){}});return r;};ncInit();})()"];
+    const first = await yd.ncRows(); assert.deepEqual([...first].map((c) => c.chat_id), ['C']); assert.equal(first[0].has_unread, true); assert.equal(yd['NC.miss'], true);
+    s.answer(); await tick(); assert.equal(yd['NC.on'], on); assert.ok(s.asks > 0);
+    assert.deepEqual([...await yd.ncRows()].map((c) => c.chat_id), on ? ['C'] : []); assert.equal(yd['NC.miss'], false);
+  }
 });
