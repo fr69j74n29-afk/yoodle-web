@@ -168,6 +168,6 @@ function _swAsk(){return sb.rpc('my_switches').then(x=>x,e=>({error:e}));} // as
 function mySwitches(){
   const pid=myProfileId||me.id;
   if(!_sw||_sw.pid!==pid||Date.now()-_sw.at>5000)_sw={pid,at:Date.now(),p:_swAsk().then(x=>x.error?new Promise(r=>setTimeout(r,3000)).then(_swAsk):x)
-    .then(x=>{if(window.svInit&&(myProfileId||me?.id)===pid){try{svInit(x.data?.saved);}catch(e){console.warn('[saved]',e);}}return x;})}; // saved jobs and helpers (js/saved.js)
+    .then(x=>{if(window.svInit&&(myProfileId||me?.id)===pid){try{svInit(x.data?.saved);}catch(e){console.warn('[saved]',e);}}if(x.error&&_sw&&_sw.pid===pid)_sw=null;return x;})}; // svInit: saved jobs and helpers (js/saved.js). An error isn't kept: with the signal back, the next one to ask really asks
   return _sw.p;
 }

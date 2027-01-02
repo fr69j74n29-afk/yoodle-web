@@ -50,7 +50,7 @@ var TM={on:false,owner:null,rows:[],loaded:false,at:0,seq:0,leaders:new Set(),ca
 // sw: the answer of my_switches() (js/session.js), with my teams and the leaders already in it
 function tmInit(sw){
   TM.owner=_ncPid();TM.on=sw.teams===true;
-  if(!TM.on)return;
+  if(!TM.on){if(window.ibTeams)ibTeams([]);return;}
   _tmSetLeaders(sw.team_leaders);
   _tmSet(sw.my_teams);
   if(window.ctBadge)ctBadge(); // the row in Messages says "Contacts, groups, teams"
@@ -72,6 +72,7 @@ function _tmSig(){return TM.rows.map(t=>t.chat_id+(t.missing?'-':'+')).sort().jo
 function _tmSet(rows){
   const was=_tmSig();
   TM.rows=Array.isArray(rows)?rows:[];TM.loaded=true;TM.at=Date.now();
+  if(window.ibTeams)ibTeams(TM.rows.map(t=>t.chat_id)); // for the next start without signal (js/inbox.js)
   tmProfile();
   if(window.grActive&&grActive())document.getElementById('chat-av').innerHTML=tmIs(ncChatId())?GR_ICON:GR_LOCK; // joined just now, or gone
   if(_tmView())tmRender();
