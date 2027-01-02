@@ -43,7 +43,7 @@
      where all supabase / maplibregl use starts. Don't use either at the top level of the inline script. -->
 <!-- App only, first in the defer order: it tells the updater "this version started" (10 s limit), so it must not wait for the
      libraries below on a slow connection. It uses neither of them at load. -->
-<script src="js/native-app.js?v=20270102b" defer></script>
+<script src="js/native-app.js?v=20270102c" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0" defer></script>
 <!-- MapLibre CSS loads without blocking the first paint (preload → stylesheet; its 2nd load = applied). #map stays hidden until it
      has applied (html.ml-css), so pins/controls never show unstyled. 3 s fallback in the DOMContentLoaded handler. -->
@@ -482,6 +482,11 @@ html:not(.ml-css) #map>*{visibility:hidden} /* until maplibre-gl.css has applied
 
 /* ── LIST VIEW ── */
 #app-list{overflow:hidden;position:relative}
+/* View button of Map, List and Community, and the two choices it opens (js/navigation.js) */
+.bm-pill,#bm-menu button{border:none;border-radius:100px;padding:11px 24px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;font:800 14px 'Nunito',sans-serif}
+.bm-pill{position:absolute;bottom:24px;left:50%;transform:translateX(-50%);z-index:10;pointer-events:all;background:linear-gradient(135deg,var(--btn-a),var(--btn-b));color:#fff;box-shadow:0 4px 16px rgba(92,138,106,.25)}
+#bm-menu{position:absolute;bottom:76px;left:50%;transform:translateX(-50%);z-index:11;display:flex;gap:8px}
+#bm-menu button{min-height:44px;background:var(--surface);color:var(--text);border:1.5px solid var(--border);box-shadow:0 4px 16px rgba(0,0,0,.18)}
 .list-header{padding:16px 20px 10px;flex-shrink:0}
 .list-h{font-size:22px;font-weight:800;margin-bottom:2px}
 .list-sub{font-size:14px;color:var(--muted)}
@@ -1176,7 +1181,7 @@ body.theme-sage-dark .safety-tip{--tip-bg:#2A2110;--tip-bd:#5A4520;--tip-tx:#F0C
       <div id="pmm-chip"></div>
       <button type="button" id="pmm-home" onclick="pmmGoHome()" aria-label="Back to my area" title="Back to my area"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg></button>
       <!-- Map/List toggle pill: bottom center -->
-      <button id="browse-toggle" onclick="toggleBrowseMode()" style="position:absolute;bottom:24px;left:50%;transform:translateX(-50%);z-index:10;pointer-events:all;background:linear-gradient(135deg,var(--btn-a),var(--btn-b));border:none;border-radius:100px;padding:11px 24px;cursor:pointer;display:flex;align-items:center;gap:8px;color:#fff;box-shadow:0 4px 16px rgba(92,138,106,.25)">
+      <button id="browse-toggle" class="bm-pill" data-bm="map" type="button" onclick="toggleBrowseMode(this)">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
         <span style="font-size:14px;font-weight:800;color:#fff;font-family:'Nunito',sans-serif">List</span>
       </button>
@@ -1213,10 +1218,16 @@ body.theme-sage-dark .safety-tip{--tip-bg:#2A2110;--tip-bd:#5A4520;--tip-tx:#F0C
     <!-- Scrollable content -->
     <div id="list-tab-content" style="flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:12px 16px 80px"></div>
     <!-- Map toggle pill -->
-    <button onclick="toggleBrowseMode()" style="position:absolute;bottom:24px;left:50%;transform:translateX(-50%);z-index:10;background:linear-gradient(135deg,var(--btn-a),var(--btn-b));border:none;border-radius:100px;padding:11px 24px;cursor:pointer;display:flex;align-items:center;gap:8px;color:#fff;box-shadow:0 4px 16px rgba(92,138,106,.25)">
+    <button class="bm-pill" data-bm="list" type="button" onclick="toggleBrowseMode(this)">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg>
       <span style="font-size:14px;font-weight:800;color:#fff;font-family:'Nunito',sans-serif">Map</span>
     </button>
+  </div>
+
+  <!-- COMMUNITY FEED (js/community-feed.js) -->
+  <div class="app-view" id="app-community">
+    <div id="cf-body"></div>
+    <button class="bm-pill" data-bm="community" type="button" onclick="toggleBrowseMode(this)"></button>
   </div>
 
   <!-- POST FORK (+ button landing) -->
@@ -1993,16 +2004,16 @@ body.theme-sage-dark .safety-tip{--tip-bg:#2A2110;--tip-bd:#5A4520;--tip-tx:#F0C
 <script src="js/list-view.js?v=20261230r"></script>
 <script src="js/account-checks.js?v=20261229p"></script>
 <script src="js/home-base.js?v=20261212a"></script>
-<script src="js/report-block.js?v=20270102b"></script>
+<script src="js/report-block.js?v=20270102c"></script>
 <script src="js/other-profile.js?v=20261227a"></script>
-<script src="js/navigation.js?v=20270102b"></script>
+<script src="js/navigation.js?v=20270102c"></script>
 <script src="js/landing.js?v=20261212b"></script>
 <script src="js/guest-map.js?v=20261227e"></script>
 <script src="js/auth.js?v=20261224b"></script>
 <script src="js/settings.js?v=20261231z"></script>
 <script src="js/tutor-link.js?v=20261125a"></script>
 <script src="js/notifications.js?v=20261223v"></script>
-<script src="js/session.js?v=20270102b"></script>
+<script src="js/session.js?v=20270102c"></script>
 <script src="js/push-web.js?v=20261231zp"></script>
 <script src="js/realtime.js?v=20261231c"></script>
 <script src="js/job-detail.js?v=20270101a"></script>
@@ -2022,6 +2033,7 @@ body.theme-sage-dark .safety-tip{--tip-bg:#2A2110;--tip-bd:#5A4520;--tip-tx:#F0C
 <script src="js/connect.js?v=20261231zp"></script>
 <script src="js/plans.js?v=20261226h"></script>
 <script src="js/chat-photos.js?v=20261231zb"></script>
+<script src="js/community-feed.js?v=20270102a"></script>
 <script src="js/people-picker.js?v=20261226t"></script>
 <script src="js/groups.js?v=20270101a"></script>
 <script src="js/teams.js?v=20261231s"></script>
