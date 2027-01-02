@@ -5,7 +5,8 @@
 //    below "min"    → full-screen "Update required" with one button to the store. For native changes old builds can't do
 //                     without (plugins, permissions), or a database change old code would break on. Web-only changes
 //                     never need it: live updates (2.) deliver them.
-//    below "latest" → a "New version available" banner the user can close (once per "latest" version).
+//    below "latest" → a "New version available" banner. × closes it until the app is opened again:
+//                     it comes back every time, until the phone has the new version (Rhea, 1 Jan 2027).
 //                     "latest_ios" / "latest_android" (30 Dec 2026): the version each store really has; used instead of "latest".
 //                     Apps from before that only read "latest": keep it at the LOWER of the two, or phones on the other store
 //                     are told about an update that isn't there (Android, 28-30 Dec 2026).
@@ -41,7 +42,7 @@
 // else it does nothing, so App Store users have no hidden way to load other code (App Review guideline 2.3.1).
 // Switching back to normal updates always works.
 // Plain script (the site has no bundler), so plugins come from window.Capacitor.Plugins, not imports.
-var AU = { on: false, plugin: null, busy: false, lastCheck: 0, blocked: false, testflight: false, taps: 0, tapTimer: null, ready: null, readyTimer: null, readyClosed: '' };
+var AU = { on: false, plugin: null, busy: false, lastCheck: 0, blocked: false, testflight: false, taps: 0, tapTimer: null, ready: null, readyTimer: null, readyClosed: '', bannerClosed: false };
 var AU_EVERY_MS = 10 * 60 * 1000; // resume checks: at most every 10 minutes (Supabase isn't involved, but keep it light)
 
 (function () {
@@ -50,7 +51,7 @@ var AU_EVERY_MS = 10 * 60 * 1000; // resume checks: at most every 10 minutes (Su
   AU.on = true;
   var P = C.Plugins || {};
   var U = P.CapacitorUpdater;
-  if (P.App) P.App.addListener('resume', function () { auCheck(false); });
+  if (P.App) P.App.addListener('resume', function () { auBannerBack(); auCheck(false); });
   // Android back button (21 Dec 2026): with a listener, Android no longer closes the app on its own (iOS has no back button)
   if (P.App && C.getPlatform && C.getPlatform() === 'android') P.App.addListener('backButton', function () { nativeBack(P.App); });
   if (!U) { auCheck(true); return; }
@@ -298,10 +299,8 @@ function auVersionGate(m, native, build) {
   var ov = document.getElementById('au-required');
   if (block) auShowRequired(m);
   else if (ov) ov.remove();
-  var dismissed = '';
-  try { dismissed = localStorage.getItem('yoodle_update_banner_closed') || ''; } catch (e) {}
   var banner = document.getElementById('au-banner');
-  if (!block && latest && auCmp(native, latest) < 0 && dismissed !== latest) auShowBanner(m);
+  if (!block && latest && auCmp(native, latest) < 0) { if (!AU.bannerClosed) auShowBanner(m); }
   else if (banner) banner.remove();
 }
 function auStoreUrl(m) {
@@ -360,7 +359,13 @@ function auShowBanner(m) {
 function auCloseBanner() {
   var el = document.getElementById('au-banner');
   if (el) el.remove();
-  try { var v = auForStore(AU.manifest, 'latest'); if (v) localStorage.setItem('yoodle_update_banner_closed', v); } catch (e) {}
+  AU.bannerClosed = true; // in memory only: a fresh start shows it again
+}
+// The app is opened again from the background: the closed banner comes back. Right away, as auCheck() asks at most every 10 minutes.
+function auBannerBack() {
+  if (!AU.bannerClosed) return;
+  AU.bannerClosed = false;
+  if (!AU.blocked && AU.manifest) auShowBanner(AU.manifest);
 }
 
 // "App version 1.0 · update 1.0.57" at the bottom of Settings (app only). Handy for support; 7 taps switch the update channel.
