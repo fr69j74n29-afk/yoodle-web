@@ -32,8 +32,11 @@ android {
     buildTypes {
         release {
             if (System.getenv("ANDROID_KEYSTORE_PATH")) signingConfig signingConfigs.release
-            minifyEnabled false
-            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+            // Shrinking (R8): leaves out unused code and resources. Google Play asks for it from February 2027 for apps with more than
+            // 10 MB of code. What must stay is in proguard-rules.pro. Test every release build on a real phone: the debug build isn't shrunk.
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }
 }
