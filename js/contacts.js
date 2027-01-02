@@ -211,6 +211,7 @@ async function ctRemove(id){
   const r=_ctRow(id);if(!r)return;
   const{error}=await sb.rpc('contact_remove',{p_other:id});
   if(error)return toast('❌ '+error.message);
+  if(r.state==='contact'&&window.ksContact)ksContact(id); // the chat kept on this device (js/chat-store.js)
   closeOv('ct-sheet');toast(r.state==='contact'?'Contact removed':'Request cancelled');
   tabDirty('messages');refreshUnreadCount(); // their chat leaves Messages
   await ctLoad();
