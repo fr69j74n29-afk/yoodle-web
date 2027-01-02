@@ -67,8 +67,6 @@ async function loadJobs(moved) {
     return;
   }
 
-  if(window.pmOn&&pmOn())return pmmLoad(); // Pro mode has its own map (js/pro-map.js)
-
   const pid=myProfileId||me?.id;
   const ltc=document.getElementById('list-tab-content');
   if(_needHome||userLat==null||userLng==null){
@@ -125,7 +123,6 @@ async function loadJobs(moved) {
     // own open jobs (29 Oct 2026): get_open_jobs_near excludes me; drawn on the map only (not in list/counts)
     own?own.jobs:pid?sb.from('tasks').select('id,poster_id,title,description,price,category,status,doer_id,claimer_id,expires_at,location_verified,completed_at,created_at,show_on_map,url,type').eq('poster_id',pid).in('status',window.ctFetch?['open','offered']:['open']).eq('show_on_map',true).limit(50).then(addTaskLocation):Promise.resolve({data:null})
   ]);
-  if(window.pmOn&&pmOn())return; // Pro mode was turned on while this was loading
   if(_seq!==_mapSeq)return; // a newer load is on its way (or done): its answer counts
   const _mp=_meRes?.data;
   const _ownOk=!_meRes?.error&&!_myJobsRes?.error&&!_myJobsRes?.locError,_prosOk=!!_prosRes[1]&&!_prosRes.some(r=>r?.error);

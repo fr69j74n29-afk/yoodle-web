@@ -108,7 +108,7 @@ async function startupChecks(){
     const _lg=myHomeHasAddr?null:_lastGpsFor(myProfileId); // helpers start at their helper address; others at their last GPS
     const _hl=_lg?+_lg.lat:+prof.helper_lat,_hg=_lg?+_lg.lng:+prof.helper_lng;
     if(_needHome){_needHome=false;userLat=_hl;userLng=_hg;_mapSetView(_hl,_hg,map?map.getZoom():13);}
-    setTimeout(()=>{if(!(window.pmOn&&pmOn()&&PMM.home))_centerOnHome(_hl,_hg,50);},700); // Pro mode opens at the business (js/pro-map.js)
+    setTimeout(()=>_centerOnHome(_hl,_hg,50),700);
   }else if(!profErr&&!isDemoAccount&&locationSource!=='gps'){
     // No saved location and no GPS → home base is required (a map view saved in this browser doesn't count -
     // the old Toronto default was saved for every visitor). Sits under the Terms screen until that's accepted.

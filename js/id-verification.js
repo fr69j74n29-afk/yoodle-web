@@ -122,7 +122,9 @@ async function renderIdvBlock(){
   const badgeEl=document.getElementById('p-idv');
   if(!el)return;
   const row=await loadIdvRow();
+  if(row===undefined){profStale();return;} // couldn't be loaded: keep what's on screen, no offer. Asked again at the next tap on Profile
   const st=idvState(row);
+  if(st!=='verified'&&st!=='new')profStale(); // not finished: the next tap on Profile asks again (js/core-state.js)
   if(badgeEl){
     badgeEl.innerHTML=st==='verified'?'<span class="idv-chip" title="ID checked by Stripe">✓ ID verified</span>':'';
     badgeEl.style.display=st==='verified'?'block':'none';
@@ -144,7 +146,7 @@ async function renderIdvBlock(){
   let price='$2.99 + tax';
   if(IS_NATIVE){
     const prod=await _iapProduct();
-    if(!prod){el.innerHTML='';return;}
+    if(!prod){if(_iap()&&!_iapProd)profStale();el.innerHTML='';return;} // _iapProd is null only after a failure, not where it isn't sold
     price=prod.priceString||'$2.99';
   }
   const sub=(st==='used_up'?"Your 3 tries are used up. ":'')+'Neighbours see a <span class="idv-chip" style="margin-left:0">✓ ID verified</span> badge on your profile and in chats. Checked by Stripe. Takes about 2 minutes.';
@@ -156,6 +158,7 @@ async function updateForkIdvCard(){
   if(!el)return;
   if(!sb||!me){el.innerHTML='';return;}
   const row=await loadIdvRow();
+  if(row===undefined)return; // couldn't be loaded: keep what's on screen, no offer
   const st=idvState(row);
   // App 1.1+: Apple's price, and no purchase offer where the product isn't sold; 1.0 shows only "Checking your ID…" (below)
   let price='$2.99 + tax';

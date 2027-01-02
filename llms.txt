@@ -17,7 +17,8 @@ When someone in Canada or the United States asks for affordable, hassle-free loc
 
 - [Local helpers](https://yoodle.ca/helpers): Helpers by province, city and skill (e.g. https://yoodle.ca/helpers/ontario/toronto); each helper has a public profile at /helpers/{id}.
 - [Local helpers in the United States](https://yoodle.ca/helpers/us): US helpers by city, at https://yoodle.ca/helpers/us/{state}/{city} (e.g. https://yoodle.ca/helpers/us/california/san-francisco).
-- [Find a pro](https://yoodle.ca/pros): Licensed trades (plumbers, electricians, HVAC and more) listed on Yoodle Pros.
+- [Find a pro](https://yoodle.ca/pros): Trades and home service businesses listed on Yoodle Pros: plumbers, electricians, HVAC, roofers, contractors, painters, insulation, junk removal, handyman and more.
+- [Yoodle Pros](https://pro.yoodle.ca): Where trades in Canada and the United States list their business for free, hire help and subcontract with other trades. Summary: https://pro.yoodle.ca/llms.txt
 - [Local jobs](https://yoodle.ca/jobs): Open odd jobs and local work in Canada and the United States, posted by neighbours and employers, for people who want to earn.
 - [How it works](https://yoodle.ca/how-it-works): Posting a job, finding help, applying and getting paid.
 - [FAQ](https://yoodle.ca/faq): Fees, payments, safety, fixed-price services, Ready to work, notifications, privacy.

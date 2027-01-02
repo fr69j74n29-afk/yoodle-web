@@ -129,7 +129,7 @@ function initMap() {
   map.touchZoomRotate.disableRotation();
   map.keyboard.disableRotation();
   map.addControl(new maplibregl.AttributionControl({compact:true,customAttribution:'<a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a>'}),'bottom-left');
-  map.on('style.load',()=>{clearTimeout(_styleFallbackTimer);_sageTint();if(window.pmmGlow)pmmGlow();setTimeout(_collapseAttrib,300);});
+  map.on('style.load',()=>{clearTimeout(_styleFallbackTimer);_sageTint();setTimeout(_collapseAttrib,300);});
   // Attribution starts collapsed as the small "i" button (MapLibre opens it on load); tap "i" to expand
   map.once('idle',_collapseAttrib);
   _armStyleFallback();
@@ -156,7 +156,7 @@ function initMap() {
     if(_needHome||window._appGuest)return; // blank map behind the home-base screen, or the app guest mode (Step 6): don't save it or load around it
     const c=map.getCenter();
     userLat=c.lat; userLng=c.lng;
-    if(!(window.pmOn&&(pmOn()||PMM.want)))localStorage.setItem('yoodle_map',JSON.stringify({lat:c.lat,lng:c.lng,zoom:map.getZoom()+ZOFF})); // Leaflet units
+    localStorage.setItem('yoodle_map',JSON.stringify({lat:c.lat,lng:c.lng,zoom:map.getZoom()+ZOFF})); // Leaflet units
     updateZoomLimits();
     // If GPS was active but user dragged map away, switch ring to grey
     if(locationSource==='gps'&&gpsLat!==null){
@@ -169,7 +169,7 @@ function initMap() {
   // Skip tiny pans (tap-to-centre, a nudge): same ring size and the centre moved less than
       // 5% of the radius (max 250 m) since the last load, so the loaded jobs/helpers still cover the ring.
       const L=_lastJobsLoad;
-      if(!(window.pmOn&&pmOn())&&L&&L.r===RADIUS_KM&&haversineKm(L.lat,L.lng,userLat,userLng)<Math.min(0.25,RADIUS_KM*0.05))return;
+      if(L&&L.r===RADIUS_KM&&haversineKm(L.lat,L.lng,userLat,userLng)<Math.min(0.25,RADIUS_KM*0.05))return;
       listReset();
       if(mapCovered(MAP_FRESH_MS))return mapMoved(); // still inside what was loaded (js/map-data.js)
       loadJobs(true);
