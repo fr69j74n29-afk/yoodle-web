@@ -7,9 +7,11 @@
 -- 3. notify_job_alerts(): new triggers on tasks (posted, or a private offer made public). A problem in it never stops a job from being posted.
 -- 4. notify_new_job() ("New job nearby", 5 km, helpers on the map): the live function of 30 Dec 2026 with one line added,
 --    marked "job alerts": someone who gets the alert doesn't get the second push for the same job.
+--    Brought up to date with live on 1 Jan 2027: the push opens the job, and shows no price when none is set.
 --
 -- Not sent to: the poster, suspended members, either side of a block, members without a saved area. Test accounts only
--- hear about test jobs. Run it BEFORE the code reaches yoodle.ca (until then the card is hidden). Safe to re-run.
+-- hear about test jobs. Run it BEFORE the code reaches yoodle.ca (until then the card is hidden). Safe to re-run,
+-- but then run 20261230_002_job_alerts_paid.sql again too: it replaces three of the functions here (paid members only).
 -- Undo: the rollback at the bottom.
 -- ═════════════════════════════════════════════════════════════════
 
@@ -164,9 +166,10 @@ begin
     body := jsonb_build_object(
       'app_id', '258cf4ad-768d-4775-a8ce-4f79a5c2de04',
       'include_aliases', jsonb_build_object('external_id', player_ids), 'target_channel', 'push',
-      'headings', jsonb_build_object('en', '✨ New job nearby: $' || NEW.price::text),
+      'headings', jsonb_build_object('en', '✨ New job nearby' || case when NEW.price > 0 then ': $' || NEW.price::text else '' end),
       'contents', jsonb_build_object('en', NEW.title || ' · ' || coalesce(split_part(NEW.address,',',1),'Nearby')),
-      'url', 'https://yoodle.ca',
+      'data', jsonb_build_object('task_id', NEW.id),
+      'url', 'https://yoodle.ca/?task_id=' || NEW.id::text,
       'ttl', 86400
     )
   );
