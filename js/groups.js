@@ -102,7 +102,7 @@ async function grOpenFromLink(id){
   if(!NC.on){chatLeft();return toast('This chat isn\'t available');}
   const[,inv]=await Promise.all([ncRows(),grLoad()]);
   if(!cur())return;
-  if(NC.rows.some(c=>c.chat_id===id))return ncOpen(id);
+  if(NC.rows.some(c=>c.chat_id===id))return ncOpen(id,null,'link');
   chatLeft();
   const v=(inv||GR.invites).find(x=>x.chat_id===id);
   if(!v&&!inv)return toast('Check your connection and try again');
