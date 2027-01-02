@@ -45,7 +45,9 @@ async function ceLoad(key,cols){
 function ceAdd(rows,more){
   const have=new Set(CE.old.map(m=>m.id));
   CE.old=[...rows.filter(m=>!have.has(m.id)),...CE.old];CE.more=more;
-  if(window.CS)CS.seen[CE.key]=new Set([...(CS.seen[CE.key]||[]),...rows.map(m=>m.id)]); // old ones, not the copy of a message on its way (js/chat-send.js)
+  // Old ones, not the copy of a message on its way (js/chat-send.js). Not before the chat's first load: a list with only these would make
+  // the newest 20 look new, and one of them with the same words would take the place of a message that isn't sent yet.
+  if(window.CS&&CS.seen[CE.key])CS.seen[CE.key]=new Set([...CS.seen[CE.key],...rows.map(m=>m.id)]);
 }
 function ceBtn(){return CE.more?'<button type="button" class="ce-more" onclick="ceMore()">Show earlier messages</button>':'';}
 

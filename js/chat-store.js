@@ -9,7 +9,7 @@
 //    for 28 days, as the server deletes them after 3 to 4 weeks. Plans and shared jobs aren't kept: they show as a line until the answer.
 //  * Photos in job chats aren't kept: there they stay hidden until the member chooses to see them. Yoodi and Contact support: nothing.
 //  * Gone from the device: everything at sign-out, when the account is deleted, or when another account signs in; a chat when it's deleted
-//    or left, or its person is blocked; a photo when it's deleted or reported.
+//    or left, its person is blocked, or the contact is removed; a photo when it's deleted or reported.
 //  * In IndexedDB. The phone may clear it (little space; Safari after a week without a visit): then it's loaded as before. Nothing here
 //    ever fails for the caller: without storage, everything works as without this file.
 // Classic script, same global scope as the other js/ files. Prefix ks.
@@ -53,7 +53,7 @@ async function ksGet(id){
 function ksSave(id,msgs){
   clearTimeout(KS.timer);
   if(!msgs.length)return ksDrop(id);
-  const go=()=>{if(ksKey()===id)_ksPut(id,msgs);};
+  const box=CE,go=()=>{if(CE===box&&ksKey()===id)_ksPut(id,msgs);}; // box: not after the chat was left, also when it's open again
   go();KS.timer=setTimeout(go,1500);
 }
 function _ksPut(id,all){
@@ -71,7 +71,7 @@ function ksDraw(el,s){
   const pid=_ksMe(),priv=s.id.startsWith('chat:')?s.id.slice(5):null,g=!!priv&&NC.chat.kind==='group',id=priv||'-';
   if(g)GR.names={...s.names,...GR.names};
   s={...s,msgs:s.msgs.filter(_ceOk),quotes:s.quotes.filter(_ceOk)};
-  MM.kept=[];[...s.msgs,...s.quotes].forEach(m=>{if(!MM.msgs[m.id]){MM.msgs[m.id]=m;MM.kept.push(m.id);}}); // mmLoad() forgets them: the server is asked
+  MM.kept=MM.kept||[];[...s.msgs,...s.quotes].forEach(m=>{if(!MM.msgs[m.id]){MM.msgs[m.id]=m;MM.kept.push(m.id);}}); // mmLoad() forgets them: the server is asked. Added to: this can be drawn twice before it answers
   Object.keys(s.rx).forEach(k=>{if(!rxBy[k])rxBy[k]=s.rx[k];});
   Object.keys(s.photos).forEach(k=>{if(!CP.rows[k])CP.rows[k]=s.photos[k];});
   const from=CP.from[id],hid=CP.hid; // for this drawing only: the server is asked again
@@ -107,6 +107,12 @@ async function ksOlder(s,from){
   return data.map(m=>have.get(m.id)).filter(Boolean).reverse();
 }
 
+// Is there anything from before that time? Asked, as the copy may be from when someone was blocked or suspended. No answer: yes, so the button stays.
+async function _ksBefore(id,at){
+  const[t,col,cid]=_ceTable(id);
+  try{const{data,error}=await sb.from(t).select('id').eq(col,cid).lt('created_at',at).limit(1);return!!error||!data||data.length>0;}catch(e){return true;}
+}
+
 // ---------- photos ----------
 async function ksPhoto(path){
   const who=_ksMe(),p=await _ksDo('photos','readonly',o=>o.get(path));
@@ -127,6 +133,11 @@ function ksDrop(id){ // a chat deleted or left
 function _ksGone(id){
   _ksDo('chats','readwrite',o=>{o.delete(id);});if(id.startsWith('chat:'))_ksEach('photos',p=>'chat:'+p.chat===id?null:p);
 }
+async function ksContact(person){ // a contact removed (js/contacts.js): our private chat. Job chats with them stay
+  clearTimeout(KS.timer);const gone=[];
+  await _ksEach('chats',c=>{if(c.other!==person||!c.id.startsWith('chat:'))return c;gone.push(c.id);return null;});
+  gone.forEach(_ksGone);
+}
 function ksBlocked(person){ // their chat with me, and their messages in groups
   const mine=p=>p.path.startsWith(person+'/');
   _ksEach('chats',c=>c.other===person?null:c.msgs.some(m=>m.sender_id===person)?{...c,msgs:c.msgs.filter(m=>m.sender_id!==person),quotes:c.quotes.filter(m=>m.sender_id!==person)}:c);
@@ -140,7 +151,7 @@ async function ksJoin(kept,data){
   if(!box.join)box.join=(async()=>{
     const s=box.more?await kept:null,old=s?await ksOlder(s,box.from).catch(()=>null):[];
     if(!old){box.join=null;box.short=true;return[];} // asked again at the next load
-    if(CE===box&&old.length)ceAdd(old,s.more);
+    if(old.length){const more=s.more||await _ksBefore(s.id,old[0].created_at);if(CE===box)ceAdd(old,more);}
     return old;
   })();
   const old=await box.join,got=new Set(data.map(m=>m.id));
