@@ -16,7 +16,7 @@ function closeCards(){
   document.querySelectorAll('.modal-ov.open,.op-ov.open,.ref-modal.open,.live-ov.open,.del-ov.open').forEach(m=>m.classList.remove('open'));
   try{_opParentModal=null;}catch(e){} // closing the profile no longer brings back the card it was opened from
 }
-function nav(view) {
+function nav(view,tapped) { // tapped: the Profile tab in the bottom bar
   // App guest mode (Step 6): only the map; the + opens Post a job · Find me work · Sign in (js/guest-map.js)
   if(window._appGuest){if(view==='post'&&window.guestOpenActions)guestOpenActions();return;}
   document.querySelectorAll('.app-view').forEach(v=>v.classList.remove('active'));
@@ -64,7 +64,7 @@ function nav(view) {
   if(view==='post'){updateForkHelperCard();updateForkIdvCard();}
   if(view==='postjob')resetPost();
   if(view==='messages'&&!tabFresh('messages')){loadMessages(true);} // true: draws the list already downloaded for the unread dot (js/messages.js)
-  if(view==='profile')loadProfile();
+  if(view==='profile'){if(tapped&&profFresh())updateNotifTip();else loadProfile();} // the tab: reload unless loaded in the last 5 min (js/core-state.js)
   if(view==='helper')openHelperScreen();
   updateNotifNudge();
 }

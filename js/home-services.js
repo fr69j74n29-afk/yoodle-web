@@ -139,10 +139,10 @@ async function hsvcFill(){
 // ── Profile: the "Fixed prices" row (js/other-profile.js opRow), filled in when the answer arrives ──
 // Tap: the services, and a tap on one shows its prices. It's open from the start with one service, or when the viewer came from the
 // Filter → 💲 Fixed-price services pick; then that service goes first with its prices showing.
-function hsvcProfileSlot(userId){
+function hsvcProfileSlot(userId,kept){ // kept: the profile was opened in the last 5 min, and its prices with it (js/other-profile.js)
   if(!userId)return '';
   setTimeout(async function(){
-    try{HSVC.cache.delete(userId);await hsvcLoad([userId]);}catch(e){return;}
+    try{if(!kept||!HSVC.cache.has(userId)){HSVC.cache.delete(userId);await hsvcLoad([userId]);}}catch(e){return;}
     var el=document.querySelector('[data-hsvc-prof="'+userId+'"]');
     if(!el)return;
     var s=hsvcSummary(HSVC.cache.get(userId));

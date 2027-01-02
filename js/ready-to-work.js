@@ -207,5 +207,6 @@ async function handleReadyLanding(){
     const{data,error}=await sb.rpc('set_ready_to_work',{p_day:d,p_on:true});
     if(!error&&data&&data.ok)toast(d==='today'?'⚡ You\'re showing as ready today':'⚡ You\'re showing as ready tomorrow');
   }catch(e){}
+  profStale(); // Profile was loaded before this
   loadReadyIds();
 }

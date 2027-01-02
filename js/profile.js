@@ -9,6 +9,7 @@ async function loadProfile(){
   const av=document.getElementById('pav');
   if(pic){av.innerHTML=pic;}
 if(!sb)return;
+const seq=++profTab.seq,at=Date.now(),owner=_tabOwner();profTab.at=0; // for the next tap on the tab: profFresh() (js/core-state.js)
 const{data:prof}=await myProfile('rating,task_count,name,visible_on_map,last_lat,last_lng,helper_address,avatar_color,helper_categories,helper_expires_at,helper_bio,helper_rate,helper_rate_type'); // js/core-state.js
 const name=prof?.name||authName;
 document.getElementById('pnm').textContent=name;
@@ -28,6 +29,7 @@ loadEmailPref();
 loadBlockedList();
 document.getElementById('p-rating').textContent=prof?.rating?`★ ${prof.rating}`:'';
 updateNotifTip();
+if(prof&&seq===profTab.seq){profTab.at=at;profTab.owner=owner;} // a failed load, or a change meanwhile: the next tap asks again
 }
 async function loadEmailPref(){
   const card=document.getElementById('em-card');
@@ -51,6 +53,7 @@ async function saveName(){ // the text about a member is in the helper profile o
   if(!name)return toast('Display name cannot be empty');
   const{error}=await sb.from('profiles').update({name}).eq('id',myProfileId||me.id);
   if(error)return toast('❌ '+error.message);
+  profStale(); // the letter in my avatar
   document.getElementById('pnm').textContent=name;
   _myNameCache={pid:myProfileId||me.id,name};
   toast('✅ Name saved!');

@@ -415,6 +415,7 @@ async function saveHelperProfile(){
   if(error)return toast('❌ '+error.message);
   myHomeHasAddr=!!address; // home base = helper address from now on (postJob won't overwrite it)
   mapStale(); // my pin moved (js/map-data.js)
+  profStale(); // from the + screen it goes back to the map, not to Profile (js/core-state.js)
   // No GPS → show jobs around the helper's address, not the Toronto default
   if(!_centerOnHome(hpLat,hpLng,1))loadJobs();
   const returnTo=helperEnteredFromFork?'browse':'profile';
