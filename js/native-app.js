@@ -77,6 +77,7 @@ var NB_SHEETS = '.modal-ov.open,.hs-ov.open,.op-ov.open,.del-ov.open,.live-ov.op
 var NB_CLOSE = {
   'chat-modal': function () { if (typeof closeChat === 'function') closeChat(); else closeOv('chat-modal'); },
   'op-modal': function () { if (typeof closeOtherProfile === 'function') closeOtherProfile(); else closeOv('op-modal'); },
+  'cf-sheet': function () { if (typeof cfClose === 'function') cfClose(); else closeOv('cf-sheet'); },
   'report-modal': function () { if (typeof closeReport === 'function') closeReport(); else closeOv('report-modal'); },
   // Connect / contacts card (js/contacts.js, js/connect.js): same as tapping outside it. cnDismiss() forgets a declined
   // invitation, or it comes back at the next start.
@@ -92,6 +93,8 @@ function nativeBack(App) {
     if (document.getElementById('cn-invite') && typeof cnGuestClose === 'function') { cnGuestClose(); return; }
     // Full-screen chat photo (js/chat-photos.js, z-index 20000, above the chat): close only the photo, not the chat under it
     if (document.getElementById('cp-full') && typeof cpFullClose === 'function') { cpFullClose(); return; }
+    // The choices of the View button (js/navigation.js)
+    if (document.getElementById('bm-menu') && typeof bmClose === 'function') { bmClose(); return; }
     // Message menu (js/message-menu.js): only the menu, not the chat under it
     if (document.getElementById('mm') && typeof mmClose === 'function') { mmClose(); return; }
     // Prompts made on the fly (no .open class): push notifications, street address, paused listing. Back = tapping
@@ -115,7 +118,7 @@ function nativeBack(App) {
     // 4. Another tab: back to the map (or list), Yoodle's home
     var view = document.querySelector('.app-view.active');
     if (view && view.id === 'app-contacts' && typeof nav === 'function') { nav('messages'); return; } // its own back button goes there too
-    if (view && view.id !== 'app-map' && view.id !== 'app-list' && !window._appGuest && typeof nav === 'function') { nav('browse'); return; }
+    if (view && view.id !== 'app-map' && view.id !== 'app-list' && view.id !== 'app-community' && !window._appGuest && typeof nav === 'function') { nav('browse'); return; }
     // 5. Home already: leave, like other Android apps
     leave();
   } catch (e) { console.warn('back button', e); }
@@ -227,7 +230,7 @@ async function auUseBuiltIn(U, cur) {
 
 // ---- "Yoodle has been updated" bar: switch to the waiting live update now instead of when the app goes to the background ----
 // Switching starts the page again, so the bar only shows (and Refresh only works) while nothing can be lost.
-var AU_CALM = ['app-map', 'app-list', 'app-myjobs', 'app-messages', 'app-contacts'];
+var AU_CALM = ['app-map', 'app-list', 'app-community', 'app-myjobs', 'app-messages', 'app-contacts'];
 var AU_DRAFTS = ['p-title', 'p-desc', 'fb-text', 'contact-msg']; // text stays in these after leaving their screen
 function auBusy() {
   if (typeof me === 'undefined' || !me || AU.blocked) return true; // signed out: maybe in the middle of signing in
@@ -237,6 +240,7 @@ function auBusy() {
   if (f && /^(INPUT|TEXTAREA|SELECT)$/.test(f.tagName)) return true;
   if (AU_DRAFTS.some(function (id) { var el = document.getElementById(id); return el && String(el.value || '').trim(); })) return true;
   if (document.getElementById('pm-setup')) return true; // Pro set-up form, closed but filled in (js/pro-setup.js)
+  if (typeof CF !== 'undefined' && CF && (CF.busy || (CF.draft && (CF.draft.pic || CF.draft.text.trim())))) return true; // community post not sent yet (js/community-feed.js)
   if (typeof CP !== 'undefined' && CP && CP.busy) return true; // photo being sent (js/chat-photos.js)
   if (typeof CS !== 'undefined' && CS && CS.rows && CS.rows.length) return true; // message not sent yet (js/chat-send.js)
   if (typeof _iapBusy !== 'undefined' && _iapBusy) return true; // paying for the ID check (js/id-verification.js)

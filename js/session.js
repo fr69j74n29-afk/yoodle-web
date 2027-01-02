@@ -16,6 +16,7 @@ function closeAllMemberOverlays(){
   try{if(window.ksStop)ksStop();}catch(e){} // chats kept on this device (js/chat-store.js)
   try{if(window.mmLeave)mmLeave();rxReset();}catch(e){} // message menu, reactions (js/message-menu.js, js/reactions.js)
   try{if(window.cpReset)cpReset();}catch(e){} // photos in chats (js/chat-photos.js)
+  try{if(window.cfReset)cfReset();}catch(e){} // community feed (js/community-feed.js)
   try{if(window.svReset)svReset();if(window.shReset)shReset();}catch(e){} // saved jobs and helpers (js/saved.js), cards in chats (js/share-card.js)
   try{if(window.ncReset)ncReset();}catch(e){} // new chats: list, live channels, switch (js/new-chats.js)
   try{if(window.pmReset)pmReset();}catch(e){} // Pro mode (js/pro-mode.js)
@@ -139,6 +140,7 @@ async function showApp(){
   loadNotifications(); // bell count in the top bar
   if(!land&&window.ncInit)ncInit(); // new chats, if switched on for this member (js/new-chats.js)
   if(!land&&window.cpInit)cpInit(); // photos in chats, if switched on for this member (js/chat-photos.js)
+  if(window.cfInit)cfInit(); // community feed, if switched on for this member (js/community-feed.js)
   if(window.cnResume)cnResume(); // opened an invitation or scanned a QR code (?connect=, js/connect.js)
   if(window._openBell){window._openBell=false;openNotifications();} // tapped an admin notification push (?nt=1, js/main.js)
   loadPendingRatings();
