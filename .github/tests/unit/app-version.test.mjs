@@ -182,10 +182,21 @@ test('nobody is forced to a version their store does not have', () => {
   }
 });
 
-test('closing the banner remembers this store\'s version', () => {
-  const { yd } = setup('ios');
-  yd.document.getElementById = () => null;
-  yd["AU.manifest = { latest: '1.2', latest_ios: '1.2.1' }"];
-  yd.auCloseBanner();
-  assert.equal(yd.localStorage.getItem('yoodle_update_banner_closed'), '1.2.1');
+// Rhea, 1 Jan 2027: closing the banner only lasts until the app is opened again
+test('the closed banner stays away while the app is open, and comes back when it is opened again, until the update', () => {
+  const m = manifest({ min: '1.2', latest: '1.2', latest_ios: '1.2.2', latest_android: '1.2.2' });
+  for (const platform of ['ios', 'android']) {
+    const { yd, shown } = setup(platform);
+    yd.document.getElementById = () => null;
+    yd["auShowBanner = (m) => { AU.manifest = m; shown.push('banner'); }"];
+    yd.localStorage.setItem('yoodle_update_banner_closed', '1.2.2'); // closed in an older version: doesn't count any more
+    yd.auVersionGate(m, '1.2', '99'); assert.equal(shown.length, 1, platform);
+    yd.auCloseBanner();
+    yd.auVersionGate(m, '1.2', '99'); assert.equal(shown.length, 1); // a check while it's open
+    yd.auBannerBack(); assert.equal(shown.length, 2); // opened again
+    yd.auBannerBack(); assert.equal(shown.length, 2); // wasn't closed: nothing to do
+    yd.auCloseBanner(); yd.auBannerBack(); assert.equal(shown.length, 3); // every time
+    const done = setup(platform); done.yd.auVersionGate(m, '1.2.2', '99'); done.yd.auBannerBack();
+    assert.deepEqual(done.shown, []); // updated
+  }
 });
