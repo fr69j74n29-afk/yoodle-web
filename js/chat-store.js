@@ -12,6 +12,7 @@
 //    or left, its person is blocked, or the contact is removed; a photo when it's deleted or reported.
 //  * In IndexedDB. The phone may clear it (little space; Safari after a week without a visit): then it's loaded as before. Nothing here
 //    ever fails for the caller: without storage, everything works as without this file.
+//  * The chat list is kept here too, under 'inbox': js/inbox.js.
 // Classic script, same global scope as the other js/ files. Prefix ks.
 
 var KS={db:null,gen:0,timer:null}; // gen: goes up at sign-out, so nothing that was on its way is written after it
@@ -128,17 +129,18 @@ function ksPhotoDrop(path){_ksDo('photos','readwrite',o=>{o.delete(path);});}
 // ---------- away with it ----------
 function _ksEach(name,f){return _ksDo(name,'readwrite',o=>{o.openCursor().onsuccess=e=>{const c=e.target.result;if(!c)return;const v=f(c.value);if(v===null)c.delete();else if(v!==c.value)c.update(v);c.continue();};},10000);}
 function ksDrop(id){ // a chat deleted or left
-  clearTimeout(KS.timer);_ksGone(id);
+  clearTimeout(KS.timer);if(window.ibForget)ibForget();_ksGone(id);
 }
 function _ksGone(id){
   _ksDo('chats','readwrite',o=>{o.delete(id);});if(id.startsWith('chat:'))_ksEach('photos',p=>'chat:'+p.chat===id?null:p);
 }
 async function ksContact(person){ // a contact removed (js/contacts.js): our private chat. Job chats with them stay
-  clearTimeout(KS.timer);const gone=[];
+  clearTimeout(KS.timer);const gone=[];if(window.ibForget)ibForget();
   await _ksEach('chats',c=>{if(c.other!==person||!c.id.startsWith('chat:'))return c;gone.push(c.id);return null;});
   gone.forEach(_ksGone);
 }
 function ksBlocked(person){ // their chat with me, and their messages in groups
+  if(window.ibForget)ibForget();
   const mine=p=>p.path.startsWith(person+'/');
   _ksEach('chats',c=>c.other===person?null:c.msgs.some(m=>m.sender_id===person)?{...c,msgs:c.msgs.filter(m=>m.sender_id!==person),quotes:c.quotes.filter(m=>m.sender_id!==person)}:c);
   _ksEach('photos',p=>mine(p)?null:p);
