@@ -90,7 +90,7 @@ test('just started, switch not known yet: private chats of the copy are in the l
 function offline() {
   const s = { off: true, switches: 0, disk: { id: 'inbox', owner: 'ME', at: 1e12, sig: 'x', jobs: [job('A')], chats: [chat('C'), chat('G', { kind: 'group' }), chat('T', { kind: 'group' })], teams: ['T'] } };
   s.yd = load(['core-config.js', 'core-state.js', 'core-ui.js', 'chat-store.js', 'inbox.js', 'new-chats.js', 'groups.js', 'teams.js'], { setup: (ctx) => { ctx.__s = s; ctx.indexedDB = {}; } });
-  s.yd["(()=>{Date.now=()=>1e12;me={id:'ME'};myProfileId='ME';const no=()=>({data:null,error:{message:'Failed to fetch'}});sb={rpc:async()=>__s.off?no():{data:{same:true},error:null}};_ksWipeDue=()=>false;ksTidy=()=>{__s.tidy=(__s.tidy||0)+1;};mySwitches=async()=>{__s.switches++;return __s.off?no():{data:{new_chats:true},error:null};};_ncSyncLive=()=>{};ctRefresh=()=>{};ctBadge=ctReset=undefined;refreshUnreadCount=loadMessages=()=>{};_ksDo=async(n,m,run)=>{let r=null;run({get:()=>{r=__s.disk;},put(){},delete(){}});return r;};})()"];
+  s.yd["(()=>{Date.now=()=>1e12;me={id:'ME'};myProfileId='ME';const no=()=>({data:null,error:{message:'Failed to fetch'}});sb={rpc:async()=>__s.off?no():{data:{same:true},error:null}};_ksWipeDue=()=>false;ksTidy=()=>{__s.tidy=(__s.tidy||0)+1;};mySwitches=async()=>{__s.switches++;return __s.off?no():{data:{new_chats:true},error:null};};_ncSyncLive=()=>{};ctRefresh=()=>{};ctBadge=ctReset=undefined;refreshUnreadCount=loadMessages=_setMessageBadge=()=>{};globalThis._msgUnread=false;_ksDo=async(n,m,run)=>{let r=null;run({get:()=>{r=__s.disk;},put(){},delete(){}});return r;};})()"];
   s.ids = async () => [...await s.yd.ncRows()].map((c) => c.chat_id).join();
   return s;
 }
