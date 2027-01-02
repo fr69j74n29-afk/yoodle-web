@@ -24,7 +24,7 @@ let _unreadSeq=0; // the newest question wins: an older, slower answer (from bef
 async function refreshUnreadCount(){
   if(!sb||!me)return;
   const pid=myProfileId||me.id,seq=++_unreadSeq,at=Date.now(),dirt=tabCache.messages.dirt;
-  const[{data},nc]=await Promise.all([sb.rpc('get_conversations',{user_id:pid}),window.ncRows?ncRows():[]]); // nc: new chats (js/new-chats.js), [] while switched off
+  const[{data},nc]=await Promise.all([ibJobs(),window.ncRows?ncRows():[]]); // nc: new chats (js/new-chats.js), [] while switched off. One request together, and only the changes: js/inbox.js
   if(seq!==_unreadSeq||!me||pid!==(myProfileId||me.id))return; // a newer question, signed out, or another account
   const hasAny=convReachable(data).some(c=>c.has_unread)||nc.some(c=>c.has_unread); // only chats the member can open (js/core-state.js), or the dot could never clear
   _setMessageBadge(hasAny);

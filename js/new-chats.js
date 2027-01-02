@@ -16,7 +16,7 @@
 // Classic script, same global scope as the other js/ files (js/README.md). Others call it through guarded hooks
 // (if(window.ncX)…): if this file fails to load, the app works as before.
 
-var NC={on:false,ready:null,owner:null,rows:[],chat:null,live:{}};
+var NC={on:false,wait:false,ready:null,owner:null,rows:[],chat:null,live:{}};
 var NC_MAX=4000;        // characters, same limit as chat_send()
 var NC_LIVE_MAX=20;     // newest chats that get a live channel
 
@@ -28,12 +28,12 @@ function ncInit(){
   if(!sb||!me)return;
   const pid=_ncPid();
   if(NC.owner!==pid)ncReset();
-  NC.owner=pid;
+  NC.owner=pid;NC.wait=!NC.on;
   NC.ready=mySwitches().then(({data,error})=>{
     if(NC.owner!==pid)return; // signed out or switched account meanwhile
-    NC.on=!error&&data?.new_chats===true;
+    NC.on=!error&&data?.new_chats===true;NC.wait=false;
     if(window.ctBadge)ctBadge(); // address-book icon (js/contacts.js)
-    if(!NC.on)return;
+    if(!NC.on){if(!error&&NC.rows.length){NC.rows=[];refreshUnreadCount();}return;} // switched off: away with the ones kept on this device. No answer (no signal): they stay until one comes
     if(window.ctRefresh)ctRefresh();
     if(window.tmInit)tmInit(data); // teams, if switched on for this member (js/teams.js)
     tabDirty('messages');refreshUnreadCount(); // the list may have loaded before the answer came
@@ -45,7 +45,7 @@ function ncInit(){
 function ncReset(){
   ncOnClose();
   Object.keys(NC.live).forEach(_ncStopLive);
-  NC.on=false;NC.ready=null;NC.owner=null;NC.rows=[];
+  NC.on=false;NC.wait=false;NC.ready=null;NC.owner=null;NC.rows=[];
   if(window.ctReset)ctReset(); // js/contacts.js
   if(window.grReset)grReset(); // js/groups.js
   if(window.tmReset)tmReset(); // js/teams.js
@@ -54,15 +54,16 @@ function ncReset(){
 // ---------- list and unread dot ----------
 // My new chats, newest first; [] while switched off. If the call fails, the last list is kept.
 async function ncRows(){
+  if(NC.wait&&NC.rows.length){NC.miss=true;return NC.rows;} // on or off isn't known yet: the ones kept on this device (js/inbox.js)
   if(!NC.on||!sb||!me)return[];
   const pid=_ncPid();
   if(window.grLoad)grLoad(); // invitations to groups (js/groups.js), drawn on their own
   if(window._tmOn&&_tmOn())tmStale(); // live or not (js/teams.js)
-  const{data,error}=await sb.rpc('my_chats');
+  const{data,error}=await ibChats();
   if(NC.owner!==pid)return[];
   NC.miss=!!error; // js/realtime.js: these rows may be old
   if(error){console.warn('new chats',error.message);return NC.rows;}
-  NC.rows=(data||[]).filter(c=>c.kind==='direct'||(c.kind==='group'&&window.grActive));
+  NC.rows=_ncMine(data);
   _ncSyncLive();
   if(NC.chat&&_ncOnScreen(NC.chat.chat_id)){ // the open chat has something newer than what's shown (a live message was missed)
     const c=NC.rows.find(r=>r.chat_id===NC.chat.chat_id);
@@ -72,6 +73,7 @@ async function ncRows(){
   if(window._ctView&&_ctView()&&CT.loaded)ctRender(); // my groups in Contacts (js/contacts.js)
   return NC.rows;
 }
+function _ncMine(rows){return (rows||[]).filter(c=>c.kind==='direct'||(c.kind==='group'&&window.grActive));}
 function ncSig(rows){return (rows||[]).map(c=>'|nc'+c.chat_id+':'+(c.last_at||'')+':'+(c.has_unread?1:0)).join('');}
 
 // One row, same look as a job chat. data-chat (not data-conv): its swipe action is Delete (ncSwipe), not the job actions.

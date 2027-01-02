@@ -11,7 +11,7 @@ const tick = () => new Promise((r) => setImmediate(r));
 function setup(rows) {
   const s = { calls: 0, rows, nc: [], gate: null, fail: false, now: 1e12, badge: null, html: '', drawn: [], active: false };
   const el = { _tabHtml: null, get innerHTML() { return s.html; }, set innerHTML(v) { s.html = v; s.drawn.push(v === 'SPIN' ? 'SPIN' : 'list'); }, querySelectorAll: () => [] };
-  const yd = load(['core-config.js', 'core-state.js', 'core-ui.js', 'realtime.js', 'messages.js'], {
+  const yd = load(['core-config.js', 'core-state.js', 'core-ui.js', 'inbox.js', 'realtime.js', 'messages.js'], {
     setup: (ctx) => {
       const get = ctx.document.getElementById;
       ctx.document.getElementById = (id) => (id === 'conversations-list' ? el : id === 'app-messages' ? { classList: { contains: () => s.active } } : get(id));
@@ -19,7 +19,7 @@ function setup(rows) {
     },
   });
   yd[`(()=>{Date.now=()=>__s.now;me={id:'ME'};myProfileId='ME';spin=()=>'SPIN';idvChip=()=>'';_setMessageBadge=v=>{__s.badge=v;};globalThis._notifs=[];askTitle=t=>t;
-    sb={rpc:async()=>{__s.calls++;const d=__s.rows,f=__s.fail;if(__s.gate)await __s.gate;return f?{data:null,error:{message:'off'}}:{data:d,error:null};}};})()`];
+    sb={rpc:async(fn,a)=>{if(fn!=='my_inbox')throw Error(fn);__s.calls++;const d=__s.rows,f=__s.fail,sig=JSON.stringify(d);if(__s.gate)await __s.gate;return f?{data:null,error:{message:'off'}}:{data:a.p_sig===sig?{same:true}:{jobs:d,chats:[],invites:[],sig},error:null};}};})()`];
   s.yd = yd; s.has = (id) => s.html.includes(`data-conv="${id}"`);
   s.open = () => yd["tabFresh('messages')||loadMessages(true)"]; // as nav() does
   return s;
@@ -92,10 +92,10 @@ test('Messages open: a check that finds something new redraws it from the same a
   await s.yd.refreshUnreadCount(); await tick(); assert.equal(s.calls, 2); assert.equal(s.badge, true); assert.ok(s.has('B'));
   const n = s.drawn.length; await s.yd.refreshUnreadCount(); await tick(); assert.equal(s.calls, 3); assert.equal(s.drawn.length, n);
 });
-test('Messages open, live message: the check and the reload together stay two downloads', async () => {
+test('Messages open, live message: the check and the reload share one download', async () => {
   const s = setup([row('A')]); s.active = true; await s.open(); s.rows = [row('B')]; const free = gated(s);
   s.yd["(()=>{tabDirty('messages');refreshUnreadCount();loadMessages();})()"]; free(); await tick(); await tick(); await tick();
-  assert.equal(s.calls, 3); assert.ok(s.has('B')); assert.equal(s.yd['!!tabCache.messages.busy'], false);
+  assert.equal(s.calls, 2); assert.ok(s.has('B')); assert.equal(s.yd['!!tabCache.messages.busy'], false);
 });
 test('the new chats didn\'t load: shown, but asked for again', async () => {
   const s = setup([row('A')]); s.yd['(()=>{globalThis.NC={miss:true};})()']; await s.yd.refreshUnreadCount();

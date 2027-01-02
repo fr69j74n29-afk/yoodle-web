@@ -54,7 +54,7 @@ function _grList(a){a=a.map(x=>esc(x));return a.length<2?a[0]||'':a.length<4?a.s
 async function grLoad(){
   if(!_grOn())return null;
   const seq=++GR.seq,who=_ncPid();
-  const{data,error}=await sb.rpc('my_group_invites');
+  const{data,error}=await ibInvites();
   if(who!==_ncPid()||!_grOn())return null;
   if(error){console.warn('group invitations',error.message);return null;} // the last list stays
   const rows=Array.isArray(data)?data:[];
