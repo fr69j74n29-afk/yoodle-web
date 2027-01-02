@@ -2434,7 +2434,8 @@ async function loadIdvList() {
     el.innerHTML = '<div style="padding:14px 0;color:var(--muted);font-size:13px">No ID verification sales yet.</div>';
     return;
   }
-  const store = { stripe: 'Stripe', apple: 'Apple', google: 'Google Play' };
+  const store = { stripe: 'Website · Stripe', apple: 'iPhone app · Apple', google: 'Android app · Google Play' };
+  const place = { stripe: 'Website', apple: 'iPhone app', google: 'Android app' };
   const colour = { verified: '#1F8E5A', processing: '#2563EB', pending: '#2563EB', requires_input: '#D97706', canceled: '#DC5046', none: 'var(--muted)' };
   const label = { verified: 'Verified', processing: 'Checking', pending: 'Started', requires_input: 'Failed, can retry', canceled: 'Cancelled', none: 'Paid, not started' };
   const money = c => '$' + (Number(c || 0) / 100).toFixed(2);
@@ -2447,7 +2448,8 @@ async function loadIdvList() {
     return `<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;${i ? 'border-top:1px solid var(--border);' : ''}">
       <div style="min-width:0">
         <div style="font-size:14px;font-weight:700;color:var(--text);word-break:break-word">${esc(r.name || 'Deleted account')}</div>
-        <div style="${mono};margin-top:2px"><span style="border:1px solid var(--border);border-radius:4px;padding:0 5px;margin-right:7px;color:var(--text)">${esc(store[r.source] || r.source || '-')}</span>${money(r.amount_total)} ${esc(String(r.currency || '').toUpperCase())}</div>
+        <div style="${mono};margin-top:2px"><span style="border:1px solid var(--border);border-radius:4px;padding:0 5px;margin-right:7px;color:var(--text);white-space:nowrap">${esc(store[r.source] || r.source || '-')}</span></div>
+        <div style="${mono};margin-top:3px">${money(r.amount_total)} ${esc(String(r.currency || '').toUpperCase())}</div>
         ${r.order_ref ? `<div style="${mono};margin-top:2px;word-break:break-all">${esc(r.order_ref)}</div>` : ''}
         ${extra ? `<div style="${mono};margin-top:2px">${esc(extra)}</div>` : ''}
       </div>
@@ -2473,7 +2475,7 @@ async function loadIdvList() {
       const mr = rows.filter(r => r.month === m), s = sum(mr);
       const [y, mo] = m.split('-').map(Number);
       const name = new Date(y, mo - 1, 1).toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
-      const by = mr.filter(r => Number(r.sales)).map(r => `${store[r.source] || r.source} ${r.sales}`).concat(s.refunded ? [`${s.refunded} refunded`] : []).join(' · ');
+      const by = mr.filter(r => Number(r.sales)).map(r => `${place[r.source] || r.source} ${r.sales}`).concat(s.refunded ? [`${s.refunded} refunded`] : []).join(' · ');
       return line(`<b>${esc(name)}</b><div style="font-size:11px;color:var(--muted);margin-top:1px">${esc(by)}</div>`, s, 'border-top:1px solid var(--border);');
     }).join('');
     const title = { cad: 'CANADA · CAD', usd: 'USA · USD' }[cur] || esc(String(cur).toUpperCase());
