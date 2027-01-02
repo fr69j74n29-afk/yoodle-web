@@ -84,7 +84,7 @@ function locateUser(silent) {
     if(_needHome&&cache){setTimeout(()=>{if(_needHome)homeSave(lat,lng);},700);return;}
     if(cache)_saveLastGps(lat,lng); // last known GPS → start point / home base (non-helpers)
     // Move only if meaningfully different from where the map already sits
-    if(map&&!(silent&&window.pmOn&&pmOn())&&haversineKm(userLat,userLng,lat,lng)*1000>50) // Pro mode opens at the business, not at my GPS
+    if(map&&haversineKm(userLat,userLng,lat,lng)*1000>50)
       map.flyTo({center:[lng,lat],zoom:map.getZoom()}); // moveend handles userLat/userLng + loadJobs
     else
       updateCircleOverlay();

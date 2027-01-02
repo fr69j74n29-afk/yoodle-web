@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Partner program | Yoodle</title>
+<title>Sales partner program | Yoodle</title>
 <meta name="robots" content="noindex,nofollow">
 <meta name="description" content="For Yoodle members. Sign in to read this page.">
-<meta property="og:title" content="Yoodle partner program">
+<meta property="og:title" content="Yoodle sales partner program">
 <meta property="og:description" content="For Yoodle members. Sign in to read this page.">
 <link rel="icon" href="/favicon.ico">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -14,35 +14,41 @@
 <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0"></script>
 <style>
-:root{--bg:#F5F4EF;--card:#fff;--line:#D4D6CD;--text:#1E2620;--soft:#4A5A4E;--green:#2E7D52;--tint:#E8EFE7}
+/* yoodle.ca landing page look: colours, logo and shapes from index.html (#view-auth) */
+:root{--bg:#EEF2EC;--card:#fff;--line:#DCE3DD;--text:#1F2A24;--soft:#4F5F56;--green:#4A7359;--tint:#E3ECE5;--mint:#8DE0A8;--orange:#F97316}
 *{box-sizing:border-box;margin:0;padding:0}
-body{background:var(--bg);color:var(--text);font:400 17px/1.6 'Nunito',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+body{background:radial-gradient(circle at 0 0,rgba(92,138,106,.12),transparent 330px),radial-gradient(circle at 100% 100%,rgba(61,107,80,.10),transparent 260px),var(--bg);min-height:100vh;color:var(--text);font:400 17px/1.6 'Nunito',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
 .wrap{max-width:720px;margin:0 auto;padding:0 20px}
-header{border-bottom:1px solid var(--line);background:var(--card)}
-header .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;height:64px}
-.wm{font-family:'Fredoka One',cursive;font-size:28px;line-height:1;text-decoration:none;color:var(--green)}
+header .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:18px}
+.wm{font-family:'Fredoka One',cursive;font-size:34px;line-height:1.2;text-decoration:none}
+.wm i{font-style:normal}
+.ly{color:#9078C0}.lo1{color:#5E9E2E}.lo2{color:#7577D6}.ld{color:#1F8E9E}.ll{color:#D9600A}.le{color:#A07E14}.lca{color:#6B7A71;font-size:.45em}
 .link{background:none;border:0;font:700 15px 'Nunito',sans-serif;color:var(--soft);text-decoration:underline;text-underline-offset:3px;cursor:pointer;padding:10px 0}
+#signout{background:var(--tint);color:var(--green);border-radius:999px;padding:10px 18px;font-weight:800;text-decoration:none}
+a{color:var(--green)}
 main{padding:36px 0 64px}
 h1{font-family:'Fredoka One',cursive;font-weight:400;font-size:clamp(30px,6vw,42px);line-height:1.15;margin-bottom:14px;text-wrap:balance}
-h2{font-size:22px;font-weight:800;line-height:1.3;margin:38px 0 10px}
+h2{font-family:'Fredoka One',cursive;font-size:23px;font-weight:400;line-height:1.3;margin:38px 0 10px}
 p+p{margin-top:12px}
-.eyebrow{font-weight:800;color:var(--green);margin-bottom:8px}
+.eyebrow{font-weight:800;font-size:14px;letter-spacing:.12em;text-transform:uppercase;color:var(--soft);margin-bottom:8px}
 .lead{font-size:19px;color:var(--soft)}
-.soon{background:var(--tint);border-radius:12px;padding:16px 18px;margin-top:24px}
-#page ol,#page ul{padding-left:24px}
-#page li{margin:8px 0;padding-left:4px}
-#page li::marker{color:var(--green);font-weight:800}
-.tbl{overflow-x:auto;margin:14px 0;background:var(--card);border:1px solid var(--line);border-radius:12px}
+.soon{background:var(--tint);border-radius:18px;padding:16px 18px;margin-top:24px}
+#page ol,#page ul,#a-text ol,#a-text ul{padding-left:24px}
+#a-text>ol{margin-top:18px}
+#a-text>ol>li{margin:16px 0}
+#page li,#a-text li{margin:8px 0;padding-left:4px}
+#page li::marker,#a-text li::marker{color:var(--green);font-weight:800}
+.tbl{overflow-x:auto;margin:14px 0;background:var(--card);border:1px solid var(--line);border-radius:18px}
 table{border-collapse:collapse;width:100%;font-size:16px}
 th,td{text-align:left;padding:11px 14px;border-top:1px solid var(--line);vertical-align:top}
 thead th{border-top:0;font-weight:800}
 td:nth-child(n+2){font-weight:700}
-.end{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px;margin-top:40px}
+.end{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:22px;margin-top:40px}
 .end h2{margin-top:0}
-.box{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:24px;max-width:440px;margin:0 auto}
+.box{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:24px;max-width:440px;margin:0 auto}
 .box h1{font-size:28px}
 .box>*+*{margin-top:12px}
-.btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:50px;border-radius:12px;border:1px solid var(--green);background:var(--green);color:#fff;font:800 16px 'Nunito',sans-serif;cursor:pointer;text-decoration:none;padding:10px 16px}
+.btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:54px;border-radius:18px;border:1px solid var(--green);background:var(--green);color:#fff;font:800 16px 'Nunito',sans-serif;cursor:pointer;text-decoration:none;padding:10px 16px}
 .btn.out{background:var(--card);color:var(--text);border-color:var(--line)}
 .btn:disabled{opacity:.6;cursor:default}
 .end .btn{margin-top:14px;max-width:340px}
@@ -51,13 +57,48 @@ input{width:100%;min-height:50px;font:400 17px 'Nunito',sans-serif;color:var(--t
 .or{text-align:center;color:var(--soft)}
 .small{font-size:15px;color:var(--soft)}
 .err{color:#A3261B;font-weight:700}
+.steps7{list-style:none;padding:0;margin-top:18px}
+.steps7 li{display:flex;gap:14px;padding:14px 0;border-top:1px solid var(--line)}
+.steps7 .dot{flex:0 0 28px;height:28px;border-radius:50%;border:2px solid #8A9A8C;color:var(--soft);font-weight:800;font-size:14px;display:flex;align-items:center;justify-content:center}
+.steps7 .done .dot{background:var(--mint);border-color:var(--mint);color:#1F2A24}
+.steps7 .now .dot{background:var(--orange);border-color:var(--orange);color:#1F2A24}
+.steps7 .txt{flex:1}
+.steps7 b{display:block}
+.steps7 .later b{font-weight:600;color:var(--soft)}
+.steps7 .btn{margin-top:12px;max-width:300px}
+#progress{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:22px;margin-bottom:36px}
+#progress h1{font-size:30px;margin-bottom:6px}
+.kit{border-top:1px solid var(--line);margin-top:16px;padding-top:20px}
+.kit h2{margin:0 0 6px}
+.kit .row{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;justify-content:space-between;background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin-top:12px}
+.kit .row>div{flex:1 1 220px;min-width:0}
+.kit .row>.btns{flex:0 1 auto}
+.kit .code{font-family:'Fredoka One',cursive;font-size:30px;line-height:1.2;overflow-wrap:anywhere}
+.kit .url{font-weight:700;overflow-wrap:anywhere}
+.kit .btns{display:flex;flex-wrap:wrap;gap:8px}
+.kit .btn{width:auto;min-height:46px;margin:0;padding:8px 18px;font-size:15px}
+.kit .qr{display:flex;flex-wrap:wrap;gap:18px;align-items:center;margin-top:12px}
+.kit .qr img{width:210px;max-width:100%;height:auto;display:block;border:1px solid var(--line);border-radius:16px;background:#fff}
+.kit .qr>div{flex:1 1 220px}
+.kit .qr .btn{margin-top:12px}
+.agree{display:flex;gap:12px;align-items:flex-start;font-weight:700;margin:16px 0 0;cursor:pointer}
+.agree input{flex:0 0 24px;width:24px;min-height:24px;height:24px;margin:2px 0 0;accent-color:var(--green)}
+.grow{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:20px;margin:18px 0}
+.grow .pick{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
+.grow .pick button{flex:1 1 90px;min-height:46px;border-radius:14px;border:1.5px solid #8A9A8C;background:var(--card);color:var(--text);font:800 16px 'Nunito',sans-serif;cursor:pointer}
+.grow .pick button[aria-pressed=true]{background:var(--green);border-color:var(--green);color:#fff}
+.grow .bars{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:end;text-align:center}
+.grow .bars b{display:block;font:400 clamp(21px,6vw,30px)/1.2 'Fredoka One',cursive}
+.grow .bars i{display:block;width:70%;margin:10px auto 0;border-radius:10px 10px 0 0;background:var(--mint)}
+.grow .bars .yr{border-top:1px solid #8A9A8C;padding-top:8px;font-weight:800}
+.grow .small{line-height:1.4}
 [hidden]{display:none!important}
 :focus-visible{outline:3px solid #7FB394;outline-offset:2px}
 </style>
 </head>
 <body>
 <header><div class="wrap">
-  <a class="wm" href="/" aria-label="Yoodle home">yoodle</a>
+  <a class="wm" href="/" aria-label="Yoodle home"><span aria-hidden="true"><i class="ly">y</i><i class="lo1">o</i><i class="lo2">o</i><i class="ld">d</i><i class="ll">l</i><i class="le">e</i><i class="lca">.ca</i></span></a>
   <button class="link" id="signout" type="button" hidden>Sign out</button>
 </div></header>
 <main><div class="wrap">
@@ -66,7 +107,7 @@ input{width:100%;min-height:50px;font:400 17px 'Nunito',sans-serif;color:var(--t
 
 <section id="v-out" class="box" hidden>
   <h1>For Yoodle members</h1>
-  <p>Sign in with your Yoodle account to read about our partner program.</p>
+  <p>Sign in with your Yoodle account to read about our sales partner program.</p>
   <button class="btn out" id="google" type="button"><svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.9 1.2 8 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.9 1.2 8 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>Continue with Google</button>
   <p class="or">or</p>
   <form id="f-email"><label for="email">Email</label><input id="email" type="email" autocomplete="email" required><button class="btn" id="b-email">Email me a sign-in code</button></form>
@@ -75,44 +116,237 @@ input{width:100%;min-height:50px;font:400 17px 'Nunito',sans-serif;color:var(--t
   <p class="small">Not a member yet? <a href="/">Join free on yoodle.ca</a>, then open this link again.</p>
 </section>
 
-<section id="v-note" class="box" hidden><h1 id="n-title"></h1><p id="n-text"></p><a class="btn" id="n-link" href="/"></a></section>
+<section id="v-note" class="box" hidden><h1 id="n-title"></h1><p id="n-text"></p><a class="btn" id="n-link" href="/"></a><button class="btn" id="n-ask" type="button" hidden>Ask for a new link</button></section>
 
 <article id="v-page" hidden>
+  <section id="progress" hidden><h1 id="p-title" tabindex="-1">Your progress</h1><p class="small" id="p-count"></p><ol class="steps7" id="p-list"></ol><div id="kit" class="kit" hidden></div></section>
+  <p class="soon" id="until" style="margin:0 0 28px" hidden></p>
   <div id="page"></div>
-  <div class="end"><h2>Interested or have a question?</h2><p id="end-text"></p><a class="btn" id="end-link" href="/"></a></div>
+  <form class="end" id="f-review" hidden><h2>Ready for the training?</h2>
+    <label class="agree"><input type="checkbox" id="agree"><span>I've read this page and I'm interested in the training.</span></label>
+    <p class="err" id="r-err" role="alert" style="margin-top:12px" hidden></p>
+    <button class="btn" id="b-review">Submit and start training</button></form>
+  <p class="small" id="ask" style="margin-top:24px" hidden>Have a question? <a id="ask-link" href="/">Message Yoodle Partners</a></p>
+</article>
+
+<article id="v-agree" hidden>
+  <p class="eyebrow">Step 4 of 7</p>
+  <h1 id="a-title" tabindex="-1">Sales partner agreement</h1>
+  <p class="soon" id="a-done" style="margin:0 0 24px" hidden></p>
+  <div id="a-text" style="background:var(--card);border:1px solid var(--line);border-radius:20px;padding:22px"></div>
+  <form class="end" id="f-agree"><h2>Accept the agreement</h2>
+    <label for="legal" style="margin-top:12px">Your full legal name</label><input id="legal" autocomplete="name" maxlength="120" aria-describedby="a-err">
+    <label class="agree" style="margin-top:4px"><input type="checkbox" id="a-ok"><span>I've read this agreement and I agree to it.</span></label>
+    <p class="err" id="a-err" role="alert" style="margin-top:12px" hidden></p>
+    <button class="btn" id="b-agree">I accept</button></form>
+  <a class="btn out" id="a-back" href="partners" style="margin-top:20px;max-width:340px">Back to my progress</a>
 </article>
 
 </div></main>
 <script>
-// yoodle.ca/partners (26 Dec 2026): the partner program, for signed-in Yoodle members only. The text isn't in this file (this code is public):
-// get_member_page('partners') returns it only to a signed-in member. To change the text, update public.member_pages.
+// yoodle.ca/partners (26 Dec 2026): the partner program, only for members an admin sent the link to (admin-partners.html). The link works for
+// 7 days; after "Submit and start training" access stays and the page shows their progress. The text isn't in this file (this code is
+// public): get_partner_page('partners') checks access and returns it. To change the text, update public.member_pages.
 (function () {
   const $ = id => document.getElementById(id);
   const sb = window.supabase.createClient('https://pyzugtltkbpcxvokdmps.supabase.co', 'sb_publishable_9qnjqRwusYBArg79bBv81w_kauJZPBZ', { auth: { flowType: 'pkce', detectSessionInUrl: true } });
   const HERE = location.origin + location.pathname;
-  const show = v => ['loading', 'out', 'note', 'page'].forEach(x => { $('v-' + x).hidden = x !== v; });
+  const show = v => ['loading', 'out', 'note', 'page', 'agree'].forEach(x => { $('v-' + x).hidden = x !== v; });
   const err = t => { $('err').textContent = t || ''; $('err').hidden = !t; };
-  const note = (title, text, label, href) => { $('n-title').textContent = title; $('n-text').textContent = text; $('n-link').textContent = label; $('n-link').href = href; show('note'); };
+  const note = (title, text, label, href) => { $('n-title').textContent = title; $('n-text').textContent = text; $('n-link').textContent = label; $('n-link').href = href; $('n-link').hidden = !label; $('n-ask').hidden = true; show('note'); };
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  // "Start slow, grow big": monthly commission after 1, 3 and 5 years at a steady pace. The text and the plan price (data-price) come with the
+  // page from the database; without this script the box shows a plain table. First month free, 20% after that.
+  function grow(box) {
+    const price = Number(box.dataset.price) || 29.99, YEARS = [1, 3, 5], $$ = x => '$' + Math.round(x).toLocaleString('en-CA');
+    const pay = (perWeek, months, cancel) => { let n = 0; for (let k = 1; k < months; k++) n += (1 - cancel) ** k; return perWeek * 52 / 12 * n * price * 0.2; };
+    const pick = el('div', 'pick'), bars = el('div', 'bars'), said = el('p', 'small'); pick.setAttribute('role', 'group'); pick.setAttribute('aria-label', 'How many businesses you sign up'); said.setAttribute('role', 'status'); said.style.marginTop = '14px';
+    function draw(n) {
+      const top = pay(n, 60, 0), v = YEARS.map(y => [y, pay(n, y * 12, 0), pay(n, y * 12, 0.05)]);
+      bars.replaceChildren(...v.map(([, a]) => { const c = el('div'), i = el('i'); i.style.height = Math.max(6, a / top * 130) + 'px'; c.append(el('b', '', $$(a)), el('span', 'small', 'a month'), i); return c; }),
+        ...v.map(([y]) => el('div', 'yr', 'After ' + y + (y === 1 ? ' year' : ' years'))));
+      said.textContent = 'If 5 in 100 businesses cancel each month: ' + v.map(([y, , b]) => $$(b) + ' after ' + y + (y === 1 ? ' year' : ' years')).join(', ') + '.';
+      [...pick.children].forEach(b => b.setAttribute('aria-pressed', Number(b.dataset.n) === n));
+    }
+    [[1, '1 a week'], [3, '3 a week'], [7, '1 a day']].forEach(([n, t]) => { const b = el('button', '', t); b.type = 'button'; b.dataset.n = n; b.onclick = () => draw(n); pick.append(b); });
+    box.replaceChildren(pick, bars, said); draw(1);
+  }
+  const day = d => new Date(d).toLocaleDateString('en-CA', { month: 'long', day: 'numeric' });
+  let payNote = '';
+  const TRAIN = 'partners-training'; // relative: stays on /staging/ when testing there
+  // Payouts: the partner-payouts function creates the Stripe account and returns Stripe's page. ID and bank details never touch Yoodle.
+  let steps = null;
+  const payErr = t => { payNote = t || ''; const m = $('pay-err'); if (m) { m.textContent = payNote; m.hidden = !payNote; } };
+  async function payStart(b) {
+    const was = b.textContent; opening = true; b.disabled = true; b.textContent = 'Opening Stripe, please wait…'; payErr();
+    const { data, error } = await sb.functions.invoke('partner-payouts', { body: { action: 'start', path: location.pathname } });
+    if (!error && data && data.url) { location.href = data.url; return; }
+    opening = false; b.disabled = false; b.textContent = was; payErr("Stripe's page didn't open. Please try again.");
+  }
+  // While Stripe is checking, look again every 10 seconds, then every 30, for up to 15 minutes, only while the page is on screen.
+  let payTimer = 0, payFrom = 0, opening = false;
+  function payWatch() {
+    clearTimeout(payTimer);
+    if (!steps || !steps.payouts_open || !steps.payout_status || steps.payout_status === 'ready') { payFrom = 0; return; }
+    if (steps.payout_status !== 'checking' && back !== 'back') return; // unfinished: nothing changes until they continue
+    payFrom = payFrom || Date.now();
+    const gone = Date.now() - payFrom;
+    if (gone > 900000) return;
+    payTimer = setTimeout(async () => { if (!document.hidden && !opening) await payStatus(); payWatch(); }, gone < 120000 ? 10000 : 30000);
+  }
+  async function payStatus(tapped) {
+    const mine = turn, { data, error } = await sb.functions.invoke('partner-payouts', { body: { action: 'status' } });
+    if (mine !== turn || !steps) return;
+    if (error || !data) { if (tapped) payErr("We couldn't check. Please try again."); return; }
+    if (data.status === steps.payout_status) { if (tapped) payErr('Stripe is still checking. This page updates by itself.'); return; }
+    payNote = ''; steps.payout_status = data.status; progress(steps); payWatch();
+    if (data.status === 'ready' && !steps.code) { const { data: d } = await sb.rpc('get_partner_page', { p_slug: 'partners' }); if (mine === turn && d && d.steps && d.steps.code) progress(d.steps); }
+  }
+  // Code, link and QR code. Codes are made in the database once Stripe says ready; partner_settings.codes decides who sees them.
+  // The QR code is drawn here, on the partner's device. The library loads only when there is a code to show.
+  const QR = ['https://cdn.jsdelivr.net/npm/qrcode-generator@2.0.4/dist/qrcode.js', 'sha384-e9EFD6BGC90bkW9aDV5xbbBfzwN7G8YImHao2lfLVKV/hPB0E0go+H3I64h7oHtA'];
+  let qrLoad = null, kitCode = '';
+  const qrLib = () => qrLoad = qrLoad || new Promise((ok, no) => { const x = el('script'); x.src = QR[0]; x.integrity = QR[1]; x.crossOrigin = 'anonymous'; x.onload = () => ok(window.qrcode); x.onerror = () => { x.remove(); qrLoad = null; no(new Error('qr')); }; document.head.append(x); });
+  async function qrPicture(url, code) { // a PNG big enough to print
+    const lib = await qrLib(), q = lib(0, 'M'); q.addData(url); q.make();
+    try { await Promise.race([document.fonts.load("70px 'Fredoka One'"), new Promise(ok => setTimeout(ok, 1500))]); } catch (e) { /* the plain font is fine */ }
+    const n = q.getModuleCount(), px = Math.floor(1000 / (n + 8)), side = px * (n + 8), c = el('canvas'), g = c.getContext('2d');
+    c.width = side; c.height = side + 210; g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.fillStyle = '#000';
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (q.isDark(y, x)) g.fillRect((x + 4) * px, (y + 4) * px, px, px);
+    g.textAlign = 'center'; g.font = "74px 'Fredoka One', sans-serif"; g.fillText(code, side / 2, side + 50, side - 80);
+    g.fillStyle = '#4F5F56'; g.font = "700 42px 'Nunito', sans-serif"; g.fillText('Join Yoodle Pro · pro.yoodle.ca', side / 2, side + 125, side - 80);
+    return new Promise((ok, no) => c.toBlob(b => b ? ok(b) : no(new Error('png')), 'image/png'));
+  }
+  function kit(code) {
+    if (code === kitCode) return; // already on the page
+    kitCode = code || ''; const box = $('kit'); box.hidden = !code; box.replaceChildren(); if (!code) return;
+    const url = 'https://pro.yoodle.ca/?partner=' + encodeURIComponent(code), said = el('p', 'small'); said.setAttribute('role', 'status'); said.style.minHeight = '24px'; said.style.marginTop = '10px';
+    const btn = (label, fn, out) => { const b = el('button', out ? 'btn out' : 'btn', label); b.type = 'button'; b.onclick = () => fn(b); return b; };
+    const copy = (text, what) => async () => { try { await navigator.clipboard.writeText(text); said.textContent = what + ' copied.'; } catch (e) { said.textContent = 'Press and hold the text to copy it: ' + text; } };
+    const row = (cls, text, label, ...btns) => { const d = el('div', 'row'), t = el('div'), w = el('div', 'btns'); t.append(el('span', 'small', label), el('div', cls, text)); w.append(...btns); d.append(t, w); return d; };
+    const linkBtns = [btn('Copy link', copy(url, 'Link'), true)];
+    if (navigator.share) linkBtns.push(btn('Share', async () => { try { await navigator.share({ title: 'Yoodle Pro', text: 'Get your business found on Yoodle. My code is ' + code + '. I earn a commission if you join a paid plan.', url }); } catch (e) { /* closed */ } }, true));
+    const pic = el('div', 'qr'), side = el('div'), img = el('img'); img.alt = 'QR code that opens your link'; img.width = 210; img.hidden = true;
+    const text = el('p', 'small', 'Drawing your QR code…'), get = btn('Download QR code', () => {}); get.hidden = true; side.append(text, get); pic.append(img, side);
+    const draw = async () => {
+      text.textContent = 'Drawing your QR code…'; get.hidden = true;
+      try {
+        const blob = await qrPicture(url, code); if (kitCode !== code) return;
+        const src = URL.createObjectURL(blob); img.src = src; img.hidden = false; text.textContent = 'A business scans it with a phone camera and your link opens. Print it on a card or flyer, or show it on your phone.';
+        get.textContent = 'Download QR code'; get.onclick = () => { const a = el('a'); a.href = src; a.download = 'yoodle-' + code + '.png'; document.body.append(a); a.click(); a.remove(); said.textContent = 'QR code downloaded.'; };
+      } catch (e) { if (kitCode !== code) return; text.textContent = "The QR code didn't load. Check your connection."; get.textContent = 'Try again'; get.onclick = draw; }
+      get.hidden = false;
+    };
+    box.append(el('h2', '', 'Your code, link and QR code'), el('p', 'small', 'A business that uses any of these gets its first month free, on the monthly or the annual plan.'),
+      row('code', code, 'Your code', btn('Copy code', copy(code, 'Code'), true)), row('url', url, 'Your link', ...linkBtns), pic, said,
+      el('p', 'small', 'Whenever you share them, say that you earn a commission. They are only for you, and not for your own business.'));
+    draw();
+  }
+  // The first step that isn't done is the next one. Later steps open as each part is built.
+  function progress(st) {
+    steps = st;
+    const tried = st.attempts > 0, passed = !!st.passed_at, agreed = passed && !!st.agreed_at, paid = agreed && st.payout_status === 'ready';
+    const payStep = paid ? ['Ready. Stripe can pay you.']
+      : agreed && !st.payouts_open ? ['Coming soon. We\'ll message you when it\'s ready.']
+      : agreed && st.payout_status === 'checking' ? ['Stripe is checking your details. This page updates by itself when it\'s done, often within a few minutes.', 'Check again', () => payStatus(true)]
+      : agreed && st.payout_status ? ['Almost there. Stripe needs one more thing from you, often a photo of your ID. This is normal. Its page can take up to a minute to open.', 'Continue with Stripe', payStart]
+      : ['Stripe checks your identity, so we can pay you. Have your ID and bank details ready, and enter them only on Stripe\'s page, which can take up to a minute to open.', 'Set up payouts', payStart];
+    const code = paid && st.code || ''; kit(code);
+    const list = [
+      ['Partner page', true, 'Read on ' + day(st.reviewed_at)],
+      ['Training', tried, tried ? 'Lessons done' : '6 short lessons, free', 'Start or continue training', TRAIN],
+      ['Test', passed, passed ? 'Passed on ' + day(st.passed_at) : tried ? 'Last try: ' + st.last_score + ' of ' + st.total + '. You need 12 to pass.' : 'After the lessons', 'Study again', TRAIN + '?study=1'],
+      ['Sales partner agreement', agreed, agreed ? 'Accepted on ' + day(st.agreed_at) : 'Read and accept', agreed ? 'Read it again' : 'Read the agreement', 'partners?agreement=1'],
+      ['Set up payouts', paid, ...payStep],
+      ['Your code, link and QR code', !!code, code ? 'Your code is ' + code : paid ? 'We\'re getting it ready. We\'ll message you on Yoodle.' : 'You get these once Stripe says you\'re ready'],
+      ['Share and get paid', false, code ? 'Share them with local businesses. Your sales and balance will show here soon.' : 'Your sales and balance will show here']];
+    const now = list.findIndex(x => !x[1]);
+    $('p-count').textContent = now + ' of ' + list.length + ' steps done';
+    $('p-list').replaceChildren(...list.map(([name, ok, sub, label, href], i) => {
+      const li = el('li', ok ? 'done' : i === now ? 'now' : 'later'), dot = el('span', 'dot', ok ? '✓' : i + 1), t = el('div', 'txt');
+      dot.setAttribute('aria-hidden', 'true'); if (i === now) li.setAttribute('aria-current', 'step');
+      t.append(el('b', '', name), el('span', 'small', sub));
+      if (i === now && label) {
+        const go = typeof href === 'function', a = el(go ? 'button' : 'a', 'btn', label);
+        if (go) { a.type = 'button'; a.onclick = () => href(a); const m = el('p', 'err', payNote); m.id = 'pay-err'; m.setAttribute('role', 'alert'); m.hidden = !payNote; t.append(m); } else a.href = href;
+        t.append(a);
+      }
+      if (ok && typeof href === 'string' && href.includes('agreement')) { const a = el('a', 'small', label); a.href = href; a.style.display = 'block'; t.append(a); }
+      li.append(dot, t); return li;
+    }));
+  }
+  const AGREE = /[?&]agreement=1/.test(location.search);
   let turn = 0;
+  const back = new URLSearchParams(location.search).get('payouts'); // back = finished or saved for later, again = Stripe's link had expired
+  if (back) { history.replaceState(null, '', location.pathname); if (back === 'again') payNote = 'That Stripe page expired. Tap the button to open a new one.'; }
   async function start(session) {
     const mine = ++turn;
     $('signout').hidden = !session;
-    $('page').innerHTML = '';
+    $('page').innerHTML = ''; $('a-text').innerHTML = ''; kit('');
     if (!session) return show('out');
     show('loading');
-    const { data, error } = await sb.rpc('get_member_page', { p_slug: 'partners' });
+    const { data, error } = await sb.rpc('get_partner_page', { p_slug: AGREE ? 'partner-agreement' : 'partners' });
     if (mine !== turn) return;
     if (error || !data) return note("The page didn't open", 'Please check your connection and try again.', 'Try again', HERE);
     if (data.reason === 'signed_out') return show('out');
     if (data.reason === 'suspended') return note('This page is not available', 'Your Yoodle account is suspended. Email support@yoodle.ca if you think this is a mistake.', 'Go to Yoodle', '/');
     if (data.reason === 'not_member') return note('Finish joining Yoodle', 'Open Yoodle and accept the Terms of Use. Then open this link again.', 'Open Yoodle', '/');
+    if (data.reason === 'no_link') return note('You need a link from us', "On the Yoodle map, tap a red pin called “Help local businesses grow” and then I'm Interested. We'll send your link in your messages.", 'Open the map', '/');
+    if (data.reason === 'expired') { note('This link has expired', data.asked ? "You asked for a new link. We'll send it in your Yoodle messages." : 'Links work for 7 days.', data.asked ? 'Go to Yoodle' : '', '/'); $('n-ask').hidden = !!data.asked; return; }
+    if (data.reason === 'review_first') return note('Submit the partner page first', 'The agreement comes after the training and test.', 'Open the partner page', 'partners');
+    if (data.reason === 'pass_first') return note('Pass the test first', 'The agreement opens when you pass the training test.', 'Open the training', TRAIN);
     if (!data.ok) return note('Nothing here yet', 'Please try again later.', 'Go to Yoodle', '/');
+    if (AGREE) return agreement(data);
+    const ready = data.access === 'ready';
     $('page').innerHTML = data.html;
-    $('end-text').textContent = data.chat_task ? 'Reply in your chat with Yoodle Partners.' : "On the Yoodle map, tap a red pin called “Help local businesses grow” and then I'm Interested. We'll reply in your messages.";
-    $('end-link').textContent = data.chat_task ? 'Open my chat' : 'Open the map';
-    $('end-link').href = data.chat_task ? '/?task_id=' + encodeURIComponent(data.chat_task) : '/';
+    $('page').querySelectorAll('.grow').forEach(grow);
+    $('progress').hidden = !ready; if (ready) progress(data.steps);
+    if (ready && data.steps.payouts_open && data.steps.payout_status && data.steps.payout_status !== 'ready') payStatus().then(payWatch);
+    $('f-review').hidden = ready; $('agree').checked = false; rerr();
+    $('until').hidden = ready || !data.until;
+    if (data.until) $('until').textContent = 'You can read this page until ' + new Date(data.until).toLocaleString('en-CA', { month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + '. Submit at the bottom before then to keep access.';
+    $('ask').hidden = !data.chat_task; if (data.chat_task) $('ask-link').href = '/?task_id=' + encodeURIComponent(data.chat_task);
     show('page');
   }
+  // The agreement: partners?agreement=1. accept_partner_agreement() saves the name, date and version.
+  let ver = null;
+  const aerr = t => { $('a-err').textContent = t || ''; $('a-err').hidden = !t; };
+  function agreement(d) {
+    ver = d.version; $('a-text').innerHTML = d.html; aerr();
+    $('f-agree').hidden = !!d.accepted_at; $('a-done').hidden = !d.accepted_at;
+    if (d.accepted_at) $('a-done').textContent = 'Accepted by ' + d.legal_name + ' on ' + new Date(d.accepted_at).toLocaleDateString('en-CA', { year: 'numeric', month: 'long', day: 'numeric' }) + '. Version ' + d.version + '.';
+    show('agree');
+  }
+  $('legal').oninput = $('a-ok').onchange = () => aerr();
+  $('f-agree').onsubmit = async e => {
+    e.preventDefault(); const name = $('legal').value.trim();
+    if (!/\S\s+\S/.test(name)) { $('legal').focus(); return aerr('Enter your first and last name.'); }
+    if (!$('a-ok').checked) return aerr('Tick the box first.');
+    const b = $('b-agree'); b.disabled = true; b.textContent = 'Saving…';
+    const { data, error } = await sb.rpc('accept_partner_agreement', { p_version: ver, p_name: name });
+    b.disabled = false; b.textContent = 'I accept';
+    if (error || !data) return aerr("That didn't go through. Please try again.");
+    if (data.reason === 'new_version') { $('a-ok').checked = false; await start({}); return aerr('The agreement was just updated. Please read the new version.'); }
+    if (!data.ok) return aerr('Enter your full legal name.');
+    location.href = 'partners';
+  };
+  const rerr = t => { $('r-err').textContent = t || ''; $('r-err').hidden = !t; };
+  $('agree').onchange = () => rerr();
+  $('f-review').onsubmit = async e => {
+    e.preventDefault(); if (!$('agree').checked) return rerr('Tick the box first.');
+    const b = $('b-review'); b.disabled = true; b.textContent = 'Sending…';
+    const { data, error } = await sb.rpc('submit_partner_review');
+    b.disabled = false; b.textContent = 'Submit and start training';
+    if (error || !data) return rerr("That didn't go through. Please try again.");
+    if (!data.ok) return start({}); // the 7 days ran out while reading
+    location.href = TRAIN;
+  };
+  $('n-ask').onclick = async () => {
+    const b = $('n-ask'); b.disabled = true;
+    const { data, error } = await sb.rpc('ask_partner_link'); b.disabled = false;
+    if (error || !data) { $('n-text').textContent = "That didn't go through. Please try again."; return; }
+    start({});
+  };
   $('google').onclick = async () => { err(); const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: HERE } }); if (error) err('Sign-in error: ' + error.message); };
   $('f-email').onsubmit = async e => {
     e.preventDefault(); err(); const b = $('b-email'), email = $('email').value.trim(); b.disabled = true; b.textContent = 'Sending…';

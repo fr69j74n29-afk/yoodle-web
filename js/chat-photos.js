@@ -16,8 +16,8 @@
 //    screen, and on the card of a photo that isn't shown yet. Not under the photo any more (Roman, 31 Dec 2026). It reports exactly that one (chat_photo_report()) and hides it for me.
 //    Admins see it in admin.html → REPORTS → Photos. Migration 20261226_001_photo_reports.
 //  * No public links: files are downloaded with the member's own sign-in and shown from memory.
-//  * iPhone app before 1.2: Apple's photo menu offers "Take Photo", and without the camera text in the app that closes
-//    it. Those versions show photos but don't get the button.
+//  * iPhone app before 1.2.1: photos are shown, but there's no button to send them. Apple hasn't seen sending photos in those
+//    versions (Rhea, 27 Dec 2026). Before 1.2, "Take Photo" in Apple's photo menu would also close the app: no camera text.
 //  * Files are deleted after 3 to 4 weeks, a reported one once its report is closed; chat_photos.deleted_at is set and the chat says "Photo deleted".
 // Classic script, same global scope as the other js/ files. Others call it through guarded hooks (if(window.cpX)…). Prefix cp.
 
@@ -83,10 +83,10 @@ function cpReset(){
   Object.values(CP.urls).forEach(u=>URL.revokeObjectURL(u));
   CP.on=false;CP.owner=null;CP.rows={};CP.shown={};CP.from={};CP.hid=null;CP.urls={};CP.team=null;
 }
-// The iPhone app has the camera text from version 1.2 on. Website and Android app: always.
+// Sending on iPhone: from app 1.2.1 on, the first version Apple reviews with it. Website and Android app: always.
 async function _cpCanSend(){
   if(!IS_NATIVE||window.Capacitor.getPlatform()!=='ios')return true;
-  try{const v=(await window.Capacitor.Plugins.App.getInfo()).version;return auCmp(v,'1.2')>=0;}catch(e){return false;}
+  try{const v=(await window.Capacitor.Plugins.App.getInfo()).version;return auCmp(v,'1.2.1')>=0;}catch(e){return false;}
 }
 // Another chat opens, or this one closes: js/chat.js, js/messages.js, js/new-chats.js, js/support-chat.js
 function cpLeave(){

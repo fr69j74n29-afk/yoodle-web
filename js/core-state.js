@@ -37,7 +37,15 @@ function tabShow(k,el,html){
 // After an await in a load: false if another load of the same tab started meanwhile (its result is newer, keep it).
 function tabCurrent(k,id){return tabCache[k].seq===id;}
 function tabError(k,el,html){if(el._tabHtml==null)el.innerHTML=html;}
+// Profile (Roman, 1 Jan 2027): a tap on the Profile tab within 5 min of the last load shows the screen as it is, no calls. Only that
+// tap: nav('profile') from anywhere else always loads. profStale(): my profile changed without that (js/helper-profile.js,
+// js/profile.js, js/ready-to-work.js), or a card on it couldn't load or shows an unfinished ID check (js/id-verification.js).
+const PROF_FRESH_MS=300000;
+const profTab={at:0,owner:null,seq:0,load:0,drawn:0}; // load: counts loadProfile() calls; drawn: the newest one that drew my profile
+function profStale(){profTab.at=0;profTab.seq++;} // seq: a load already on its way doesn't count as new
+function profFresh(){return !!profTab.at&&profTab.owner===_tabOwner()&&Date.now()-profTab.at<PROF_FRESH_MS&&(!_idvRow||_idvRow.status==='verified');}
 function tabClearAll(){ // seq: a load still on its way is dropped, or it would be drawn for the next account
+  profStale();if(typeof opForget==='function')opForget(); // opened profiles (js/other-profile.js)
   Object.values(tabCache).forEach(c=>{c.at=0;c.owner=null;c.kept=null;c.busy=0;c.seq=(c.seq||0)+1;const el=document.getElementById(c.el);if(el){el._tabHtml=null;el.innerHTML='';}});
 }
 // Something changed elsewhere (a new message, an action on another screen): the next visit reloads. No args = both.

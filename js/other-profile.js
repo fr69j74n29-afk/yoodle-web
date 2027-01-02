@@ -3,6 +3,19 @@
 // other js/ files: see js/README.md for the load order and how to add code.
 
 function opProOf(id){const p=_opParentModal;openOtherProfile(id,'pro');_opParentModal=p;} // the Pro card from a profile: X still goes back to where the profile was opened
+// Profiles opened in the last 5 min are kept in memory, so opening one again is instant (Roman, 1 Jan 2027). Kept: the profile, area,
+// last active, Pro listing and fixed prices. Never kept: my own, and a load with an error. Asked each time: an open request
+// ("Contacted · Chat") and teams; hidden and blocked people are checked on the device before anything is drawn.
+// Forgotten after I rate them, and at sign-out (tabClearAll, js/core-state.js).
+const OP_KEEP_MS=300000,_opKept=new Map();
+let _opSeq=0; // the profile opened last: a slower answer for the one before is dropped
+function opForget(id){if(id)_opKept.delete(id);else _opKept.clear();}
+function _opGet(id){const k=_opKept.get(id);return k&&k.owner===_tabOwner()&&Date.now()-k.at<OP_KEEP_MS?k.res:null;}
+function _opKeep(id,owner,at,res){
+  if(id===_tabOwner()||owner!==_tabOwner()||!res[0].data||res[0].noArea||res.some(r=>!r||r.error))return;
+  _opKept.delete(id);_opKept.set(id,{owner,at,res});
+  if(_opKept.size>50)_opKept.delete(_opKept.keys().next().value); // the oldest
+}
 async function openOtherProfile(userId, mode){ // mode 'pro' = Pro card only (pro pin / pro share link)
   if(hiddenUserIds.has(userId)&&!iBlockedIds.has(userId)){toast('This profile is not available');return;}
   // Remember whichever modal is currently open so we can restore it on close
@@ -19,14 +32,19 @@ async function openOtherProfile(userId, mode){ // mode 'pro' = Pro card only (pr
   if(window.svBtn)svBtn('op-save-btn','helper',userId,null); // hidden until the profile is here
   modal.classList.add('open');
 
-  const [profRes,lastActiveRes,proRes]=await Promise.all([
+  const seq=++_opSeq,owner=_tabOwner(),at=Date.now(),kept=_opGet(userId);
+  const res=kept||await Promise.all([
     sb.from('profiles').select('id,name,bio,rating,task_count,avatar_color,helper_categories,helper_bio,helper_rate,helper_rate_type,visible_on_map').eq('id',userId).maybeSingle()
       .then(async r=>{ // another member's helper address: the area only, for the share text (location privacy, 1 Dec 2026)
-        if(r.data&&r.data.visible_on_map){try{const{data:l}=await sb.rpc('helper_public_location',{p_id:userId});r.data.helper_address=(l&&l[0]&&l[0].area)||null;}catch(e){}}
+        if(r.data&&r.data.visible_on_map){try{const{data:l,error:le}=await sb.rpc('helper_public_location',{p_id:userId});if(le)r.noArea=true;r.data.helper_address=(l&&l[0]&&l[0].area)||null;}catch(e){r.noArea=true;}}
         return r;}),
     sb.rpc('get_last_active',{p_user:userId}),
     sb.rpc('get_public_pros',{p_profile:userId}).maybeSingle()   // approved pros only (database-enforced)
   ]);
+  if(!kept)_opKeep(userId,owner,at,res);
+  if(seq!==_opSeq)return; // another profile was opened meanwhile
+  content.scrollTop=0; // a kept profile is drawn before the spinner is ever painted, so it would open where the last one was scrolled to
+  const [profRes,lastActiveRes,proRes]=res;
 
   const prof=profRes.data;
   // Last active: coarse bucket only: today / week / month / older; blank if unknown or RPC missing
@@ -96,8 +114,9 @@ async function openOtherProfile(userId, mode){ // mode 'pro' = Pro card only (pr
     content.innerHTML=`${hero}
       ${text||cats.length||!helper?`<div>${text?'<div class="op-bio-text op-text"></div>':helper?'':'<div class="op-bio-empty">No bio yet.</div>'}
         ${cats.length?`<div class="op-sk">${cats.map((c,i)=>`<span${i>2&&cats.length>4?' class="x"':''}>${esc(c)}</span>`).join('')}${cats.length>4?`<button type="button" aria-label="Show all skills" onclick="this.parentNode.classList.add('all')">+${cats.length-3}</button>`:''}</div>`:''}</div>`:''}
-      <div>${helper&&window.hsvcProfileSlot?hsvcProfileSlot(userId):''}${window.tmProfileSlot?tmProfileSlot(userId):''}${_proLive?opRow(OP_IC.pro,'Yoodle Pro',[(_pro.trades||[]).map(k=>proTrade(k).label).join(', '),_pro.licence_verified_at?'licence verified':''].filter(Boolean).join(', '),'',null,`opProOf('${userId}')`):''}${end}</div>
+      <div>${helper&&window.hsvcProfileSlot?hsvcProfileSlot(userId,!!res.full):''}${window.tmProfileSlot?tmProfileSlot(userId):''}${_proLive?opRow(OP_IC.pro,'Yoodle Pro',[(_pro.trades||[]).map(k=>proTrade(k).label).join(', '),_pro.licence_verified_at?'licence verified':''].filter(Boolean).join(', '),'',null,`opProOf('${userId}')`):''}${end}</div>
       ${helper&&!mine?`<div class="op-foot"><button type="button" class="op-foot-btn op-contact-btn" onclick="openContactModal('${userId}','${escJs(prof.name||'Helper')}')">Contact ${esc(prof.name||'Helper')}</button></div>`:''}<!-- always in view, however long the profile is (Roman, 25 Dec 2026) -->`;
+    res.full=true; // its prices were asked too: not so when only the Pro card was opened
     const el=content.querySelector('.op-text');if(el){el.textContent=text;clipText(el,3);}
   }
   // Contact limits (28 Nov 2026): "Contacted · Chat" when I already have an open request with this person (js/contact.js)

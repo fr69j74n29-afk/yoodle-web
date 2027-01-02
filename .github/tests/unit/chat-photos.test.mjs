@@ -119,3 +119,15 @@ test('Report photo reports exactly that photo and hides it at once', async () =>
   assert.match(html(yd), /You reported this photo/);
   assert.equal(yd.reloads, 1);
 });
+
+test('sending: iPhone from app 1.2.1 on; Android and the website always', async () => {
+  const can = (platform, version) => load(['core-config.js', 'core-state.js', 'core-ui.js', 'native-app.js', 'chat-photos.js'], {
+    setup: ctx => { if (platform) ctx.Capacitor = { isNativePlatform: () => true, getPlatform: () => platform, Plugins: { App: { getInfo: async () => ({ version }), addListener() {} } } }; },
+  })['_cpCanSend()'];
+  assert.equal(await can('ios', '1.1'), false);
+  assert.equal(await can('ios', '1.2'), false);
+  assert.equal(await can('ios', '1.2.1'), true);
+  assert.equal(await can('ios', '1.3'), true);
+  assert.equal(await can('android', '1.2'), true);
+  assert.equal(await can(null), true);
+});
