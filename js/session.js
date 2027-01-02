@@ -17,6 +17,7 @@ function closeAllMemberOverlays(){
   try{if(window.mmLeave)mmLeave();rxReset();}catch(e){} // message menu, reactions (js/message-menu.js, js/reactions.js)
   try{if(window.cpReset)cpReset();}catch(e){} // photos in chats (js/chat-photos.js)
   try{if(window.svReset)svReset();if(window.shReset)shReset();}catch(e){} // saved jobs and helpers (js/saved.js), cards in chats (js/share-card.js)
+  try{if(window.ibReset)ibReset();}catch(e){} // the chat list (js/inbox.js)
   try{if(window.ncReset)ncReset();}catch(e){} // new chats: list, live channels, switch (js/new-chats.js)
   try{_opParentModal=null;}catch(e){}
   // Sheets and panels opened with openOv() / classList 'open' (Settings, chat, job, profiles, ratings, services, ...)

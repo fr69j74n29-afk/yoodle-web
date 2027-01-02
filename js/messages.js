@@ -13,7 +13,12 @@ async function loadMessages(opened){
   // A direct call means something changed: the kept rows no longer count as new. Else a tap before this load answers (or after
   // it failed) would show the list from before the change, and leave it there.
   if(opened!==true&&c.kept)c.kept.at=0;
-  const kept=opened===true?tabKept('messages',el):null;
+  let kept=opened===true?tabKept('messages',el):null;
+  if(opened===true&&!kept&&el._tabHtml==null){ // just started: the list kept on this device (js/inbox.js), if there is one
+    await ibReady();
+    if(!tabCurrent('messages',lid))return;
+    kept=tabKept('messages',el);
+  }
   if(kept){
     await drawMessages(el,pid,lid,kept.data,kept.nc); // no unread dot here: refreshUnreadCount() has set it from these rows
     if(!tabCurrent('messages',lid))return;
@@ -24,7 +29,7 @@ async function loadMessages(opened){
   c.dirt=(c.dirt||0)+1; // an unread check already on its way is older than this download: its rows never count as new
   c.busy=lid; // downloading: refreshUnreadCount() doesn't start another one
   let data,error,nc;
-  try{[{data,error},nc]=await Promise.all([sb.rpc('get_conversations',{user_id:pid}),window.ncRows?ncRows():[]]);} // nc: new chats (js/new-chats.js), [] while switched off
+  try{[{data,error},nc]=await Promise.all([ibJobs(),window.ncRows?ncRows():[]]);} // nc: new chats (js/new-chats.js), [] while switched off. One request together: js/inbox.js
   finally{if(c.busy===lid)c.busy=0;}
   if(!tabCurrent('messages',lid))return; // a newer load started meanwhile: its result wins
   if(error){tabError('messages',el,emptyState('😕','Error loading messages',esc(error.message)));return;}
